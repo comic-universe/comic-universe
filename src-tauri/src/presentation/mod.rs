@@ -1,4 +1,5 @@
 mod dto;
+mod image_proxy;
 
 use std::{
     collections::HashSet,
@@ -58,6 +59,7 @@ struct CbzPageEntry {
 #[openapi(
     paths(
         health,
+        image_proxy::proxy_image,
         upsert_record,
         get_record,
         list_records,
@@ -228,6 +230,7 @@ fn build_router(state: RestState) -> Router {
             get(get_library_chapter_page),
         )
         .route("/api/comics/{comic_id}/cover", get(get_comic_cover))
+        .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
         .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()))
@@ -952,7 +955,11 @@ async fn get_comic_cover(
         .or_else(|| chapter_value_as_string(&comic, "image"))
     {
         let trimmed = cover_ref.trim();
-        if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        if trimmed.starts_with("https://") {
+            // A redirect would make the webview fetch it, and some hosts block browser agents.
+            return image_proxy::fetch_remote_image(trimmed.to_string()).await;
+        }
+        if trimmed.starts_with("http://") {
             return Ok(Redirect::temporary(trimmed).into_response());
         }
 

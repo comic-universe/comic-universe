@@ -333,6 +333,15 @@ export function getComicCoverUrl(comicId: string): string {
   return `${runtimeApiBaseUrl}/comics/${comicId}/cover`;
 }
 
+/**
+ * Remote https images go through the local API: some hosts (e.g. MangaDex) send browser user
+ * agents to a bot challenge that an <img> can't pass. Other values are returned unchanged.
+ */
+export function getProxiedImageUrl(url: string): string {
+  if (!url.startsWith('https://')) return url;
+  return `${runtimeApiBaseUrl}/proxy/image?url=${encodeURIComponent(url)}`;
+}
+
 export function getLibraryChapterPageUrl(comicId: string, chapterId: string, pageIndex: number): string {
   return `${runtimeApiBaseUrl}/library/${comicId}/chapters/${chapterId}/pages/${pageIndex}`
 }

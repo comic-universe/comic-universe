@@ -14,6 +14,7 @@ import {
   type ChapterVariantData,
   type DbRecord,
   getComicCoverUrl,
+  getProxiedImageUrl,
   type LibraryListItem,
   mapComicMetadataToWorkRecord,
   restQueryKeys,
@@ -355,7 +356,10 @@ export const MainContent: FC<MainContentProps> = ({
   const publisher = normalizeText(workData.publisher)
   const status = normalizeText(workData.status) || t('mainContent.unknownStatus')
   const synopsis = normalizeText(workData.description) || normalizeText(workData.synopsis)
-  const coverUrl = selectedWorkId ? getComicCoverUrl(selectedWorkId) : normalizeText(workData.cover)
+  const remoteCoverUrl = normalizeText(workData.cover)
+  const coverUrl = selectedWorkId
+    ? getComicCoverUrl(selectedWorkId)
+    : remoteCoverUrl && getProxiedImageUrl(remoteCoverUrl)
   const showSelectionMode = isSelectionMode || hasSelectedChapters
   const handleMakeSelectedOffline = async (chapterIds: string[]) => {
     if (!selectedWorkId || !chapterIds.length) return

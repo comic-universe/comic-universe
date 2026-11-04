@@ -4,6 +4,7 @@ import { logoIcon } from 'assets'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import { useTranslation } from 'react-i18next'
+import { getProxiedImageUrl } from 'services'
 import { SearchResultDetails, SearchResultItem } from './pluginApi'
 
 interface SearchResultCardProps {
@@ -40,7 +41,8 @@ export const SearchResultCard: FC<SearchResultCardProps> = ({
   chaptersLabel
 }) => {
   const { t } = useTranslation()
-  const cover = details?.cover || item.cover || logoIcon
+  const remoteCover = details?.cover || item.cover
+  const cover = remoteCover ? getProxiedImageUrl(remoteCover) : logoIcon
   const description = details?.description || item.description || '-'
   const chapterCount = details?.chapterCount ?? item.chapterCount
 

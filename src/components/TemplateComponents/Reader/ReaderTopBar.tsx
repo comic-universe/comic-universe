@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger
 } from 'components/ui/dropdown-menu'
 import { useTranslation } from 'react-i18next'
+import { isCoarsePointer } from 'utils'
 
 interface ReaderTopBarProps {
   comicName: string
@@ -67,7 +68,7 @@ export const ReaderTopBar: FC<ReaderTopBarProps> = ({
     : languageLabel(selectedChapterLanguage, i18n.resolvedLanguage || i18n.language || 'en')
 
   const handleWindowDrag = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || isCoarsePointer) return
 
     const target = event.target as HTMLElement
     if (target.closest('[data-no-window-drag]')) return

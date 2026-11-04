@@ -33,6 +33,8 @@ export const Reader: FC = () => {
     onClose,
     desktopControlsVisible,
     showDesktopControls,
+    toggleControls,
+    isTouchReader,
     mainContainerRef,
     canUseCustomZoom,
     zoomVisible,
@@ -58,13 +60,16 @@ export const Reader: FC = () => {
     hasNextChapter
   } = useReaderController()
 
+  // Narrow mouse windows keep the bars inline; touch overlays them and toggles with a tap.
+  const showInlineBars = isMobileViewport && !isTouchReader
+
   return (
     <div
       className="relative flex h-full w-full select-none flex-col bg-background"
       onMouseMove={showDesktopControls}
       onMouseDown={showDesktopControls}
     >
-      {isMobileViewport ? (
+      {showInlineBars ? (
         <ReaderTopBar
           comicName={comicName}
           chapterName={chapterName}
@@ -155,6 +160,7 @@ export const Reader: FC = () => {
               setViewportRef={setHorizontalViewportRef}
               onPreviousPage={goToPreviousPage}
               onNextPage={goToNextPage}
+              onToggleControls={toggleControls}
               previousPageLabel={t('reader.previousPage')}
               nextPageLabel={t('reader.nextPage')}
               noPagesLabel={t('reader.noPages')}
@@ -166,6 +172,7 @@ export const Reader: FC = () => {
               pageRefs={verticalPageRefs}
               onPreviousPage={goToPreviousPage}
               onNextPage={goToNextPage}
+              onToggleControls={toggleControls}
               previousPageLabel={t('reader.previousPage')}
               nextPageLabel={t('reader.nextPage')}
               noPagesLabel={t('reader.noPages')}
@@ -174,7 +181,7 @@ export const Reader: FC = () => {
         ) : null}
       </div>
 
-      {isMobileViewport ? (
+      {showInlineBars ? (
         <ReaderBottomBar
           chapterName={chapterName}
           currentPage={safePage}

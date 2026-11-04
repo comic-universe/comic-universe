@@ -19,6 +19,7 @@ import {
   useLibraryComicQuery,
   useDbUpsertMutation
 } from 'services'
+import { isCoarsePointer } from 'utils'
 import { type HorizontalReaderSlide } from 'components/TemplateComponents/Reader'
 
 interface ReadProgressData {
@@ -160,7 +161,8 @@ export const useReaderController = () => {
   }, [])
 
   const showDesktopControls = useCallback(() => {
-    if (isMobileViewport) return
+    // Touch reveals controls with a tap (toggleControls), not with emulated mouse moves.
+    if (isMobileViewport || isCoarsePointer) return
     setDesktopControlsVisible(true)
     if (desktopControlsHideTimeoutRef.current !== null) {
       window.clearTimeout(desktopControlsHideTimeoutRef.current)
@@ -170,7 +172,27 @@ export const useReaderController = () => {
     }, 1800)
   }, [isMobileViewport])
 
+  const toggleControls = useCallback(() => {
+    if (desktopControlsHideTimeoutRef.current !== null) {
+      window.clearTimeout(desktopControlsHideTimeoutRef.current)
+      desktopControlsHideTimeoutRef.current = null
+    }
+    setDesktopControlsVisible((visible) => !visible)
+  }, [])
+
   useEffect(() => {
+    if (isCoarsePointer) {
+      // Immersive on touch: show the bars when a chapter opens, then get out of the way.
+      setDesktopControlsVisible(true)
+      if (desktopControlsHideTimeoutRef.current !== null) {
+        window.clearTimeout(desktopControlsHideTimeoutRef.current)
+      }
+      desktopControlsHideTimeoutRef.current = window.setTimeout(() => {
+        setDesktopControlsVisible(false)
+      }, 2500)
+      return
+    }
+
     if (isMobileViewport) {
       setDesktopControlsVisible(true)
       if (desktopControlsHideTimeoutRef.current !== null) {
@@ -407,7 +429,7 @@ export const useReaderController = () => {
     comicId ||
     'Reader'
   const canUseDoublePageSpread = doublePageSpread && !isMobileViewport
-  const canUseCustomZoom = !isMobileViewport && readingMode === 'horizontal'
+  const canUseCustomZoom = !isMobileViewport && !isCoarsePointer && readingMode === 'horizontal'
   const isResolvingHorizontalLayout = useMemo(() => {
     if (readingMode !== 'horizontal' || !canUseDoublePageSpread || pages.length === 0) {
       return false
@@ -1128,6 +1150,8 @@ export const useReaderController = () => {
     onClose: () => navigate('/'),
     desktopControlsVisible,
     showDesktopControls,
+    toggleControls,
+    isTouchReader: isCoarsePointer,
     mainContainerRef,
     canUseCustomZoom,
     zoomVisible,

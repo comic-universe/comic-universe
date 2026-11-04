@@ -1,6 +1,7 @@
 import { ComponentProps, FC, ReactNode } from 'react'
 import { Button } from 'components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'components/ui/tooltip'
+import { cn } from 'utils'
 
 interface IconTooltipButtonProps
   extends Omit<ComponentProps<typeof Button>, 'size' | 'variant' | 'children'> {
@@ -23,7 +24,7 @@ export const IconTooltipButton: FC<IconTooltipButtonProps> = ({
           type="button"
           size="icon-sm"
           variant="ghost"
-          className={className}
+          className={cn(className, 'pointer-coarse:size-10')}
           aria-label={label}
           {...buttonProps}
         >

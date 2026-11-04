@@ -1,4 +1,5 @@
 import { FC, PropsWithChildren } from 'react'
+import { isCoarsePointer } from 'utils'
 
 interface ReaderOverlayControlsProps extends PropsWithChildren {
   visible: boolean
@@ -20,7 +21,8 @@ export const ReaderOverlayControls: FC<ReaderOverlayControlsProps> = ({
         visible ? 'translate-y-0 opacity-100' : hiddenTransformClass
       }`}
     >
-      <div className="pointer-events-auto">{children}</div>
+      {/* On touch, hidden bars must not swallow taps meant for the page underneath. */}
+      <div className={visible || !isCoarsePointer ? 'pointer-events-auto' : undefined}>{children}</div>
     </div>
   )
 }

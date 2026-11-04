@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { FC, MutableRefObject } from 'react'
+import { isCoarsePointer } from 'utils'
 
 interface VerticalReaderPage {
   key: string
@@ -13,6 +14,8 @@ interface VerticalReaderProps {
   pageRefs: MutableRefObject<Array<HTMLDivElement | null>>
   onPreviousPage: () => void
   onNextPage: () => void
+  /** Touch only: tap on the page. */
+  onToggleControls?: () => void
   previousPageLabel: string
   nextPageLabel: string
   noPagesLabel: string
@@ -24,13 +27,18 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
   pageRefs,
   onPreviousPage,
   onNextPage,
+  onToggleControls,
   previousPageLabel,
   nextPageLabel,
   noPagesLabel
 }) => {
   return (
     <div className="relative h-full select-none">
-      <div ref={setScrollContainerRef} className="h-full overflow-y-auto">
+      <div
+        ref={setScrollContainerRef}
+        className="h-full overflow-y-auto"
+        onClick={isCoarsePointer ? onToggleControls : undefined}
+      >
         <div className="flex flex-col">
           {pages.map((page, index) => (
             <div
@@ -60,7 +68,8 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between">
+      {/* Mouse only: on touch the page scrolls natively and a tap toggles the bars. */}
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between pointer-coarse:hidden">
         <button
           type="button"
           className="pointer-events-auto flex h-14 w-full items-center justify-center text-foreground/80 transition-colors hover:bg-accent/70 hover:text-foreground"

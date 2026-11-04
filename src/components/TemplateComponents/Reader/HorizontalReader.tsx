@@ -1,5 +1,12 @@
-import { FC } from 'react'
+import { FC, PointerEvent, useRef } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { isCoarsePointer } from 'utils'
+
+const SWIPE_DISTANCE_RATIO = 0.18
+const SWIPE_VELOCITY_PX_PER_MS = 0.45
+const TAP_MAX_MOVE_PX = 10
+const TAP_MAX_MS = 350
+const TAP_EDGE_RATIO = 0.3
 
 export interface HorizontalReaderPage {
   key: string
@@ -21,6 +28,8 @@ interface HorizontalReaderProps {
   setViewportRef: (node: HTMLDivElement | null) => void
   onPreviousPage: () => void
   onNextPage: () => void
+  /** Touch only: tap in the middle of the page. */
+  onToggleControls?: () => void
   previousPageLabel: string
   nextPageLabel: string
   noPagesLabel: string
@@ -34,6 +43,7 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
   setViewportRef,
   onPreviousPage,
   onNextPage,
+  onToggleControls,
   previousPageLabel,
   nextPageLabel,
   noPagesLabel
@@ -41,12 +51,86 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
   const renderedSlides = readingDirection === 'rtl' ? [...slides].reverse() : slides
   const displaySlideIndex =
     readingDirection === 'rtl' ? Math.max(0, renderedSlides.length - 1 - currentSlideIndex) : currentSlideIndex
+  const baseOffset = -displaySlideIndex * viewportWidth
+
+  // Touch: the track follows the finger (written straight to the DOM so a drag doesn't re-render
+  // every page), then snaps to the next/previous page or back.
+  const trackRef = useRef<HTMLDivElement>(null)
+  const gestureRef = useRef<{ x: number; y: number; t: number; axis: 'x' | 'y' | null } | null>(null)
+
+  // Physical direction: in RTL the next page sits to the left, matching the arrow keys.
+  const goLeft = readingDirection === 'rtl' ? onNextPage : onPreviousPage
+  const goRight = readingDirection === 'rtl' ? onPreviousPage : onNextPage
+
+  const setTrackOffset = (dx: number | null) => {
+    const track = trackRef.current
+    if (!track) return
+    track.style.transitionDuration = dx === null ? '' : '0ms'
+    track.style.transform = `translate3d(${baseOffset + (dx ?? 0)}px,0,0)`
+  }
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return
+    gestureRef.current = { x: event.clientX, y: event.clientY, t: event.timeStamp, axis: null }
+  }
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current
+    if (!gesture || !event.isPrimary) return
+    const dx = event.clientX - gesture.x
+    const dy = event.clientY - gesture.y
+    if (!gesture.axis && Math.hypot(dx, dy) > TAP_MAX_MOVE_PX) {
+      gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      if (gesture.axis === 'x') event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    if (gesture.axis === 'x') setTrackOffset(dx)
+  }
+
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current
+    gestureRef.current = null
+    if (!gesture || !event.isPrimary) return
+    const dx = event.clientX - gesture.x
+    const dy = event.clientY - gesture.y
+    const elapsed = Math.max(1, event.timeStamp - gesture.t)
+
+    if (gesture.axis === 'x') {
+      setTrackOffset(null)
+      const flung = Math.abs(dx) / elapsed > SWIPE_VELOCITY_PX_PER_MS
+      if (Math.abs(dx) > viewportWidth * SWIPE_DISTANCE_RATIO || flung) {
+        if (dx < 0) goRight()
+        else goLeft()
+      }
+      return
+    }
+
+    if (gesture.axis === null && Math.hypot(dx, dy) <= TAP_MAX_MOVE_PX && elapsed <= TAP_MAX_MS) {
+      const bounds = event.currentTarget.getBoundingClientRect()
+      const ratio = (event.clientX - bounds.left) / bounds.width
+      if (ratio < TAP_EDGE_RATIO) goLeft()
+      else if (ratio > 1 - TAP_EDGE_RATIO) goRight()
+      else onToggleControls?.()
+    }
+  }
+
+  const onPointerCancel = () => {
+    if (gestureRef.current?.axis === 'x') setTrackOffset(null)
+    gestureRef.current = null
+  }
 
   return (
-    <div ref={setViewportRef} className="relative h-full select-none overflow-hidden">
+    <div
+      ref={setViewportRef}
+      className="relative h-full select-none overflow-hidden pointer-coarse:touch-none"
+      onPointerDown={isCoarsePointer ? onPointerDown : undefined}
+      onPointerMove={isCoarsePointer ? onPointerMove : undefined}
+      onPointerUp={isCoarsePointer ? onPointerUp : undefined}
+      onPointerCancel={isCoarsePointer ? onPointerCancel : undefined}
+    >
       <div
+        ref={trackRef}
         className="flex h-full transition-transform duration-300 ease-out will-change-transform"
-        style={{ transform: `translate3d(-${displaySlideIndex * viewportWidth}px,0,0)` }}
+        style={{ transform: `translate3d(${baseOffset}px,0,0)` }}
       >
         {renderedSlides.map((slide) => {
           const slideIsDouble = slide.pages.length === 2
@@ -87,7 +171,8 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
         })}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex justify-between">
+      {/* Mouse only: touch uses the swipe and tap zones above. */}
+      <div className="pointer-events-none absolute inset-0 z-10 flex justify-between pointer-coarse:hidden">
         <button
           type="button"
           className="pointer-events-auto flex h-full w-16 items-center justify-center text-foreground/80 transition-colors hover:bg-accent/70 hover:text-foreground"

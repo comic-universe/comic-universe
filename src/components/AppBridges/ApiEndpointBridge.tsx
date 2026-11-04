@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { isTauri } from '@tauri-apps/api/core'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
-import { processDeepLinkUrl } from 'services/deepLink'
+import { notifyPluginInstalled, processDeepLinkUrl } from 'services/deepLink'
 import { accountSessionQueryKey, getApiBaseUrl, restQueryKeys, setApiBaseUrl } from 'services'
 
 interface ApiEndpointPayload {
@@ -63,6 +63,7 @@ export const ApiEndpointBridge: FC = () => {
                 toast.success(t('deepLink.pluginAdded.title'), {
                   description: t('deepLink.pluginAdded.description', { name: result.name })
                 })
+                notifyPluginInstalled(result.endpoint)
                 continue
               }
 

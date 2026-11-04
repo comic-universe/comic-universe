@@ -236,5 +236,32 @@
   },
   "leftNav": {
     "library": "Biblioteca"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "subtitle": "Fuentes de metadatos y capítulos. Los plugins desactivados se omiten en la búsqueda y la lectura.",
+    "close": "Cerrar plugins",
+    "loading": "Cargando plugins…",
+    "empty": "No hay plugins instalados.",
+    "builtIn": "Integrado",
+    "enable": "Activar {{name}}",
+    "disable": "Desactivar {{name}}",
+    "remove": "Eliminar {{name}}",
+    "confirmRemove": "¿Eliminar?",
+    "languages_one": "{{count}} idioma",
+    "languages_other": "{{count}} idiomas",
+    "capabilities": {
+      "metadata": "Metadatos",
+      "content": "Capítulos"
+    },
+    "add": {
+      "placeholder": "URL del plugin (https://…)",
+      "button": "Añadir",
+      "notFound": "No se encontró ningún plugin en esta URL.",
+      "success": "{{name}} añadido."
+    },
+    "errors": {
+      "actionFailed": "No se pudieron actualizar los plugins"
+    }
   }
 }

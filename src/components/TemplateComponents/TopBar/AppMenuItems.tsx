@@ -8,7 +8,13 @@ export interface AppMenuItem {
   onClick?: () => void
 }
 
-export const createMenuItems = (onCloseApp: () => void): AppMenuItem[] => [
+export const createMenuItems = ({
+  onOpenPlugins,
+  onCloseApp
+}: {
+  onOpenPlugins: () => void
+  onCloseApp: () => void
+}): AppMenuItem[] => [
   {
     icon: <Info className="size-5 min-w-5" />,
     labelKey: 'topbar.menu.aboutApp'
@@ -23,7 +29,8 @@ export const createMenuItems = (onCloseApp: () => void): AppMenuItem[] => [
   },
   {
     icon: <Puzzle className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.plugins'
+    labelKey: 'topbar.menu.plugins',
+    onClick: onOpenPlugins
   },
   {
     icon: <Power className="size-5 min-w-5" />,

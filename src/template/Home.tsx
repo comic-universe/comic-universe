@@ -11,6 +11,7 @@ import {
   useWebsiteVerifyTokenQuery
 } from '../services'
 import { LeftList, LeftNav, MainContent, TopBar } from 'components'
+import { onPluginInstalled } from 'services/deepLink'
 
 export const Home: FC = () => {
   const { t } = useTranslation()
@@ -57,6 +58,15 @@ export const Home: FC = () => {
       loginWindowRequestedRef.current = false
     }
   }, [account])
+
+  // Show what an install link added (the deep-link bridge lives outside the window manager).
+  useEffect(
+    () =>
+      onPluginInstalled((endpoint) =>
+        openWindow({ component: 'PluginsWindow', props: { highlightEndpoint: endpoint } })
+      ),
+    [openWindow]
+  )
 
   useEffect(() => {
     if (!accountHydrated && apiHealthQuery.isSuccess && accountSessionQuery.isSuccess) {

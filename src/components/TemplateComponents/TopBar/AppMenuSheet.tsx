@@ -1,7 +1,8 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { useOpenWindow } from '@pablovsouza/react-window-manager'
 import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 'components/ui/sheet'
-import { FC } from 'react'
+import { FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
 import { isCoarsePointer } from 'utils'
@@ -12,6 +13,8 @@ import { AppMenuRow } from './AppMenuRow'
 export const AppMenuSheet: FC = () => {
   const { t } = useTranslation()
   const account = useAppStore((state) => state.account)
+  const openWindow = useOpenWindow()
+  const [open, setOpen] = useState(false)
 
   const profileName =
     account?.displayName || account?.username || account?.email || t('topbar.menu.user.guest')
@@ -32,12 +35,15 @@ export const AppMenuSheet: FC = () => {
     }
   }
 
-  const menuItems = createMenuItems(() => void handleCloseApp())
+  const menuItems = createMenuItems({
+    onOpenPlugins: () => openWindow({ component: 'PluginsWindow' }),
+    onCloseApp: () => void handleCloseApp()
+  })
 
   return (
     <div data-no-window-drag className="absolute bottom-3 right-3 z-10">
       {/* On touch, a modal sheet restyles the whole page on open/close, which stutters. */}
-      <Sheet modal={!isCoarsePointer}>
+      <Sheet modal={!isCoarsePointer} open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <button
             type="button"
@@ -74,7 +80,13 @@ export const AppMenuSheet: FC = () => {
                 key={item.labelKey}
                 icon={item.icon}
                 label={t(item.labelKey)}
-                onClick={item.onClick}
+                onClick={
+                  item.onClick &&
+                  (() => {
+                    setOpen(false)
+                    item.onClick?.()
+                  })
+                }
                 withBorder={item.withBorder}
               />
             ))}

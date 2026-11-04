@@ -4,13 +4,10 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
+import { isCoarsePointer } from 'utils'
 import { AppMenuHeader } from './AppMenuHeader'
 import { createMenuItems } from './AppMenuItems'
 import { AppMenuRow } from './AppMenuRow'
-
-// On touch devices a modal sheet restyles the whole page on open/close, which stutters.
-const isCoarsePointer =
-  typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 export const AppMenuSheet: FC = () => {
   const { t } = useTranslation()
@@ -39,6 +36,7 @@ export const AppMenuSheet: FC = () => {
 
   return (
     <div data-no-window-drag className="absolute bottom-3 right-3 z-10">
+      {/* On touch, a modal sheet restyles the whole page on open/close, which stutters. */}
       <Sheet modal={!isCoarsePointer}>
         <SheetTrigger asChild>
           <button

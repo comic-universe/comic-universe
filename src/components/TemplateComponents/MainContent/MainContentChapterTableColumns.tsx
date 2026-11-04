@@ -4,6 +4,7 @@ import { BookOpenCheck, CheckSquare2, ChevronUp, Loader2, Square, Undo2, WifiOff
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'components/ui/tooltip'
+import { isCoarsePointer } from 'utils'
 import type { ChapterRowModel } from './MainContentChapterTableModel'
 
 interface BuildChapterColumnsParams {
@@ -43,7 +44,7 @@ export const buildChapterColumns = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="h-8 w-8 hover:bg-accent/70"
+                className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-11"
                 onClick={() =>
                   setSelectedIds(
                     allSelected ? new Set() : new Set(allRows.map((row) => row.original.id))
@@ -84,7 +85,7 @@ export const buildChapterColumns = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="h-8 w-8 hover:bg-accent/70"
+                className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-11"
                 onClick={() =>
                   setSelectedIds((current) => {
                     const next = new Set(current)
@@ -112,7 +113,7 @@ export const buildChapterColumns = ({
       )
     },
     enableSorting: false,
-    size: selectionColumnVisible ? 44 : 0
+    size: selectionColumnVisible ? (isCoarsePointer ? 52 : 44) : 0
   })
 
   columns.push(
@@ -124,7 +125,7 @@ export const buildChapterColumns = ({
           <Button
             type="button"
             variant="ghost"
-            className="h-8 w-full justify-center overflow-hidden rounded-none px-1 text-[11px] font-normal hover:bg-accent/70"
+            className="h-8 w-full justify-center overflow-hidden rounded-none px-1 text-[11px] font-normal hover:bg-accent/70 pointer-coarse:h-10"
             onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
             aria-label={t('mainContent.chapterTable.headers.chapter')}
           >
@@ -214,7 +215,7 @@ export const buildChapterColumns = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="h-8 w-8 hover:bg-accent/70"
+                className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-11"
                 onClick={() => void updateReadState([row.original.id], !row.original.isRead)}
                 aria-label={
                   row.original.isRead
@@ -234,7 +235,7 @@ export const buildChapterColumns = ({
         </div>
       ),
       enableSorting: false,
-      size: 52
+      size: isCoarsePointer ? 56 : 52
     }
   )
 

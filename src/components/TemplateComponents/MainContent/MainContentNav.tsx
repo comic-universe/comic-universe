@@ -64,7 +64,7 @@ export const MainContentNav: FC<MainContentNavProps> = ({
     : t('mainContent.nav.languages.none')
 
   return (
-    <div className="flex h-12 w-full items-center justify-between gap-2 bg-background p-2">
+    <div className="flex h-12 w-full items-center justify-between gap-2 bg-background p-2 pointer-coarse:h-14">
       <div className="flex items-center justify-center">
         <IconTooltipButton
           label={
@@ -72,7 +72,7 @@ export const MainContentNav: FC<MainContentNavProps> = ({
               ? t('mainContent.chapterTable.mobile.doneSelection')
               : t('mainContent.chapterTable.mobile.selectChapters')
           }
-          className="h-8 w-8 hover:bg-accent/70"
+          className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-10"
           onClick={onToggleSelectionMode}
           icon={isSelectionMode ? <SquareCheck className="size-4.5" /> : <Square className="size-4.5" />}
           iconClassName="size-5"
@@ -88,7 +88,7 @@ export const MainContentNav: FC<MainContentNavProps> = ({
               <div>
                 <IconTooltipButton
                   label={`${t('mainContent.nav.languages.select')}: ${selectedLanguageLabel}`}
-                  className="h-8 w-8 hover:bg-accent/70"
+                  className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-10"
                   onClick={() => {}}
                   icon={<Languages className="size-4" />}
                 />
@@ -115,20 +115,20 @@ export const MainContentNav: FC<MainContentNavProps> = ({
         ) : null}
         <IconTooltipButton
           label={t('mainContent.nav.actions.refreshChapters')}
-          className="h-8 w-8 hover:bg-accent/70"
+          className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-10"
           onClick={onRefreshChapters}
           disabled={isRefreshingChapters}
           icon={<RefreshCw className={`size-4 ${isRefreshingChapters ? 'animate-spin' : ''}`} />}
         />
         <IconTooltipButton
           label={t('mainContent.nav.actions.linkMetadata')}
-          className="h-8 w-8 hover:bg-accent/70"
+          className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-10"
           onClick={onLinkMetadata}
           icon={<Link2 className="size-4" />}
         />
         <IconTooltipButton
           label={t('mainContent.nav.actions.read')}
-          className="h-8 w-8 hover:bg-accent/70"
+          className="h-8 w-8 hover:bg-accent/70 pointer-coarse:size-10"
           onClick={onRead}
           disabled={readDisabled}
           icon={<ImagePlay className="size-4" />}

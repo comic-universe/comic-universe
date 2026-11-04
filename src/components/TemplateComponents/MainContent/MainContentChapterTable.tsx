@@ -1,4 +1,15 @@
-import { Dispatch, MouseEvent, SetStateAction, UIEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Dispatch,
+  MouseEvent,
+  PointerEvent,
+  SetStateAction,
+  UIEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   type SortingState,
@@ -10,7 +21,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'components/ui/table'
 import { dbDelete, dbFind, dbUpsert, restQueryKeys, type DbRecord, type ResolvedChapterRecord } from 'services'
-import { cn } from 'utils'
+import { cn, isCoarsePointer } from 'utils'
 import { MainContentChapterTableBulkActions } from './MainContentChapterTableBulkActions'
 import { buildChapterColumns } from './MainContentChapterTableColumns'
 import { type ChapterRowModel, mapChapterToRow } from './MainContentChapterTableModel'
@@ -31,6 +42,8 @@ interface MainContentChapterTableProps {
 const INITIAL_VISIBLE_ROWS = 80
 const LOAD_MORE_STEP = 60
 const SCROLL_THRESHOLD_PX = 240
+const LONG_PRESS_MS = 450
+const LONG_PRESS_MOVE_TOLERANCE_PX = 10
 type ReadProgressRecordData = {
   chapterId?: string
   comicId?: string
@@ -198,8 +211,56 @@ export const MainContentChapterTable = ({
     [canLoadMore, loadMoreRows]
   )
 
+  // Touch: long-press a row to select it (which enters selection mode).
+  const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(null)
+  const suppressNextClickRef = useRef(false)
+
+  const cancelLongPress = useCallback(() => {
+    if (longPressRef.current) window.clearTimeout(longPressRef.current.timer)
+    longPressRef.current = null
+  }, [])
+
+  useEffect(() => cancelLongPress, [cancelLongPress])
+
+  const handleRowPointerDown = useCallback(
+    (event: PointerEvent<HTMLTableRowElement>, chapterId: string) => {
+      if (event.pointerType !== 'touch') return
+      // A long-press may or may not be followed by a click (WebView usually skips it), so the
+      // suppression only lasts until the next gesture starts.
+      suppressNextClickRef.current = false
+      if ((event.target as HTMLElement).closest('button, a, input, label, [role="button"]')) return
+      cancelLongPress()
+      const timer = window.setTimeout(() => {
+        longPressRef.current = null
+        suppressNextClickRef.current = true
+        navigator.vibrate?.(12)
+        setSelectedIds((current) => new Set(current).add(chapterId))
+      }, LONG_PRESS_MS)
+      longPressRef.current = { timer, x: event.clientX, y: event.clientY }
+    },
+    [cancelLongPress, setSelectedIds]
+  )
+
+  const handleRowPointerMove = useCallback(
+    (event: PointerEvent<HTMLTableRowElement>) => {
+      const press = longPressRef.current
+      if (!press) return
+      if (
+        Math.abs(event.clientX - press.x) > LONG_PRESS_MOVE_TOLERANCE_PX ||
+        Math.abs(event.clientY - press.y) > LONG_PRESS_MOVE_TOLERANCE_PX
+      ) {
+        cancelLongPress()
+      }
+    },
+    [cancelLongPress]
+  )
+
   const handleRowClick = useCallback(
     (event: MouseEvent<HTMLTableRowElement>, chapterId: string) => {
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false
+        return
+      }
       const target = event.target as HTMLElement
       if (target.closest('button, a, input, label, [role="button"], [role="checkbox"]')) return
 
@@ -213,7 +274,8 @@ export const MainContentChapterTable = ({
         return
       }
 
-      if (!isMobileViewport) return
+      // Desktop opens on double-click; touch screens (any width) and narrow windows on tap.
+      if (!isMobileViewport && !isCoarsePointer) return
       onOpenChapter(chapterId)
     },
     [isMobileViewport, isSelectionMode, onOpenChapter, setSelectedIds]
@@ -273,8 +335,15 @@ export const MainContentChapterTable = ({
                 <TableRow
                   key={row.id}
                   data-state={isSelected ? 'selected' : undefined}
-                  className="group border-0 bg-transparent hover:bg-transparent data-[state=selected]:bg-transparent"
+                  className="group border-0 bg-transparent hover:bg-transparent data-[state=selected]:bg-transparent pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
                   onClick={(event) => handleRowClick(event, row.original.id)}
+                  onPointerDown={(event) => handleRowPointerDown(event, row.original.id)}
+                  onPointerMove={handleRowPointerMove}
+                  onPointerUp={cancelLongPress}
+                  onPointerCancel={cancelLongPress}
+                  onContextMenu={(event) => {
+                    if (isCoarsePointer) event.preventDefault()
+                  }}
                   onDoubleClick={() => {
                     if (isSelectionMode) return
                     onOpenChapter(row.original.id)
@@ -302,7 +371,8 @@ export const MainContentChapterTable = ({
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        'h-11 border-0 bg-background px-1 transition-all duration-200 group-hover:bg-accent/40',
+                        'h-11 border-0 bg-background px-1 transition-all duration-200 group-hover:bg-accent/40 pointer-coarse:h-13 pointer-coarse:group-active:bg-accent/40',
+                        isSelected && 'pointer-coarse:bg-accent/25',
                         cell.column.id === 'select' && !showSelectionColumn ? 'w-0 px-0' : ''
                       )}
                     >

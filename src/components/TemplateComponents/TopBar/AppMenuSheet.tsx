@@ -8,6 +8,10 @@ import { AppMenuHeader } from './AppMenuHeader'
 import { createMenuItems } from './AppMenuItems'
 import { AppMenuRow } from './AppMenuRow'
 
+// On touch devices a modal sheet restyles the whole page on open/close, which stutters.
+const isCoarsePointer =
+  typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+
 export const AppMenuSheet: FC = () => {
   const { t } = useTranslation()
   const account = useAppStore((state) => state.account)
@@ -35,7 +39,7 @@ export const AppMenuSheet: FC = () => {
 
   return (
     <div data-no-window-drag className="absolute bottom-3 right-3 z-10">
-      <Sheet>
+      <Sheet modal={!isCoarsePointer}>
         <SheetTrigger asChild>
           <button
             type="button"

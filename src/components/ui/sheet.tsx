@@ -4,8 +4,37 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+const SheetStateContext = React.createContext({ modal: true, open: false })
+
+function Sheet({
+  modal = true,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const open = openProp ?? uncontrolledOpen
+  const handleOpenChange = React.useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setUncontrolledOpen(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange]
+  )
+  const state = React.useMemo(() => ({ modal, open }), [modal, open])
+
+  return (
+    <SheetStateContext.Provider value={state}>
+      <SheetPrimitive.Root
+        data-slot="sheet"
+        modal={modal}
+        open={open}
+        onOpenChange={handleOpenChange}
+        {...props}
+      />
+    </SheetStateContext.Provider>
+  )
 }
 
 function SheetTrigger({
@@ -52,9 +81,23 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const { modal, open } = React.useContext(SheetStateContext)
+
   return (
     <SheetPortal>
-      <SheetOverlay />
+      {modal ? (
+        <SheetOverlay />
+      ) : (
+        // Radix renders no overlay for non-modal dialogs. This one still dims the page and
+        // swallows the tap that dismisses the sheet, without Radix's page-wide modal side
+        // effects (body pointer-events, scroll-lock stylesheet, aria-hidden siblings).
+        <div
+          data-slot="sheet-overlay"
+          data-state={open ? "open" : "closed"}
+          aria-hidden
+          className="fixed inset-0 z-[70] bg-black/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+        />
+      )}
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

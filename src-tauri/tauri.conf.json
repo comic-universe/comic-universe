@@ -47,7 +47,10 @@
     "deep-link": {
       "desktop": {
         "schemes": ["comic-universe", "comic-universe-tauri"]
-      }
+      },
+      "mobile": [
+        { "scheme": ["comic-universe", "comic-universe-tauri"], "appLink": false }
+      ]
     }
   }
 }

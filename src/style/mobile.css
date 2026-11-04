@@ -1,0 +1,31 @@
+/*
+ * Android WebView runs on low-end GPUs: keep motion to compositor-only properties
+ * (opacity/transform), short, and never over a live backdrop-filter.
+ */
+@layer base {
+  html.android-runtime *,
+  html.android-runtime *::before,
+  html.android-runtime *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Without blur, translucent panels need to be opaque enough to stay readable. */
+  html.android-runtime [data-slot='sheet-overlay'] {
+    background-color: rgb(0 0 0 / 0.55);
+  }
+
+  /* `transition-all` also animates width/height/padding, which relayouts every frame. */
+  html.android-runtime .transition-all {
+    transition-property: color, background-color, border-color, opacity, transform !important;
+  }
+
+  html.android-runtime [data-slot='sheet-content'],
+  html.android-runtime [data-slot='sheet-overlay'],
+  html.android-runtime [data-slot='dropdown-menu-content'],
+  html.android-runtime [data-slot='dropdown-menu-sub-content'],
+  html.android-runtime [data-slot='tooltip-content'] {
+    animation-duration: 180ms !important;
+    transition-duration: 180ms !important;
+  }
+}

@@ -18,6 +18,8 @@ const rootElement = document.getElementById('root') as HTMLElement | null
 const applyRuntimeClasses = (platform?: string) => {
   rootElement?.classList.add('tauri-runtime')
   rootElement?.classList.remove('android-runtime')
+  // Radix portals render on <body>, outside #root, so mobile CSS keys off <html>.
+  document.documentElement.classList.toggle('android-runtime', platform === 'android')
 
   if (!rootElement) {
     return

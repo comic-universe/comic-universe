@@ -25,7 +25,7 @@ serde_json = "1"
 rusqlite = { version = "0.38", features = ["bundled"] }
 uuid = { version = "1.26", features = ["v4", "serde"] }
 axum = "0.8"
-tokio = { version = "1", features = ["net", "rt-multi-thread", "sync"] }
+tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
 tower-http = { version = "0.7", features = ["cors"] }
 utoipa = { version = "6", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
@@ -34,6 +34,7 @@ sea-query-rusqlite = { version = "0.8", features = ["with-json"] }
 zip = "8.6"
 mime_guess = "2.0.5"
 tauri-plugin-deep-link = "2"
+base64 = "0.22"
 ureq = { version = "3.4", default-features = false, features = ["rustls"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

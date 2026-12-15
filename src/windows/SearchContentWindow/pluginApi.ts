@@ -1,5 +1,5 @@
 import { importLibraryComic, type DbRecord, type ComicMetadata } from 'services'
-import { normalizePluginFeatures } from 'services'
+import { callPlugin, normalizePluginFeatures, registerPluginTransport } from 'services'
 import i18n from 'i18n'
 
 export interface PluginRecordData {
@@ -11,7 +11,7 @@ export interface PluginRecordData {
   contentTypes?: string[]
   languageCodes?: string[]
   capabilities?: string[] | { metadata?: boolean; content?: boolean }
-  features?: { onDemandPageList?: boolean }
+  features?: { onDemandPageList?: boolean; browserSession?: unknown }
   sources?: Array<{
     id?: string
     name?: string
@@ -269,32 +269,11 @@ const needsDetailsFetch = (result: SearchResultItem): boolean => {
   return !descriptionFromSearch || !coverFromSearch || missingChapterCount
 }
 
-const withTimeout = async <T>(promise: Promise<T>, timeoutMs = 30_000): Promise<T> =>
-  await Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      window.setTimeout(() => reject(new Error('Plugin request timed out')), timeoutMs)
-    })
-  ])
-
 const postPlugin = async <T>(
   endpoint: string,
   path: string,
   body: Record<string, unknown>
-): Promise<T> => {
-  const response = await withTimeout(
-    fetch(`${normalizeBaseUrl(endpoint)}/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    })
-  )
-
-  if (!response.ok) {
-    throw new Error(`Plugin request failed (${response.status}) at ${path}`)
-  }
-  return (await response.json()) as T
-}
+): Promise<T> => await callPlugin<T>(endpoint, path, body)
 
 const resolvePreferredLanguageCodes = (plugin?: InstalledPlugin): string[] => {
   const pluginLanguages = (plugin?.languageCodes || []).map(normalizeLanguageCode)
@@ -338,6 +317,12 @@ const normalizePlugin = (record: DbRecord<PluginRecordData>): InstalledPlugin | 
   const defaultSource =
     record.data.sources?.find((source) => source?.isDefault) || record.data.sources?.[0]
   const capabilities = resolveCapabilities(record.data)
+
+  registerPluginTransport(endpoint, {
+    tag: record.data.tag,
+    name: record.data.name,
+    features: record.data.features
+  })
 
   return {
     id: record.id,

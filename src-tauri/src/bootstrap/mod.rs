@@ -465,10 +465,12 @@ pub fn run() {
 
     let app = builder
         .plugin(tauri_plugin_opener::init())
+        .manage(crate::browser_session::BrowserSessionState::default())
         .invoke_handler(tauri::generate_handler![
             get_machine_hostname,
             get_runtime_platform,
-            minimize_main_window
+            minimize_main_window,
+            crate::browser_session::browser_session_call
         ])
         .setup(setup_app)
         .on_page_load(|window, _| emit_endpoint_on_page_load(window))

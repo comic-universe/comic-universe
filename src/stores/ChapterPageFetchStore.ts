@@ -1,5 +1,12 @@
 import { create } from 'zustand'
-import { dbGet, normalizeChapterPages, supportsOnDemandPageList, type ResolvedPage } from 'services'
+import {
+  callPlugin,
+  dbGet,
+  normalizeChapterPages,
+  registerPluginTransport,
+  supportsOnDemandPageList,
+  type ResolvedPage
+} from 'services'
 
 interface PluginRecordData {
   endpoint?: string
@@ -52,14 +59,6 @@ const fetchPluginMetadata = async (data: PluginRecordData): Promise<unknown> => 
     return null
   }
 }
-
-const withTimeout = async <T>(promise: Promise<T>, timeoutMs = 30_000): Promise<T> =>
-  await Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      window.setTimeout(() => reject(new Error('Plugin request timed out')), timeoutMs)
-    })
-  ])
 
 const emptyEntry = (status: ChapterPageFetchEntry['status'], error: string | null = null): ChapterPageFetchEntry => ({
   status,
@@ -142,19 +141,14 @@ export const useChapterPageFetchStore = create<ChapterPageFetchStore>((set, get)
       }
 
       try {
-        const response = await withTimeout(
-          fetch(`${endpoint}/getPages`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chapterSiteId: request.chapterSiteId })
-          })
-        )
-
-        if (!response.ok) {
-          throw new Error(`Plugin request failed (${response.status})`)
-        }
-
-        const raw = (await response.json()) as unknown
+        registerPluginTransport(endpoint, {
+          tag: typeof pluginData.tag === 'string' ? pluginData.tag : undefined,
+          name: typeof pluginData.name === 'string' ? pluginData.name : undefined,
+          features: pluginData.features
+        })
+        const raw = await callPlugin<unknown>(endpoint, 'getPages', {
+          chapterSiteId: request.chapterSiteId
+        })
         const pages = normalizeChapterPages(raw)
         const next: ChapterPageFetchEntry = {
           status: 'success',

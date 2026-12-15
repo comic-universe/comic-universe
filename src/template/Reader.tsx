@@ -52,6 +52,7 @@ export const Reader: FC = () => {
     verticalOrderedPages,
     setVerticalScrollContainerRef,
     verticalPageRefs,
+    onVerticalPageLayout,
     safePage,
     totalPages,
     goToPreviousChapter,
@@ -173,9 +174,15 @@ export const Reader: FC = () => {
               onPreviousPage={goToPreviousPage}
               onNextPage={goToNextPage}
               onToggleControls={toggleControls}
+              onPageLayout={onVerticalPageLayout}
+              onPullToNextChapter={goToNextChapter}
+              hasNextChapter={hasNextChapter}
               previousPageLabel={t('reader.previousPage')}
               nextPageLabel={t('reader.nextPage')}
               noPagesLabel={t('reader.noPages')}
+              pullToNextChapterLabel={t('reader.pullToNextChapter')}
+              releaseToNextChapterLabel={t('reader.releaseToNextChapter')}
+              lastChapterLabel={t('reader.lastChapter')}
             />
           )
         ) : null}

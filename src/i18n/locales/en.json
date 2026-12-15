@@ -192,7 +192,10 @@
     "failedToLoadPages": "Failed to load chapter pages.",
     "noPages": "There are no pages available for this chapter.",
     "externalChapter": "This chapter is only available externally.",
-    "openExternalChapter": "Open external chapter"
+    "openExternalChapter": "Open external chapter",
+    "pullToNextChapter": "Keep pulling for the next chapter",
+    "releaseToNextChapter": "Release for the next chapter",
+    "lastChapter": "This is the last chapter"
   },
   "searchContent": {
     "plugins": {

@@ -97,6 +97,9 @@ export const useReaderController = () => {
   const [isMobileViewport, setIsMobileViewport] = useState(false)
   const [desktopControlsVisible, setDesktopControlsVisible] = useState(true)
   const [verticalDesktopPageHeight, setVerticalDesktopPageHeight] = useState(0)
+  // Bumped whenever a vertical page image finishes loading (its height becomes known).
+  const [verticalLayoutTick, setVerticalLayoutTick] = useState(0)
+  const onVerticalPageLayout = useCallback(() => setVerticalLayoutTick((tick) => tick + 1), [])
   const [horizontalViewportWidth, setHorizontalViewportWidth] = useState(0)
   const [horizontalViewportNode, setHorizontalViewportNode] = useState<HTMLDivElement | null>(null)
   const [verticalScrollContainerNode, setVerticalScrollContainerNode] =
@@ -344,6 +347,12 @@ export const useReaderController = () => {
     pageFetchRequestKey ? state.entries[pageFetchRequestKey] : undefined
   )
   const fetchPagesForChapter = useChapterPageFetchStore((state) => state.fetchPagesForChapter)
+  // A previous failure for this chapter gets one fresh attempt each time it is opened.
+  useEffect(() => {
+    if (!pageFetchRequestKey) return
+    const { entries, clearPagesForChapter } = useChapterPageFetchStore.getState()
+    if (entries[pageFetchRequestKey]?.status === 'error') clearPagesForChapter(pageFetchRequestKey)
+  }, [pageFetchRequestKey])
   const libraryResolvedPages = useMemo<ResolvedPage[]>(() => {
     if (!libraryChapterPagesQuery.data?.pages) return []
     return normalizeChapterPages(
@@ -372,7 +381,8 @@ export const useReaderController = () => {
   useEffect(() => {
     if (!pageFetchRequestKey || metadataPages.length > 0 || libraryResolvedPages.length > 0) return
     if (!currentChapterPluginId || !currentChapterSiteId) return
-    if (runtimePageEntry?.status === 'loading' || runtimePageEntry?.status === 'success') return
+    // Only fetch once per chapter: retrying on 'error' here loops forever.
+    if (runtimePageEntry && runtimePageEntry.status !== 'idle') return
 
     void fetchPagesForChapter({
       requestKey: pageFetchRequestKey,
@@ -926,6 +936,14 @@ export const useReaderController = () => {
     const targetIndex = Math.max(0, Math.min(safePage - 1, pages.length - 1))
     const targetNode = verticalPageRefs.current[targetIndex]
     if (!targetNode) return
+    if (isInitialSync) {
+      // Images have no height until they load: restoring before the pages above
+      // the saved one are loaded would land near the top. Re-run on each load.
+      const pendingAbove = verticalPageRefs.current
+        .slice(0, targetIndex + 1)
+        .some((node) => node?.querySelector('img')?.complete === false)
+      if (pendingAbove) return
+    }
     const targetTop = targetNode ? Math.max(0, targetNode.offsetTop) : 0
     const behavior = pendingVerticalScrollBehaviorRef.current
 
@@ -948,7 +966,8 @@ export const useReaderController = () => {
     chapterId,
     pages.length,
     isMobileViewport,
-    verticalDesktopPageHeight
+    verticalDesktopPageHeight,
+    verticalLayoutTick
   ])
 
   useEffect(() => {
@@ -958,25 +977,18 @@ export const useReaderController = () => {
     const computeCurrentPage = () => {
       if (isScrollingProgrammatically) return
       if (!container.clientHeight) return
+      // Until the saved position is restored, scroll positions say nothing about progress.
+      if (initialVerticalSyncChapterRef.current !== chapterId) return
 
+      // Pages have their natural height (long webtoon strips span many screens):
+      // the current page is the one under the middle of the viewport.
+      const centerY = container.scrollTop + container.clientHeight / 2
       let pageIndex = 0
-      if (!isMobileViewport) {
-        pageIndex = Math.round(container.scrollTop / container.clientHeight)
-      } else {
-        const centerY = container.scrollTop + container.clientHeight / 2
-        let bestDistance = Number.POSITIVE_INFINITY
-        let bestIndex = 0
-        for (let index = 0; index < pages.length; index += 1) {
-          const node = verticalPageRefs.current[index]
-          if (!node) continue
-          const pageCenter = node.offsetTop + node.clientHeight / 2
-          const distance = Math.abs(pageCenter - centerY)
-          if (distance < bestDistance) {
-            bestDistance = distance
-            bestIndex = index
-          }
-        }
-        pageIndex = bestIndex
+      for (let index = 0; index < pages.length; index += 1) {
+        const node = verticalPageRefs.current[index]
+        if (!node) continue
+        if (node.offsetTop <= centerY) pageIndex = index
+        else break
       }
 
       const page = Math.max(1, Math.min(pageIndex + 1, pages.length))
@@ -986,6 +998,10 @@ export const useReaderController = () => {
 
     const handleScroll = () => {
       if (isScrollingProgrammatically) return
+      // The reader scrolled before the saved position could be restored: they took over.
+      if (initialVerticalSyncChapterRef.current !== chapterId) {
+        initialVerticalSyncChapterRef.current = chapterId ?? null
+      }
       if (verticalScrollDebounceRef.current !== null) {
         window.clearTimeout(verticalScrollDebounceRef.current)
       }
@@ -1007,7 +1023,7 @@ export const useReaderController = () => {
     pages.length,
     setCurrentPage,
     isScrollingProgrammatically,
-    isMobileViewport
+    chapterId
   ])
 
   useEffect(() => {
@@ -1170,6 +1186,7 @@ export const useReaderController = () => {
     verticalDesktopPageHeight,
     setVerticalScrollContainerRef,
     verticalPageRefs,
+    onVerticalPageLayout,
     safePage,
     totalPages,
     goToPreviousChapter: () => goToChapter(chapterIndex - 1),

@@ -3,7 +3,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { BgBox } from 'components'
 import { Button } from 'components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from 'components/ui/sheet'
-import { getComicCoverUrl, restQueryKeys, useDeleteLibraryComicMutation, useLibraryListQuery } from 'services'
+import {
+  dbList,
+  getComicCoverUrl,
+  restQueryKeys,
+  useDeleteLibraryComicMutation,
+  useLibraryListQuery
+} from 'services'
+import { useAppStore } from 'stores'
 import { cn } from 'utils'
 import { useTranslation } from 'react-i18next'
 import { LeftListItem } from './LeftListItem'
@@ -34,13 +41,33 @@ export const LeftList: FC<LeftListProps> = ({
     }
   }, [selectedWorkId])
 
+  // On launch, select the comic read most recently (falling back to the first one).
   useEffect(() => {
     if (hasInitializedSelectionRef.current) return
+    if (selectedWorkId || !visibleWorks.length) return
+    hasInitializedSelectionRef.current = true
 
-    if (!selectedWorkId && visibleWorks.length) {
-      hasInitializedSelectionRef.current = true
-      onSelectWork?.(visibleWorks[0].comicId)
-    }
+    const fallbackId = visibleWorks[0].comicId
+    const libraryIds = new Set(visibleWorks.map((work) => work.comicId))
+
+    dbList<{ comicId?: string }>('read_progress', 5000)
+      .then((records) => {
+        let latest: { comicId: string; updatedAt: string } | null = null
+        for (const record of records) {
+          const comicId = record.data?.comicId
+          if (!comicId || !libraryIds.has(comicId)) continue
+          if (!latest || record.updated_at > latest.updatedAt) {
+            latest = { comicId, updatedAt: record.updated_at }
+          }
+        }
+        return latest?.comicId ?? fallbackId
+      })
+      .catch(() => fallbackId)
+      .then((comicId) => {
+        // The user may have picked a comic while this was loading.
+        // Runs once (not cancelled by re-renders); the user may have picked one meanwhile.
+        if (!useAppStore.getState().selectedWorkId) onSelectWork?.(comicId)
+      })
   }, [selectedWorkId, visibleWorks, onSelectWork])
 
   const removeWork = async (workId: string) => {

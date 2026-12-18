@@ -26,12 +26,22 @@ const applyRuntimeClasses = (platform?: string) => {
   }
 
   rootElement.style.removeProperty('--cu-safe-top')
+  rootElement.style.removeProperty('--cu-safe-bottom')
   rootElement.style.removeProperty('border-radius')
   rootElement.style.removeProperty('clip-path')
 
   if (platform === 'android') {
     rootElement.classList.add('android-runtime')
     rootElement.style.setProperty('--cu-safe-top', 'max(env(safe-area-inset-top, 0px), 2.25rem)')
+    // Edge-to-edge: the gesture bar / nav buttons draw over the bottom of the page.
+    // env(safe-area-inset-*) is only reported with viewport-fit=cover (Android only: iOS
+    // doesn't set these variables, so it keeps the default fit).
+    const viewport = document.querySelector('meta[name="viewport"]')
+    const viewportContent = viewport?.getAttribute('content') ?? ''
+    if (viewport && !viewportContent.includes('viewport-fit')) {
+      viewport.setAttribute('content', `${viewportContent}, viewport-fit=cover`)
+    }
+    rootElement.style.setProperty('--cu-safe-bottom', 'max(env(safe-area-inset-bottom, 0px), 1.5rem)')
     rootElement.style.setProperty('border-radius', '0')
     rootElement.style.setProperty('clip-path', 'none')
   }

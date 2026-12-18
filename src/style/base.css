@@ -10,6 +10,7 @@
     overscroll-behavior: none;
     background-color: transparent;
     --cu-safe-top: 0px;
+    --cu-safe-bottom: 0px;
   }
 
   #root.tauri-runtime {

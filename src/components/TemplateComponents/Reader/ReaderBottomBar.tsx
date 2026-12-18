@@ -26,7 +26,7 @@ export const ReaderBottomBar: FC<ReaderBottomBarProps> = ({
   const progressPercentage = totalPages > 0 ? (currentPage / totalPages) * 100 : 0
 
   return (
-    <div className="z-20 grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 bg-background px-3 backdrop-blur-sm">
+    <div className="z-20 grid h-[calc(3.5rem+var(--cu-safe-bottom,0px))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 bg-background px-3 pb-[var(--cu-safe-bottom,0px)] backdrop-blur-sm">
       <Button
         type="button"
         size="sm"

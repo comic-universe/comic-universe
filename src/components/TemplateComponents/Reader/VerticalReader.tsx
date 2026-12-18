@@ -208,7 +208,7 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
 
       {/* Pull past the end of the chapter to open the next one. */}
       {pull > 0 ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(1.5rem+var(--cu-safe-bottom,0px))] z-20 flex justify-center">
           <div
             className={cn(
               'flex items-center gap-2 overflow-hidden rounded-full border bg-background/90 px-4 py-2 text-sm shadow-lg backdrop-blur transition-colors',

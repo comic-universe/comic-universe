@@ -10,6 +10,7 @@ import {
   type ChapterVariantData,
   type ResolvedPage,
   getApiBaseUrl,
+  getProxiedImageUrl,
   normalizeChapterPages,
   mapComicMetadataToWorkRecord,
   resolveChapterVariants,
@@ -42,7 +43,11 @@ interface ComicPreferencesData {
 const normalizeImageSrc = (value: string | null | undefined): string | undefined => {
   if (!value) return undefined
   const normalized = value.trim()
-  return normalized.length ? normalized : undefined
+  if (!normalized.length) return undefined
+  // Android blocks plain-http (cleartext) requests from the webview, and some sources
+  // (e.g. HQ Now) store http page URLs: fetch those through the local API instead.
+  if (normalized.startsWith('http://')) return getProxiedImageUrl(normalized)
+  return normalized
 }
 
 const absolutizeApiPath = (value: string): string => {

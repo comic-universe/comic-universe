@@ -334,11 +334,12 @@ export function getComicCoverUrl(comicId: string): string {
 }
 
 /**
- * Remote https images go through the local API: some hosts (e.g. MangaDex) send browser user
- * agents to a bot challenge that an <img> can't pass. Other values are returned unchanged.
+ * Remote images go through the local API: some hosts (e.g. MangaDex) send browser user agents
+ * to a bot challenge that an <img> can't pass, and Android blocks plain-http (cleartext) image
+ * requests from the webview. Other values are returned unchanged.
  */
 export function getProxiedImageUrl(url: string): string {
-  if (!url.startsWith('https://')) return url;
+  if (!url.startsWith('https://') && !url.startsWith('http://')) return url;
   return `${runtimeApiBaseUrl}/proxy/image?url=${encodeURIComponent(url)}`;
 }
 

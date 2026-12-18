@@ -93,7 +93,9 @@ export const useReaderController = () => {
   const [doublePageSpread, setDoublePageSpread] = useState(false)
   const [readProgress, setReadProgress] = useState<ReadProgressData | null>(null)
   const [zoomVisible, setZoomVisible] = useState(false)
-  const [isScrollingProgrammatically, setIsScrollingProgrammatically] = useState(false)
+  // Scroll events before this time come from our own scrollTo, not the reader.
+  // A ref (not state + timeout) so effect re-runs can't cancel the reset and leave tracking off.
+  const programmaticScrollUntilRef = useRef(0)
   const [isMobileViewport, setIsMobileViewport] = useState(false)
   const [desktopControlsVisible, setDesktopControlsVisible] = useState(true)
   const [verticalDesktopPageHeight, setVerticalDesktopPageHeight] = useState(0)
@@ -565,11 +567,18 @@ export const useReaderController = () => {
     lastPersistedRef.current = null
     initialVerticalSyncChapterRef.current = null
     pendingVerticalSyncRef.current = false
+    // The scroll container is reused across chapters: start the new one at the top,
+    // and don't mistake the jump (or the old pages being swapped out) for the reader scrolling.
+    if (verticalScrollContainerNode) {
+      programmaticScrollUntilRef.current = performance.now() + 220
+      verticalScrollContainerNode.scrollTop = 0
+    }
     if (verticalScrollDebounceRef.current !== null) {
       window.clearTimeout(verticalScrollDebounceRef.current)
       verticalScrollDebounceRef.current = null
     }
     setPageAspectMap({})
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on chapter change
   }, [chapterId])
 
   useEffect(() => {
@@ -657,6 +666,11 @@ export const useReaderController = () => {
     },
     [chapterId, comicId, totalPages, readProgress, readingMode]
   )
+
+  const setCurrentPageRef = useRef(setCurrentPage)
+  useEffect(() => {
+    setCurrentPageRef.current = setCurrentPage
+  }, [setCurrentPage])
 
   const horizontalSlides = useMemo<HorizontalReaderSlide[]>(() => {
     if (!pages.length) return []
@@ -953,11 +967,8 @@ export const useReaderController = () => {
       initialVerticalSyncChapterRef.current = chapterId ?? null
     }
 
-    setIsScrollingProgrammatically(true)
+    programmaticScrollUntilRef.current = performance.now() + (behavior === 'smooth' ? 700 : 220)
     container.scrollTo({ top: targetTop, behavior })
-
-    const timeout = window.setTimeout(() => setIsScrollingProgrammatically(false), 220)
-    return () => window.clearTimeout(timeout)
   }, [
     readingMode,
     verticalScrollContainerNode,
@@ -975,7 +986,7 @@ export const useReaderController = () => {
 
     const container = verticalScrollContainerNode
     const computeCurrentPage = () => {
-      if (isScrollingProgrammatically) return
+      if (performance.now() < programmaticScrollUntilRef.current) return
       if (!container.clientHeight) return
       // Until the saved position is restored, scroll positions say nothing about progress.
       if (initialVerticalSyncChapterRef.current !== chapterId) return
@@ -990,14 +1001,21 @@ export const useReaderController = () => {
         if (node.offsetTop <= centerY) pageIndex = index
         else break
       }
+      // At the end of the chapter the last pages may be too short to ever reach the
+      // middle of the screen: scrolled to the bottom means the chapter was read.
+      const lastImage = verticalPageRefs.current[pages.length - 1]?.querySelector('img')
+      const lastPageLoaded = !lastImage || (lastImage.complete && lastImage.naturalHeight > 0)
+      if (lastPageLoaded && container.scrollTop + container.clientHeight >= container.scrollHeight - 2) {
+        pageIndex = pages.length - 1
+      }
 
       const page = Math.max(1, Math.min(pageIndex + 1, pages.length))
       pendingVerticalSyncRef.current = false
-      setCurrentPage(page)
+      setCurrentPageRef.current(page)
     }
 
     const handleScroll = () => {
-      if (isScrollingProgrammatically) return
+      if (performance.now() < programmaticScrollUntilRef.current) return
       // The reader scrolled before the saved position could be restored: they took over.
       if (initialVerticalSyncChapterRef.current !== chapterId) {
         initialVerticalSyncChapterRef.current = chapterId ?? null
@@ -1021,8 +1039,6 @@ export const useReaderController = () => {
     readingMode,
     verticalScrollContainerNode,
     pages.length,
-    setCurrentPage,
-    isScrollingProgrammatically,
     chapterId
   ])
 

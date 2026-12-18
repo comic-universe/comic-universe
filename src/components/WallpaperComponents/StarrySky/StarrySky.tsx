@@ -1,4 +1,15 @@
 import React, { useRef, useEffect, FC } from 'react'
+import { isCoarsePointer } from 'utils'
+
+/**
+ * The wallpaper sits behind every screen, so anything it animates repaints the whole app.
+ * On Android WebView (weak GPUs), touch devices and with reduced motion, it is drawn once:
+ * static stars, no meteors.
+ */
+const isLowPowerSky = (): boolean =>
+  isCoarsePointer ||
+  document.documentElement.classList.contains('android-runtime') ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 interface Position {
   x: number
@@ -93,13 +104,14 @@ const starThemes: Record<StarType, StarTheme> = {
   }
 }
 
-const Star: React.FC<StarProps> = ({
+const Star: React.FC<StarProps & { twinkle: boolean }> = ({
   position,
   size,
   type,
   glowDelay,
   glowDuration,
-  baseOpacity
+  baseOpacity,
+  twinkle
 }) => {
   const theme = starThemes[type]
   return (
@@ -110,7 +122,9 @@ const Star: React.FC<StarProps> = ({
         style={
           {
             opacity: baseOpacity,
-            animation: `starGlow ${glowDuration}s ${glowDelay}s infinite`,
+            // SVG children can't be composited: every twinkle frame re-rasterizes the
+            // whole full-screen SVG with its drop-shadow filters.
+            animation: twinkle ? `starGlow ${glowDuration}s ${glowDelay}s infinite` : undefined,
             '--base-opacity': baseOpacity
           } as React.CSSProperties
         }
@@ -270,7 +284,25 @@ const MeteorShower: React.FC = () => {
       meteorsRef.current.push(new MeteorClass(canvas) as unknown as Meteor)
     }
 
+    // Meteors wait seconds between flights: sleep on a timer then, instead of clearing and
+    // re-uploading a full-screen canvas every frame (which also keeps the page from ever idling).
+    let sleepTimer: number | undefined
+    const schedule = () => {
+      if (document.hidden) return
+      const now = Date.now()
+      const nextStart = Math.min(...meteorsRef.current.map((meteor) => meteor.activeTime))
+      if (nextStart > now) {
+        sleepTimer = window.setTimeout(() => {
+          sleepTimer = undefined
+          animationRef.current = requestAnimationFrame(animate)
+        }, nextStart - now)
+      } else {
+        animationRef.current = requestAnimationFrame(animate)
+      }
+    }
+
     const animate = () => {
+      animationRef.current = undefined
       // Skip heavy draw while user is actively resizing the window.
       if (Date.now() < resizingUntilRef.current) {
         animationRef.current = requestAnimationFrame(animate)
@@ -284,10 +316,23 @@ const MeteorShower: React.FC = () => {
         meteor.draw(ctx)
       })
 
-      animationRef.current = requestAnimationFrame(animate)
+      schedule()
     }
 
-    animate()
+    const stop = () => {
+      if (animationRef.current) cancelAnimationFrame(animationRef.current)
+      animationRef.current = undefined
+      if (sleepTimer !== undefined) window.clearTimeout(sleepTimer)
+      sleepTimer = undefined
+    }
+
+    const handleVisibility = () => {
+      stop()
+      if (!document.hidden) schedule()
+    }
+
+    schedule()
+    document.addEventListener('visibilitychange', handleVisibility)
 
     const handleResize = () => {
       resizingUntilRef.current = Date.now() + 140
@@ -302,9 +347,8 @@ const MeteorShower: React.FC = () => {
     window.addEventListener('resize', handleResize)
 
     return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current)
-      }
+      stop()
+      document.removeEventListener('visibilitychange', handleVisibility)
       if (resizeRafRef.current) {
         cancelAnimationFrame(resizeRafRef.current)
       }
@@ -324,8 +368,7 @@ const MeteorShower: React.FC = () => {
         height: '100%',
         pointerEvents: 'none',
         userSelect: 'none',
-        zIndex: 3,
-        willChange: 'transform'
+        zIndex: 3
       }}
     />
   )
@@ -333,6 +376,7 @@ const MeteorShower: React.FC = () => {
 
 export const StarrySky: FC = () => {
   const [stars, setStars] = React.useState<StarProps[]>([])
+  const [lowPower] = React.useState(isLowPowerSky)
 
   React.useEffect(() => {
     const generateRandomStars = (): StarProps[] => {
@@ -495,6 +539,7 @@ export const StarrySky: FC = () => {
                     glowDelay={star.glowDelay}
                     glowDuration={star.glowDuration}
                     baseOpacity={star.baseOpacity}
+                    twinkle={!lowPower}
                   />
                 ))}
               </g>
@@ -503,8 +548,7 @@ export const StarrySky: FC = () => {
         </g>
       </svg>
 
-      {}
-      <MeteorShower />
+      {lowPower ? null : <MeteorShower />}
     </div>
   )
 }

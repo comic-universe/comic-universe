@@ -11,11 +11,11 @@ import {
   useWebsiteVerifyTokenQuery
 } from '../services'
 import { LeftList, LeftNav, MainContent, TopBar } from 'components'
+import { MobileLibraryDrawer } from './MobileLibraryDrawer'
 import { onPluginInstalled } from 'services/deepLink'
 
 export const Home: FC = () => {
   const { t } = useTranslation()
-  const [isMobileListVisible, setMobileListVisible] = useState(false)
   // Only mount the list for the current layout (each one loads covers and runs its effects).
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     () => window.matchMedia('(min-width: 768px)').matches
@@ -31,8 +31,6 @@ export const Home: FC = () => {
   const hydrateAccount = useAppStore((state) => state.hydrateAccount)
   const setAccount = useAppStore((state) => state.setAccount)
   const logout = useAppStore((state) => state.logout)
-  const isMobileListOpen = useAppStore((state) => state.isMobileListOpen)
-  const setMobileListOpen = useAppStore((state) => state.setMobileListOpen)
   const selectedWorkId = useAppStore((state) => state.selectedWorkId)
   const setSelectedWorkId = useAppStore((state) => state.setSelectedWorkId)
   const openWindow = useOpenWindow()
@@ -54,7 +52,6 @@ export const Home: FC = () => {
   )
   const renewingTokenRef = useRef(false)
   const renewedFromTokenRef = useRef<string | null>(null)
-  const mobileListAnimationMs = 200
 
   const openLoginWindow = useCallback(() => {
     loginWindowRequestedRef.current = true
@@ -294,24 +291,6 @@ export const Home: FC = () => {
   //   }, 10000)
   // }, [wallpaper])
 
-  useEffect(() => {
-    let timeoutId: number | undefined
-
-    if (isMobileListOpen) {
-      setMobileListVisible(true)
-    } else {
-      timeoutId = window.setTimeout(() => {
-        setMobileListVisible(false)
-      }, mobileListAnimationMs)
-    }
-
-    return () => {
-      if (timeoutId) {
-        window.clearTimeout(timeoutId)
-      }
-    }
-  }, [isMobileListOpen, mobileListAnimationMs])
-
   if (!accountHydrated) {
     return (
       <div className="grid size-full place-items-center bg-background px-4 text-center text-sm text-foreground/70">
@@ -340,51 +319,9 @@ export const Home: FC = () => {
         />
       </div>
 
-      <div
-        className={`fixed inset-0 z-40 transition-[visibility] duration-0 md:hidden ${
-          isMobileListOpen || isMobileListVisible ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
-        }`}
-      >
-        <button
-          type="button"
-          aria-label={t('home.closeComicList')}
-          className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${
-            isMobileListOpen ? 'opacity-100' : 'opacity-0'
-          }`}
-          onClick={() => setMobileListOpen(false)}
-        />
-
-        <aside
-          className={`relative h-full w-[85vw] max-w-[20rem] border-r border-border/50 bg-background transition-transform duration-200 ease-out will-change-transform ${
-            isMobileListOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        >
-          <div className="grid h-full grid-rows-[calc(3.5rem+var(--cu-safe-top,0px))_minmax(0,1fr)] gap-px">
-            <LeftNav
-              className="row-start-1 self-end"
-              onNavigate={() => setMobileListOpen(false)}
-            />
-            {isDesktopLayout ? null : (
-              <LeftList
-                className="row-start-2 min-h-0"
-                selectedWorkId={selectedWorkId}
-                onSelectWork={(workId) => {
-                  if (!isMobileListOpen || workId === selectedWorkId) {
-                    // Automatic (launch) selection, or nothing to swap: no animation to protect.
-                    setSelectedWorkId(workId)
-                    setMobileListOpen(false)
-                    return
-                  }
-                  // Rendering the new comic is heavy: let the drawer slide out first, so the
-                  // render doesn't delay or stutter the animation.
-                  setMobileListOpen(false)
-                  window.setTimeout(() => setSelectedWorkId(workId), mobileListAnimationMs)
-                }}
-              />
-            )}
-          </div>
-        </aside>
-      </div>
+      {isDesktopLayout ? null : (
+        <MobileLibraryDrawer selectedWorkId={selectedWorkId} onSelectWork={setSelectedWorkId} />
+      )}
     </div>
   )
 }

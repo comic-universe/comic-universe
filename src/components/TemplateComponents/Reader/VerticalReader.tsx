@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, ChevronsDown } from 'lucide-react'
 import { FC, MutableRefObject, TouchEvent, WheelEvent, useCallback, useRef, useState } from 'react'
 import { cn, isCoarsePointer } from 'utils'
+import { LoadingImage } from 'components/Common/LoadingImage'
 
 interface VerticalReaderPage {
   key: string
@@ -187,11 +188,13 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
             >
               <div className="w-full md:max-w-5xl">
                 {page.src ? (
-                  <img
+                  <LoadingImage
                     src={page.src}
                     alt={page.alt}
                     data-reader-zoom-source="true"
-                    className="h-auto w-full object-contain"
+                    wrapperClassName="w-full"
+                    loadingClassName="min-h-[60vh]"
+                    className="block h-auto w-full object-contain"
                     onLoad={onPageLayout}
                     onError={onPageLayout}
                   />

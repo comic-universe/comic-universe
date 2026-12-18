@@ -1,5 +1,6 @@
 import { logoIcon } from 'assets'
 import { FC, useEffect, useState } from 'react'
+import { LoadingImage } from 'components/Common/LoadingImage'
 
 interface MainContentHeaderProps {
   title: string
@@ -37,11 +38,11 @@ export const MainContentHeader: FC<MainContentHeaderProps> = ({
         </div>
       </div>
       <div className="w-44 overflow-hidden bg-background p-1">
-        <img
+        <LoadingImage
           src={resolvedCoverUrl}
           alt={title}
+          wrapperClassName="size-full"
           className="h-full w-full rounded-sm object-contain object-center"
-          loading="lazy"
           onError={() => setCoverFailed(true)}
         />
       </div>

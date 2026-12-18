@@ -1,6 +1,7 @@
 import { FC, PointerEvent, useRef } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { isCoarsePointer } from 'utils'
+import { LoadingImage } from 'components/Common/LoadingImage'
 
 const SWIPE_DISTANCE_RATIO = 0.18
 const SWIPE_VELOCITY_PX_PER_MS = 0.45
@@ -153,10 +154,13 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
                   }`}
                 >
                   {page.src ? (
-                    <img
+                    <LoadingImage
                       src={page.src}
                       alt={page.alt}
                       data-reader-zoom-source="true"
+                      wrapperClassName={
+                        slideIsDouble ? 'flex h-full min-w-[8rem]' : 'flex h-full w-full justify-center'
+                      }
                       className={slideIsDouble ? 'h-full w-auto object-contain' : 'h-full w-full object-contain'}
                     />
                   ) : (

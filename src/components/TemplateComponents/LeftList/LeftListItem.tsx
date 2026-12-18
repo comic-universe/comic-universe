@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { logoIcon } from 'assets'
 import { Button } from 'components/ui/button'
 import { cn } from 'utils'
+import { LoadingImage } from 'components/Common/LoadingImage'
 import { useTranslation } from 'react-i18next'
 
 interface LeftListItemProps {
@@ -43,20 +44,16 @@ export const LeftListItem: FC<LeftListItemProps> = ({
       >
         {/* A plain <img> (not Avatar): Avatar shows its fallback until its own JS loader
             finishes, so covers popped in on every mount even when already cached. */}
-        <img
+        <LoadingImage
           src={coverUrl || logoIcon}
+          fallbackSrc={logoIcon}
           alt=""
           width={32}
           height={40}
           decoding="async"
           draggable={false}
-          onError={(event) => {
-            const image = event.currentTarget
-            if (image.dataset.fallback) return
-            image.dataset.fallback = 'true'
-            image.src = logoIcon
-          }}
-          className="h-10 w-8 shrink-0 rounded-sm border border-white/10 bg-black/20 object-cover"
+          wrapperClassName="h-10 w-8 shrink-0 overflow-hidden rounded-sm border border-white/10 bg-black/20"
+          className="size-full object-cover"
         />
         <span className="truncate">{title}</span>
         {progress ? <span className="text-xs text-muted-foreground">{progress}</span> : null}

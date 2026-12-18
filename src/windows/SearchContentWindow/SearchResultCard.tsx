@@ -5,6 +5,7 @@ import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import { useTranslation } from 'react-i18next'
 import { getProxiedImageUrl } from 'services'
+import { LoadingImage } from 'components/Common/LoadingImage'
 import { SearchResultDetails, SearchResultItem } from './pluginApi'
 
 interface SearchResultCardProps {
@@ -115,11 +116,13 @@ export const SearchResultCard: FC<SearchResultCardProps> = ({
         )}
       </div>
 
-      <img
+      <LoadingImage
         src={cover}
+        fallbackSrc={logoIcon}
         alt={item.title}
-        className="mx-auto mt-4 aspect-[10/16] h-56 w-auto shrink-0 rounded-sm object-cover sm:mx-0 sm:mt-0 sm:h-full"
         loading="lazy"
+        wrapperClassName="mx-auto mt-4 aspect-[10/16] h-56 shrink-0 overflow-hidden rounded-sm sm:mx-0 sm:mt-0 sm:h-full"
+        className="size-full object-cover"
       />
 
       <button

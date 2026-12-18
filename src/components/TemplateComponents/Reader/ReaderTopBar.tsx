@@ -79,12 +79,12 @@ export const ReaderTopBar: FC<ReaderTopBarProps> = ({
   return (
     <div
       onMouseDown={handleWindowDrag}
-      className="relative z-20 h-[calc(3rem+var(--cu-safe-top,0px))] bg-background backdrop-blur-sm"
+      className="relative z-20 h-[calc(3rem+var(--cu-safe-top,0px))] bg-background backdrop-blur-sm pointer-coarse:h-[calc(3.5rem+var(--cu-safe-top,0px))]"
     >
       <div data-tauri-drag-region className="absolute inset-0" />
-      <div data-tauri-drag-region className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 px-3 sm:justify-end" />
+      <div data-tauri-drag-region className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 px-3 pointer-coarse:h-14 pointer-coarse:gap-1 pointer-coarse:px-2 sm:justify-end" />
 
-      <div className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 px-3 sm:justify-end">
+      <div className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 px-3 pointer-coarse:h-14 pointer-coarse:gap-1 pointer-coarse:px-2 sm:justify-end">
         <div className="min-w-0 flex-1 pr-1 sm:hidden">
           <p className="truncate text-left text-sm">{comicName}</p>
           <p className="truncate text-left text-xs text-foreground/70">{chapterName}</p>
@@ -102,7 +102,7 @@ export const ReaderTopBar: FC<ReaderTopBarProps> = ({
                   />
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-56 pointer-coarse:w-64 pointer-coarse:[&_[role=menuitemcheckbox]]:min-h-11">
                 <DropdownMenuCheckboxItem
                   checked={selectedChapterLanguage === autoLanguageMode}
                   onCheckedChange={() => onSelectChapterLanguage(autoLanguageMode)}
@@ -151,13 +151,13 @@ export const ReaderTopBar: FC<ReaderTopBarProps> = ({
             label={t('reader.close')}
             onClick={onClose}
             data-no-window-drag
-            className="h-8 w-8 rounded-full transition-colors hover:bg-accent/70"
+            className="h-8 w-8 rounded-full transition-colors hover:bg-accent/70 pointer-coarse:ml-1"
             icon={<X className="size-4" />}
           />
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-12 items-center justify-center px-20 sm:flex">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-12 items-center justify-center px-20 sm:flex pointer-coarse:h-14">
         <div className="min-w-0 text-center">
           <p className="truncate text-sm">{comicName}</p>
           <p className="truncate text-xs text-foreground/70">{chapterName}</p>

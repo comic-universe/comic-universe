@@ -31,7 +31,7 @@ export const ReaderBottomBar: FC<ReaderBottomBarProps> = ({
         type="button"
         size="sm"
         variant="ghost"
-        className="h-8 px-2 transition-colors hover:bg-accent/70 pointer-coarse:h-10 pointer-coarse:px-3"
+        className="h-8 px-2 transition-colors hover:bg-accent/70 pointer-coarse:h-11 pointer-coarse:px-4"
         onClick={onPreviousChapter}
         disabled={!hasPreviousChapter}
       >
@@ -56,7 +56,7 @@ export const ReaderBottomBar: FC<ReaderBottomBarProps> = ({
           type="button"
           size="sm"
           variant="ghost"
-          className="h-8 px-2 transition-colors hover:bg-accent/70 pointer-coarse:h-10 pointer-coarse:px-3"
+          className="h-8 px-2 transition-colors hover:bg-accent/70 pointer-coarse:h-11 pointer-coarse:px-4"
           onClick={onNextChapter}
           disabled={!hasNextChapter}
         >

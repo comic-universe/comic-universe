@@ -67,37 +67,6 @@ impl FilesystemComicLibraryStore {
             return Ok(());
         }
 
-        // Plugins that run inside a browser session (sites behind anti-bot
-        // challenges) hand covers over as data URLs; store them as files.
-        if let Some(data_url) = cover
-            .remote_url
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| value.starts_with("data:image/"))
-        {
-            let (header, payload) = data_url
-                .split_once(',')
-                .ok_or_else(|| AppError::infrastructure("Invalid cover data URL".to_string()))?;
-            if !header.ends_with(";base64") {
-                return Err(AppError::infrastructure("Unsupported cover data URL encoding".to_string()));
-            }
-            use base64::Engine as _;
-            let bytes = base64::engine::general_purpose::STANDARD
-                .decode(payload.trim())
-                .map_err(|e| AppError::infrastructure(format!("Invalid cover data URL: {e}")))?;
-            if bytes.is_empty() {
-                return Ok(());
-            }
-            let mime = header.trim_start_matches("data:").trim_end_matches(";base64");
-            let extension = infer_cover_extension("", Some(mime));
-            let file_name = format!("cover.{extension}");
-            let target_path = comic_dir.join(&file_name);
-            fs::write(&target_path, &bytes)
-                .map_err(|e| AppError::infrastructure(format!("Failed to write {}: {e}", target_path.display())))?;
-            cover.local_file = Some(file_name);
-            return Ok(());
-        }
-
         let Some(remote_url) = cover
             .remote_url
             .as_deref()

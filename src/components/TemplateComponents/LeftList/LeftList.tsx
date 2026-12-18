@@ -41,6 +41,23 @@ export const LeftList: FC<LeftListProps> = ({
     }
   }, [selectedWorkId])
 
+  // The mobile drawer is hidden until opened, so the browser would only decode the covers on
+  // the first open (blank covers + a hitch mid-animation). Decode them up front, when idle.
+  useEffect(() => {
+    if (!visibleWorks.length) return
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 200))
+    const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout
+    const handle = idle(() => {
+      for (const work of visibleWorks) {
+        const image = new Image()
+        image.decoding = 'async'
+        image.src = getComicCoverUrl(work.comicId)
+        void image.decode().catch(() => undefined)
+      }
+    })
+    return () => cancelIdle(handle)
+  }, [visibleWorks])
+
   // On launch, select the comic read most recently (falling back to the first one).
   useEffect(() => {
     if (hasInitializedSelectionRef.current) return

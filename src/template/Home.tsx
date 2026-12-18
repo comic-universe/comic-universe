@@ -16,6 +16,16 @@ import { onPluginInstalled } from 'services/deepLink'
 export const Home: FC = () => {
   const { t } = useTranslation()
   const [isMobileListVisible, setMobileListVisible] = useState(false)
+  // Only mount the list for the current layout (each one loads covers and runs its effects).
+  const [isDesktopLayout, setIsDesktopLayout] = useState(
+    () => window.matchMedia('(min-width: 768px)').matches
+  )
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)')
+    const update = () => setIsDesktopLayout(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const account = useAppStore((state) => state.account)
   const accountHydrated = useAppStore((state) => state.accountHydrated)
   const hydrateAccount = useAppStore((state) => state.hydrateAccount)
@@ -317,11 +327,13 @@ export const Home: FC = () => {
         <LeftNav
           className="hidden md:flex md:col-start-1 md:row-start-2"
         />
-        <LeftList
-          className="hidden md:block md:col-start-1 md:row-start-3"
-          selectedWorkId={selectedWorkId}
-          onSelectWork={setSelectedWorkId}
-        />
+        {isDesktopLayout ? (
+          <LeftList
+            className="hidden md:block md:col-start-1 md:row-start-3"
+            selectedWorkId={selectedWorkId}
+            onSelectWork={setSelectedWorkId}
+          />
+        ) : null}
         <MainContent
           className="col-start-1 row-start-2 md:col-start-2 md:row-start-2 md:row-span-2"
           selectedWorkId={selectedWorkId}
@@ -352,14 +364,24 @@ export const Home: FC = () => {
               className="row-start-1 self-end"
               onNavigate={() => setMobileListOpen(false)}
             />
-            <LeftList
-              className="row-start-2 min-h-0"
-              selectedWorkId={selectedWorkId}
-              onSelectWork={(workId) => {
-                setSelectedWorkId(workId)
-                setMobileListOpen(false)
-              }}
-            />
+            {isDesktopLayout ? null : (
+              <LeftList
+                className="row-start-2 min-h-0"
+                selectedWorkId={selectedWorkId}
+                onSelectWork={(workId) => {
+                  if (!isMobileListOpen || workId === selectedWorkId) {
+                    // Automatic (launch) selection, or nothing to swap: no animation to protect.
+                    setSelectedWorkId(workId)
+                    setMobileListOpen(false)
+                    return
+                  }
+                  // Rendering the new comic is heavy: let the drawer slide out first, so the
+                  // render doesn't delay or stutter the animation.
+                  setMobileListOpen(false)
+                  window.setTimeout(() => setSelectedWorkId(workId), mobileListAnimationMs)
+                }}
+              />
+            )}
           </div>
         </aside>
       </div>

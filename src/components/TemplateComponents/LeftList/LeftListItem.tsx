@@ -1,7 +1,6 @@
 import { FC } from 'react'
 import { Trash2 } from 'lucide-react'
 import { logoIcon } from 'assets'
-import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Button } from 'components/ui/button'
 import { cn } from 'utils'
 import { useTranslation } from 'react-i18next'
@@ -42,10 +41,23 @@ export const LeftListItem: FC<LeftListItemProps> = ({
           active ? 'text-foreground' : ''
         )}
       >
-        <Avatar className="h-10 w-8 rounded-sm border border-white/10 bg-black/20">
-          <AvatarImage src={coverUrl || logoIcon} alt={title} className="object-cover" />
-          <AvatarFallback className="rounded-sm bg-black/35 text-[10px]">CU</AvatarFallback>
-        </Avatar>
+        {/* A plain <img> (not Avatar): Avatar shows its fallback until its own JS loader
+            finishes, so covers popped in on every mount even when already cached. */}
+        <img
+          src={coverUrl || logoIcon}
+          alt=""
+          width={32}
+          height={40}
+          decoding="async"
+          draggable={false}
+          onError={(event) => {
+            const image = event.currentTarget
+            if (image.dataset.fallback) return
+            image.dataset.fallback = 'true'
+            image.src = logoIcon
+          }}
+          className="h-10 w-8 shrink-0 rounded-sm border border-white/10 bg-black/20 object-cover"
+        />
         <span className="truncate">{title}</span>
         {progress ? <span className="text-xs text-muted-foreground">{progress}</span> : null}
       </Button>

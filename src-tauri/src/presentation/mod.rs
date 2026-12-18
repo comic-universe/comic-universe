@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use axum::{
     extract::{Path, Query, State},
     http::{header, StatusCode},
-    response::{IntoResponse, Redirect, Response},
+    response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -870,7 +870,7 @@ async fn get_chapter_page(
     })?;
 
     if external.source.starts_with("http://") || external.source.starts_with("https://") {
-        return Ok(Redirect::temporary(&external.source).into_response());
+        return Ok(image_proxy::remote_image_response(&external.source));
     }
 
     let file_path = resolve_external_page_file_path(&state.comics_dir, &external.source)
@@ -960,7 +960,7 @@ async fn get_comic_cover(
             return image_proxy::fetch_remote_image(trimmed.to_string()).await;
         }
         if trimmed.starts_with("http://") {
-            return Ok(Redirect::temporary(trimmed).into_response());
+            return Ok(image_proxy::remote_image_response(trimmed));
         }
 
         resolve_comic_cover_path(&state.comics_dir, &comic_id, &comic_name, trimmed)
@@ -1072,7 +1072,7 @@ fn get_library_comic_cover(
         .and_then(|cover| cover.remote_url.as_deref())
         .filter(|value| value.starts_with("http://") || value.starts_with("https://"))
     {
-        return Ok(Some(Redirect::temporary(remote_url).into_response()));
+        return Ok(Some(image_proxy::remote_image_response(remote_url)));
     }
 
     Ok(None)
@@ -1620,7 +1620,7 @@ fn get_library_chapter_page_impl(
         )
     })?;
     if page.url.starts_with("http://") || page.url.starts_with("https://") {
-        return Ok(Redirect::temporary(&page.url).into_response());
+        return Ok(image_proxy::remote_image_response(&page.url));
     }
 
     let local_path = state.comics_dir.join(&comic.slug).join(&page.url);

@@ -3,6 +3,9 @@
 //! Some image hosts (e.g. uploads.mangadex.org) redirect any browser user agent to a bot
 //! challenge, which an `<img>` can't pass, so the webview gets an HTML redirect and the image
 //! is blocked. Fetching from Rust with a non-browser user agent sidesteps that.
+//!
+//! It also serves plain-http images (e.g. static.hq-now.com): Android blocks cleartext
+//! requests from the webview, while Rust can fetch them (and follow their https redirect).
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -10,7 +13,7 @@ use std::time::Duration;
 use axum::{
     extract::Query,
     http::{header, StatusCode, Uri},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
 };
 use serde::Deserialize;
 
@@ -27,7 +30,7 @@ pub struct ImageProxyQuery {
     path = "/api/proxy/image",
     tag = "db",
     params(
-        ("url" = String, Query, description = "Remote https image URL")
+        ("url" = String, Query, description = "Remote http(s) image URL")
     ),
     responses(
         (status = 200, description = "Image bytes"),
@@ -58,11 +61,33 @@ pub async fn fetch_remote_image(url: String) -> Result<Response, (StatusCode, St
         .into_response())
 }
 
-/// The API is reachable from any local origin, so only proxy public https hosts.
+/// Response for a remote image the webview should load: https is redirected to (the webview
+/// fetches and caches it), plain http goes through [`proxy_image`] (Android blocks cleartext).
+pub fn remote_image_response(url: &str) -> Response {
+    if url.starts_with("http://") {
+        return Redirect::temporary(&format!("/api/proxy/image?url={}", encode_query_value(url)))
+            .into_response();
+    }
+    Redirect::temporary(url).into_response()
+}
+
+fn encode_query_value(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len() * 3);
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            encoded.push(byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
+/// Only proxy public http(s) hosts: never local or private targets.
 fn validate_remote_image_url(raw: &str) -> Result<(), String> {
     let uri: Uri = raw.trim().parse().map_err(|_| "Invalid URL".to_string())?;
-    if uri.scheme_str() != Some("https") {
-        return Err("Only https URLs can be proxied".to_string());
+    if !matches!(uri.scheme_str(), Some("https") | Some("http")) {
+        return Err("Only http(s) URLs can be proxied".to_string());
     }
     let host = uri.host().ok_or_else(|| "URL has no host".to_string())?;
     let bare_host = host.trim_start_matches('[').trim_end_matches(']');
@@ -112,18 +137,28 @@ fn download_image(url: &str) -> Result<(String, Vec<u8>), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::validate_remote_image_url;
+    use super::{encode_query_value, validate_remote_image_url};
 
     #[test]
-    fn accepts_public_https_hosts() {
+    fn accepts_public_http_and_https_hosts() {
         assert!(validate_remote_image_url("https://uploads.mangadex.org/covers/a/b.jpg").is_ok());
         assert!(validate_remote_image_url("https://s4.anilist.co/file/cover.png?x=1").is_ok());
+        assert!(validate_remote_image_url("http://static.hq-now.com/hqs/a.jpg").is_ok());
     }
 
     #[test]
-    fn rejects_non_https_and_local_targets() {
+    fn encodes_urls_as_query_values() {
+        assert_eq!(
+            encode_query_value("http://a.com/x y.jpg?a=1&b=2"),
+            "http%3A%2F%2Fa.com%2Fx%20y.jpg%3Fa%3D1%26b%3D2"
+        );
+    }
+
+    #[test]
+    fn rejects_other_schemes_and_local_targets() {
         for url in [
-            "http://uploads.mangadex.org/covers/a.jpg",
+            "http://localhost/a.jpg",
+            "http://192.168.1.10/a.jpg",
             "file:///etc/passwd",
             "https://localhost/x.png",
             "https://app.localhost/x.png",

@@ -92,6 +92,14 @@ export const useReaderController = () => {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { comicId, chapterId } = useParams<{ comicId: string; chapterId: string }>()
+  // Leave the reader by popping its history entry when the app opened it, so the Android
+  // back button/gesture and the close button agree and home is never stacked on top of it.
+  const closeReader = useCallback(() => {
+    // React Router keeps the entry's position in history.state.idx (0 = first app entry).
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (historyIndex > 0) navigate(-1)
+    else navigate('/', { replace: true })
+  }, [navigate])
 
   const [readingMode, setReadingMode] = useState<'horizontal' | 'vertical'>('horizontal')
   const [readingDirection, setReadingDirection] = useState<'ltr' | 'rtl'>('ltr')
@@ -117,7 +125,9 @@ export const useReaderController = () => {
   const pendingVerticalSyncRef = useRef(false)
   const pendingVerticalScrollBehaviorRef = useRef<ScrollBehavior>('auto')
   const initialVerticalSyncChapterRef = useRef<string | null>(null)
-  const readProgressRecordIdRef = useRef<string | undefined>(undefined)
+  // Record ids per chapter: a save for the previous chapter can still be in flight after a
+  // chapter change, and must not land on the new chapter's record.
+  const readProgressRecordIdsRef = useRef<Record<string, string>>({})
   const persistDebounceRef = useRef<number | null>(null)
   const persistReadProgressRef = useRef<(next: ReadProgressData) => Promise<void>>(async () => {})
   const lastPersistedRef = useRef<{ chapterId: string; page: number } | null>(null)
@@ -522,9 +532,9 @@ export const useReaderController = () => {
       const persistedReadProgress = await upsertReadProgressMutation.mutateAsync({
         table: 'read_progress',
         data: next,
-        id: readProgressRecordIdRef.current ?? next.chapterId
+        id: readProgressRecordIdsRef.current[next.chapterId] ?? next.chapterId
       })
-      readProgressRecordIdRef.current = persistedReadProgress.id
+      readProgressRecordIdsRef.current[next.chapterId] = persistedReadProgress.id
       queryClient.setQueryData(
         restQueryKeys.dbFind('read_progress', 'chapterId', next.chapterId, 1),
         [persistedReadProgress]
@@ -568,7 +578,6 @@ export const useReaderController = () => {
 
   useEffect(() => {
     setReadProgress(null)
-    readProgressRecordIdRef.current = undefined
     lastPersistedRef.current = null
     initialVerticalSyncChapterRef.current = null
     pendingVerticalSyncRef.current = false
@@ -606,7 +615,7 @@ export const useReaderController = () => {
 
     const record = readProgressQuery.data[0] ?? legacyReadProgressQuery.data?.[0]
     if (record?.data) {
-      readProgressRecordIdRef.current = record.id
+      readProgressRecordIdsRef.current[chapterId] = record.id
       const page = Math.max(1, Math.min(record.data.page || 1, totalPages))
 
       const nextProgress: ReadProgressData = {
@@ -769,12 +778,13 @@ export const useReaderController = () => {
 
       if (!comicId) return
       if (index < 0 || index >= chapters.length) {
-        navigate('/')
+        closeReader()
         return
       }
-      navigate(`/reader/${comicId}/${chapters[index].id}`)
+      // Replace: chapters are not history steps, back should leave the reader.
+      navigate(`/reader/${comicId}/${chapters[index].id}`, { replace: true })
     },
-    [chapters, comicId, navigate, readProgress]
+    [chapters, comicId, navigate, readProgress, closeReader]
   )
 
   const goToPreviousPage = useCallback(() => {
@@ -1085,7 +1095,7 @@ export const useReaderController = () => {
       }
 
       if (event.key === 'Escape') {
-        navigate('/')
+        closeReader()
         return
       }
 
@@ -1118,7 +1128,7 @@ export const useReaderController = () => {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [readingMode, readingDirection, goToPreviousPage, goToNextPage, navigate])
+  }, [readingMode, readingDirection, goToPreviousPage, goToNextPage, closeReader])
 
   const setReadingModeAndPersist = async (vertical: boolean) => {
     const next = vertical ? 'vertical' : 'horizontal'
@@ -1184,7 +1194,7 @@ export const useReaderController = () => {
     setReadingDirectionAndPersist,
     setDoublePageSpreadAndPersist,
     setChapterLanguageModeAndPersist,
-    onClose: () => navigate('/'),
+    onClose: closeReader,
     desktopControlsVisible,
     showDesktopControls,
     toggleControls,

@@ -1,3 +1,4 @@
+mod access;
 mod dto;
 mod image_proxy;
 
@@ -21,7 +22,6 @@ use axum::{
 use mime_guess::from_path;
 use tauri::async_runtime;
 use tokio::sync::oneshot;
-use tower_http::cors::CorsLayer;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -233,14 +233,17 @@ fn build_router(state: RestState) -> Router {
         .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
-        .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()))
-        .layer(CorsLayer::permissive());
+        .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()));
 
     if state.admin_enabled {
         router = router.route("/api/admin/migrate-legacy", post(migrate_legacy));
     }
 
-    router.with_state(state)
+    // Layers only wrap routes added before them, so they go last.
+    router
+        .layer(access::cors_layer())
+        .layer(axum::middleware::from_fn(access::require_loopback_host))
+        .with_state(state)
 }
 
 #[utoipa::path(

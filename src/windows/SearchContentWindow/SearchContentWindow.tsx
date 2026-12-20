@@ -1,17 +1,18 @@
-import { FC, useEffect, useMemo, useRef, useState } from 'react'
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Search, X } from 'lucide-react'
+import { AlertTriangle, Loader2, Search, X } from 'lucide-react'
 import { Input } from 'components/ui/input'
 import { Button } from 'components/ui/button'
-import { LoadingOverlay } from 'components'
+import { Skeleton } from 'components/ui/skeleton'
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger
-} from 'components/ui/dropdown-menu'
-import { useDbListQuery, useLibraryComicQuery, useLibraryListQuery, restQueryKeys } from 'services'
+  useDbFindQuery,
+  useDbListQuery,
+  useDbUpsertMutation,
+  useLibraryComicQuery,
+  useLibraryListQuery,
+  restQueryKeys
+} from 'services'
 import {
   addSearchResultToDatabase,
   listInstalledPlugins,
@@ -23,12 +24,21 @@ import {
   type SearchResultDetails,
   type SearchResultItem
 } from './pluginApi'
+import { SearchPluginFilters } from './SearchPluginFilters'
 import { SearchResultCard } from './SearchResultCard'
+import { SearchResultDetailsPanel } from './SearchResultDetailsPanel'
 
 export interface SearchContentWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
   targetComicId?: string
 }
+
+// Saved as the turned-off plugins (not the turned-on ones) so newly installed plugins start enabled.
+const SEARCH_PREFERENCES_ID = 'search-preferences'
+type SearchPreferencesData = { scopeId: string; disabledPluginIds: string[] }
+
+const resultsGridClassName =
+  'grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:gap-2'
 
 export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, targetComicId }) => {
   const { t } = useTranslation()
@@ -37,18 +47,38 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
   const pluginsQuery = useDbListQuery<PluginRecordData>('plugins', 500, 0)
   const libraryQuery = useLibraryListQuery()
   const targetComicQuery = useLibraryComicQuery(targetComicId)
+  const searchPreferencesQuery = useDbFindQuery<SearchPreferencesData>(
+    'app_state',
+    'scopeId',
+    SEARCH_PREFERENCES_ID,
+    1
+  )
+  const upsertSearchPreferences = useDbUpsertMutation<SearchPreferencesData>()
 
   const [query, setQuery] = useState('')
-  const [selectedPluginIds, setSelectedPluginIds] = useState<string[]>([])
+  // null until the saved filters load, so the first search already respects them.
+  const [disabledPluginIds, setDisabledPluginIds] = useState<string[] | null>(null)
   const [results, setResults] = useState<SearchResultItem[]>([])
+  const [searchedQuery, setSearchedQuery] = useState('')
   const [isSearching, setIsSearching] = useState(false)
   const [searchErrors, setSearchErrors] = useState<PluginSearchError[]>([])
   const [addingByResultId, setAddingByResultId] = useState<Record<string, boolean>>({})
   const [addProgressByResultId, setAddProgressByResultId] = useState<Record<string, AddToDatabaseProgress>>({})
-  const [expandedResultId, setExpandedResultId] = useState<string | null>(null)
+  const [selectedResultId, setSelectedResultId] = useState<string | null>(null)
   const [detailsByResultId, setDetailsByResultId] = useState<Record<string, SearchResultDetails>>({})
   const [loadingDetailsByResultId, setLoadingDetailsByResultId] = useState<Record<string, boolean>>({})
   const searchDebounceRef = useRef<number | null>(null)
+  const searchRequestRef = useRef(0)
+
+  useEffect(() => {
+    if (disabledPluginIds !== null) return
+    if (searchPreferencesQuery.isSuccess) {
+      const saved = searchPreferencesQuery.data[0]?.data.disabledPluginIds
+      setDisabledPluginIds(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [])
+    } else if (searchPreferencesQuery.isError) {
+      setDisabledPluginIds([])
+    }
+  }, [disabledPluginIds, searchPreferencesQuery.isSuccess, searchPreferencesQuery.isError, searchPreferencesQuery.data])
 
   const plugins = useMemo(
     () => listInstalledPlugins(pluginsQuery.data ?? []).filter((plugin) => plugin.enabled),
@@ -56,21 +86,27 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
   )
 
   const selectedPlugins = useMemo(() => {
-    return plugins.filter((plugin) => selectedPluginIds.includes(plugin.id))
-  }, [plugins, selectedPluginIds])
+    if (disabledPluginIds === null) return []
+    return plugins.filter((plugin) => !disabledPluginIds.includes(plugin.id))
+  }, [plugins, disabledPluginIds])
 
-  useEffect(() => {
-    if (plugins.length === 0) {
-      setSelectedPluginIds([])
-      return
-    }
-    setSelectedPluginIds((current) => {
-      if (current.length > 0) {
-        return current.filter((pluginId) => plugins.some((plugin) => plugin.id === pluginId))
-      }
-      return plugins.map((plugin) => plugin.id)
-    })
-  }, [plugins])
+  const saveDisabledPluginIds = (next: string[]) => {
+    setDisabledPluginIds(next)
+    const data: SearchPreferencesData = { scopeId: SEARCH_PREFERENCES_ID, disabledPluginIds: next }
+    queryClient.setQueryData(restQueryKeys.dbFind('app_state', 'scopeId', SEARCH_PREFERENCES_ID, 1), [
+      { id: SEARCH_PREFERENCES_ID, created_at: '', updated_at: '', data }
+    ])
+    upsertSearchPreferences.mutate({ table: 'app_state', id: SEARCH_PREFERENCES_ID, data })
+  }
+
+  const handleTogglePlugin = (pluginId: string) => {
+    const current = disabledPluginIds ?? []
+    saveDisabledPluginIds(
+      current.includes(pluginId) ? current.filter((id) => id !== pluginId) : [...current, pluginId]
+    )
+  }
+
+  const handleEnableAllPlugins = () => saveDisabledPluginIds([])
 
   const existingWorkSourceKeySet = useMemo(() => {
     const set = new Set<string>()
@@ -92,37 +128,41 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
     return set
   }, [targetComicQuery.data])
 
-  const handleTogglePlugin = (pluginId: string) => {
-    setSelectedPluginIds((current) =>
-      current.includes(pluginId) ? current.filter((id) => id !== pluginId) : [...current, pluginId]
-    )
+  const isAlreadyAdded = (item: SearchResultItem) => {
+    const sourceKey = `${item.pluginTag}:${item.siteId}`
+    return targetComicId ? targetComicSourceKeySet.has(sourceKey) : existingWorkSourceKeySet.has(sourceKey)
+  }
+
+  const resetResults = () => {
+    setResults([])
+    setSearchErrors([])
+    setSearchedQuery('')
+    setSelectedResultId(null)
+    setDetailsByResultId({})
+    setLoadingDetailsByResultId({})
   }
 
   const handleSearch = async (searchValue: string) => {
-    if (!searchValue.trim()) {
-      setResults([])
-      setSearchErrors([])
-      setExpandedResultId(null)
-      setDetailsByResultId({})
-      setLoadingDetailsByResultId({})
+    const requestId = ++searchRequestRef.current
+    if (!searchValue.trim() || selectedPlugins.length === 0) {
+      resetResults()
+      setIsSearching(false)
       return
     }
 
-    if (selectedPlugins.length === 0) {
-      setResults([])
-      setSearchErrors([])
-      return
-    }
     setIsSearching(true)
     try {
       const { results: nextResults, errors } = await searchByPlugins(selectedPlugins, searchValue)
+      // A slower, older search must not overwrite the results of the latest one.
+      if (requestId !== searchRequestRef.current) return
       setResults(nextResults)
       setSearchErrors(errors)
-      setExpandedResultId(null)
+      setSearchedQuery(searchValue)
+      setSelectedResultId(null)
       setDetailsByResultId({})
       setLoadingDetailsByResultId({})
     } finally {
-      setIsSearching(false)
+      if (requestId === searchRequestRef.current) setIsSearching(false)
     }
   }
 
@@ -140,16 +180,11 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
         window.clearTimeout(searchDebounceRef.current)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-search when the query or the plugin set changes
   }, [query, selectedPlugins])
 
-  const handleToggleResult = async (item: SearchResultItem) => {
-    const isExpanded = expandedResultId === item.id
-    if (isExpanded) {
-      setExpandedResultId(null)
-      return
-    }
-
-    setExpandedResultId(item.id)
+  const handleSelectResult = async (item: SearchResultItem) => {
+    setSelectedResultId(item.id)
 
     if (detailsByResultId[item.id] || loadingDetailsByResultId[item.id]) {
       return
@@ -163,6 +198,8 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
       setLoadingDetailsByResultId((current) => ({ ...current, [item.id]: false }))
     }
   }
+
+  const closeDetails = useCallback(() => setSelectedResultId(null), [])
 
   const handleAddComic = async (item: SearchResultItem) => {
     setAddingByResultId((current) => ({ ...current, [item.id]: true }))
@@ -199,113 +236,166 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
     }
   }
 
-  const hasResultBlocks = searchErrors.length > 0 || results.length > 0
+  const addLabel = t(targetComicId ? 'searchContent.actions.linkToCurrent' : 'searchContent.actions.add')
+  const addingLabel = t(targetComicId ? 'searchContent.actions.linking' : 'searchContent.actions.adding')
+  const addedLabel = t(targetComicId ? 'searchContent.actions.linked' : 'searchContent.actions.added')
+  const selectedResult = results.find((item) => item.id === selectedResultId) ?? null
+  const hasQuery = query.trim().length > 0
+  const noPluginsEnabled = disabledPluginIds !== null && plugins.length > 0 && selectedPlugins.length === 0
+
+  const renderBody = () => {
+    if (noPluginsEnabled) {
+      return (
+        <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground">
+          <p>{t('searchContent.plugins.noneEnabled')}</p>
+          <Button type="button" variant="outline" onClick={handleEnableAllPlugins}>
+            {t('searchContent.plugins.enableAll')}
+          </Button>
+        </div>
+      )
+    }
+
+    if (!hasQuery) {
+      return (
+        <div className="flex flex-col items-center gap-2 py-16 text-center text-sm text-muted-foreground">
+          <Search className="size-8 opacity-40" />
+          <p>{t('searchContent.search.idle', { count: selectedPlugins.length })}</p>
+        </div>
+      )
+    }
+
+    if (results.length === 0 && (isSearching || searchedQuery !== query)) {
+      return (
+        <div className={resultsGridClassName}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <div key={index} className="flex flex-col gap-1.5 p-1.5">
+              <Skeleton className="aspect-[2/3] w-full rounded-sm" />
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    if (results.length === 0) {
+      return <p className="py-16 text-center text-sm text-muted-foreground">{t('searchContent.empty')}</p>
+    }
+
+    return (
+      <>
+        <p className="px-1.5 pb-1 text-xs text-muted-foreground">
+          {t('searchContent.search.resultCount', { count: results.length })}
+        </p>
+        <div className={`${resultsGridClassName} transition-opacity ${isSearching ? 'opacity-50' : ''}`}>
+          {results.map((item) => (
+            <SearchResultCard
+              key={item.id}
+              item={item}
+              isSelected={selectedResultId === item.id}
+              alreadyAdded={isAlreadyAdded(item)}
+              addedLabel={addedLabel}
+              addProgress={addingByResultId[item.id] ? addProgressByResultId[item.id]?.value ?? 0 : undefined}
+              onSelect={(current) => void handleSelectResult(current)}
+            />
+          ))}
+        </div>
+      </>
+    )
+  }
 
   return (
-    <div className="relative min-h-full bg-background pt-[var(--cu-safe-top,0px)]">
-      <LoadingOverlay isLoading={isSearching} message={t('searchContent.search.searching')} />
-      <div className="grid min-h-full grid-rows-[auto_minmax(0,1fr)]">
-        <div className="sticky top-0 z-20 grid gap-px bg-background/72 px-3 pt-4 supports-backdrop-filter:backdrop-blur-xl sm:px-6 sm:pt-4">
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon-sm"
-              className="h-8 w-8 rounded-full"
-              onClick={() => closeSelf?.()}
-              aria-label={t('searchContent.actions.close')}
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-          <div className="grid h-12 grid-cols-[minmax(0,1fr)_3rem] overflow-hidden bg-background/90 shadow-sm supports-backdrop-filter:backdrop-blur-sm sm:h-14">
+    <div className="relative flex h-full flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]">
+      <header className="z-20 flex shrink-0 flex-col gap-3 border-b bg-background/80 px-3 pb-3 pt-3 supports-backdrop-filter:backdrop-blur-xl sm:px-6 sm:pt-4">
+        <div className="flex items-center gap-2">
+          <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border bg-muted/30 pl-4 pr-1.5 focus-within:border-primary/60 sm:h-12">
+            {isSearching ? (
+              <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
+            ) : (
+              <Search className="size-5 shrink-0 text-muted-foreground" />
+            )}
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('searchContent.search.placeholder')}
-              className="h-full rounded-none border-0 bg-transparent pl-4 text-base focus-visible:ring-0 sm:pl-5 sm:text-lg"
+              className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 dark:bg-transparent sm:text-lg"
               autoFocus
             />
-            <div className="flex items-center justify-center bg-background/80">
-              <Search className="size-5 text-muted-foreground" />
-            </div>
+            {hasQuery && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0 rounded-full pointer-coarse:size-9"
+                onClick={() => setQuery('')}
+                aria-label={t('searchContent.search.clear')}
+              >
+                <X className="size-4" />
+              </Button>
+            )}
           </div>
-          <div className="grid gap-px bg-transparent sm:h-11 sm:grid-cols-[auto_1fr]">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 w-full rounded-none bg-background/90 px-4 text-sm supports-backdrop-filter:backdrop-blur-sm sm:h-full sm:w-auto"
-                >
-                  {t('searchContent.plugins.title')} ({selectedPluginIds.length})
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-72">
-                {plugins.map((plugin) => (
-                  <DropdownMenuCheckboxItem
-                    key={plugin.id}
-                    checked={selectedPluginIds.includes(plugin.id)}
-                    onCheckedChange={() => handleTogglePlugin(plugin.id)}
-                  >
-                    {plugin.name}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <div className="bg-background/90 px-3 py-2 text-xs text-muted-foreground supports-backdrop-filter:backdrop-blur-sm">
-              {targetComicId && targetComicQuery.data?.title
-                ? t('searchContent.plugins.linkingSubtitle', { title: targetComicQuery.data.title })
-                : t('searchContent.plugins.subtitle')}
-            </div>
-          </div>
-        </div>
-        <div className="min-h-0 bg-background px-3 pb-3 pt-1 sm:px-6 sm:pb-4">
-          <div
-            className={`mx-auto flex w-full max-w-5xl flex-col bg-background ${
-              hasResultBlocks ? 'gap-3 sm:gap-px' : 'min-h-full justify-center gap-3'
-            }`}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 rounded-full pointer-coarse:size-11"
+            onClick={() => closeSelf?.()}
+            aria-label={t('searchContent.actions.close')}
           >
-            {searchErrors.length > 0 && (
-              <div className="bg-destructive/10 p-3 text-xs text-destructive">
-                {searchErrors.map((error) => (
-                  <p key={`${error.pluginId}:${error.endpoint}`}>
-                    {error.pluginName}: {error.message}
-                  </p>
-                ))}
-              </div>
-            )}
-            {results.map((item) => {
-              const sourceKey = `${item.pluginTag}:${item.siteId}`
-              const alreadyAdded = targetComicId
-                ? targetComicSourceKeySet.has(sourceKey)
-                : existingWorkSourceKeySet.has(sourceKey)
-              return (
-                <SearchResultCard
-                  key={item.id}
-                  item={item}
-                  isExpanded={expandedResultId === item.id}
-                  onToggle={() => void handleToggleResult(item)}
-                  details={detailsByResultId[item.id]}
-                  isLoadingDetails={Boolean(loadingDetailsByResultId[item.id])}
-                  onAdd={(current) => void handleAddComic(current)}
-                  isAdding={Boolean(addingByResultId[item.id])}
-                  addProgress={addProgressByResultId[item.id]?.value}
-                  addProgressMessage={addProgressByResultId[item.id]?.message}
-                  alreadyAdded={alreadyAdded}
-                  addLabel={t(targetComicId ? 'searchContent.actions.linkToCurrent' : 'searchContent.actions.add')}
-                  addingLabel={t(targetComicId ? 'searchContent.actions.linking' : 'searchContent.actions.adding')}
-                  addedLabel={t(targetComicId ? 'searchContent.actions.linked' : 'searchContent.actions.added')}
-                  chaptersLabel={t('searchContent.labels.chapters')}
-                />
-              )
-            })}
-            {!isSearching && results.length === 0 && (
-              <div className="bg-background p-4 text-sm text-muted-foreground">{t('searchContent.empty')}</div>
-            )}
-          </div>
+            <X className="size-5" />
+          </Button>
+        </div>
+
+        {plugins.length > 0 && disabledPluginIds !== null && (
+          <SearchPluginFilters
+            plugins={plugins}
+            disabledPluginIds={disabledPluginIds}
+            onTogglePlugin={handleTogglePlugin}
+            onEnableAll={handleEnableAllPlugins}
+          />
+        )}
+
+        {targetComicId && targetComicQuery.data?.title && (
+          <p className="text-xs text-muted-foreground">
+            {t('searchContent.plugins.linkingSubtitle', { title: targetComicQuery.data.title })}
+          </p>
+        )}
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[calc(1rem+var(--cu-safe-bottom,0px))] pt-2 sm:px-4">
+        <div className="mx-auto w-full max-w-6xl">
+          {searchErrors.length > 0 && (
+            <div className="mb-2 flex flex-col gap-1 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {searchErrors.map((error) => (
+                <p key={`${error.pluginId}:${error.endpoint}`} className="flex items-start gap-1.5">
+                  <AlertTriangle className="mt-px size-3.5 shrink-0" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <strong className="font-medium">{error.pluginName}</strong>: {error.message}
+                  </span>
+                </p>
+              ))}
+            </div>
+          )}
+          {renderBody()}
         </div>
       </div>
+
+      {selectedResult && (
+        <SearchResultDetailsPanel
+          item={selectedResult}
+          details={detailsByResultId[selectedResult.id]}
+          isLoadingDetails={Boolean(loadingDetailsByResultId[selectedResult.id])}
+          alreadyAdded={isAlreadyAdded(selectedResult)}
+          isAdding={Boolean(addingByResultId[selectedResult.id])}
+          addProgress={addProgressByResultId[selectedResult.id]?.value}
+          addProgressMessage={addProgressByResultId[selectedResult.id]?.message}
+          addLabel={addLabel}
+          addingLabel={addingLabel}
+          addedLabel={addedLabel}
+          onAdd={(item) => void handleAddComic(item)}
+          onClose={closeDetails}
+        />
+      )}
     </div>
   )
 }

@@ -200,17 +200,25 @@
   "searchContent": {
     "plugins": {
       "title": "Plugins",
-      "subtitle": "Selecciona las fuentes para buscar",
-      "linkingSubtitle": "Vinculando datos en {{title}}"
+      "linkingSubtitle": "Vinculando datos en {{title}}",
+      "enableAll": "Activar todos",
+      "noneEnabled": "Todos los plugins están desactivados. Activa uno para buscar."
     },
     "search": {
       "placeholder": "Buscar cómics, manga o títulos...",
       "search": "Buscar",
       "searching": "Buscando...",
-      "loadingDetails": "Cargando..."
+      "loadingDetails": "Cargando...",
+      "idle_one": "Escribe un título para buscar en {{count}} plugin",
+      "idle_other": "Escribe un título para buscar en {{count}} plugins",
+      "clear": "Borrar búsqueda",
+      "resultCount_one": "{{count}} resultado",
+      "resultCount_other": "{{count}} resultados"
     },
     "labels": {
-      "chapters": "Capítulos"
+      "chapters": "Capítulos",
+      "chaptersShort": "cap.",
+      "noDescription": "No hay descripción disponible."
     },
     "actions": {
       "add": "Agregar a la base de datos",
@@ -219,8 +227,7 @@
       "linkToCurrent": "Vincular al cómic actual",
       "linking": "Vinculando...",
       "linked": "Vinculado",
-      "expandResult": "Expandir resultado",
-      "collapseResult": "Contraer resultado"
+      "close": "Cerrar"
     },
     "progress": {
       "loadingDetails": "Cargando detalles",

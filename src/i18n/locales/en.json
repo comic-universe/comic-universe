@@ -200,17 +200,25 @@
   "searchContent": {
     "plugins": {
       "title": "Plugins",
-      "subtitle": "Select sources to search",
-      "linkingSubtitle": "Linking data into {{title}}"
+      "linkingSubtitle": "Linking data into {{title}}",
+      "enableAll": "Enable all",
+      "noneEnabled": "All plugins are turned off. Turn one on to search."
     },
     "search": {
       "placeholder": "Search comics, manga, or titles...",
       "search": "Search",
       "searching": "Searching...",
-      "loadingDetails": "Loading..."
+      "loadingDetails": "Loading...",
+      "idle_one": "Type a title to search {{count}} plugin",
+      "idle_other": "Type a title to search {{count}} plugins",
+      "clear": "Clear search",
+      "resultCount_one": "{{count}} result",
+      "resultCount_other": "{{count}} results"
     },
     "labels": {
-      "chapters": "Chapters"
+      "chapters": "Chapters",
+      "chaptersShort": "ch.",
+      "noDescription": "No description available."
     },
     "actions": {
       "add": "Add to database",
@@ -219,8 +227,7 @@
       "linkToCurrent": "Link to current comic",
       "linking": "Linking...",
       "linked": "Linked",
-      "expandResult": "Expand result",
-      "collapseResult": "Collapse result"
+      "close": "Close"
     },
     "progress": {
       "loadingDetails": "Loading details",

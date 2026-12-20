@@ -1,0 +1,169 @@
+# Releases: push a tag v<version> (stable) or v<version>-<pre>.<n> (a prerelease, e.g.
+# v3.1.0-beta.1) to build the app for Windows, macOS, Linux and Android into a draft GitHub
+# release, published once every platform is uploaded. The installed app's update check
+# (src-tauri/src/updates.rs) and the website's download page read these releases.
+# Steps to release: tools/version.sh set X.Y.Z, add the CHANGELOG.md section, commit, tag, push.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  # the version the update check compares (updates.rs): names a prerelease where the files can't
+  CU_RELEASE_TAG: ${{ github.ref_name }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version in the files
+        run: tools/version.sh check "$GITHUB_REF_NAME"
+      - name: Draft release, notes from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          v="${tag#v}"; v="${v%%-*}" # v3.1.0-beta.1: the notes of 3.1.0
+          awk -v v="$v" '/^## / {on = index($0, "## " v " ") == 1 || $0 == "## " v} on' CHANGELOG.md | tail -n +2 > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $v"; exit 1; }
+          pre=; case "$tag" in *-*) pre=--prerelease ;; esac
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --draft $pre --title "Comic Universe ${tag#v}" --notes-file notes.md
+
+  macos:
+    needs: draft
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build (Apple Silicon and Intel in one app)
+        run: |
+          npm ci
+          npx tauri build --target universal-apple-darwin --bundles dmg
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dmg="$RUNNER_TEMP/Comic-Universe-${GITHUB_REF_NAME#v}-mac-universal.dmg"
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "$dmg"
+          gh release upload "$GITHUB_REF_NAME" "$dmg" --clobber
+
+  linux:
+    needs: draft
+    runs-on: ubuntu-22.04 # older glibc: the AppImage and .deb run on more distributions
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        run: |
+          npm ci
+          npx tauri build --bundles appimage,deb
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/Comic-Universe-$v-linux-x86_64.AppImage"
+          cp src-tauri/target/release/bundle/deb/*.deb "$RUNNER_TEMP/Comic-Universe-$v-linux-amd64.deb"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Comic-Universe-$v-linux-x86_64.AppImage" \
+            "$RUNNER_TEMP/Comic-Universe-$v-linux-amd64.deb" --clobber
+
+  windows:
+    needs: draft
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        run: |
+          npm ci
+          npx tauri build --bundles nsis
+      - name: Upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exe="$RUNNER_TEMP/Comic-Universe-${GITHUB_REF_NAME#v}-windows-x64-setup.exe"
+          cp src-tauri/target/release/bundle/nsis/*.exe "$exe"
+          gh release upload "$GITHUB_REF_NAME" "$exe" --clobber
+
+  android:
+    # signed with the project's key: Android updates an installed app only with the same key
+    needs: draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The signing key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE" || { echo "Set the ANDROID_KEYSTORE secret (base64 of the release keystore)"; exit 1; }
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # read by src-tauri/gen/android/app/build.gradle.kts (gitignored)
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=comic-universe"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > src-tauri/gen/android/app/key.properties
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm ci
+          npx tauri android build --apk --target aarch64
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$RUNNER_TEMP/Comic-Universe-${GITHUB_REF_NAME#v}-android-arm64.apk"
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "$apk"
+          gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+
+  publish:
+    needs: [macos, linux, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+          *-*) gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false ;;
+          *) gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest ;;
+          esac

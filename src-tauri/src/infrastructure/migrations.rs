@@ -624,12 +624,14 @@ mod tests {
             )
             .expect("seed legacy comic");
 
-        std::env::set_var("LEGACY_DB_PATH", legacy_path.to_string_lossy().to_string());
-
         let conn = Connection::open(&new_path).expect("open new");
         SqliteMigrationRunner::new()
             .run(&conn)
             .expect("run migrations");
+        // The import is explicit (the admin migrate-legacy endpoint), not part of the migrations.
+        import_legacy_database(&conn, Some(legacy_path.clone()))
+            .expect("import legacy database")
+            .expect("legacy database found");
 
         let count: i64 = conn
             .query_row(
@@ -640,7 +642,6 @@ mod tests {
             .expect("count imported comics");
         assert_eq!(count, 1);
 
-        std::env::remove_var("LEGACY_DB_PATH");
         let _ = fs::remove_dir_all(root);
     }
 

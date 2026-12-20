@@ -1,14 +1,10 @@
 import React, { useRef, useEffect, FC } from 'react'
-import { isCoarsePointer } from 'utils'
 
 /**
  * The wallpaper sits behind every screen, so anything it animates repaints the whole app.
- * On Android WebView (weak GPUs), touch devices and with reduced motion, it is drawn once:
- * static stars, no meteors.
+ * With reduced motion it is drawn once: static stars, no meteors.
  */
 const isLowPowerSky = (): boolean =>
-  isCoarsePointer ||
-  document.documentElement.classList.contains('android-runtime') ||
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 interface Position {

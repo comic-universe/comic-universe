@@ -194,6 +194,7 @@ export const Home: FC = () => {
             throw new Error('Missing website user id for token renewal')
           }
           const renewal = await renewTokenMutation.mutateAsync({
+            token: account.token,
             userId: account.websiteUserId,
             deviceName: account.deviceName
           })

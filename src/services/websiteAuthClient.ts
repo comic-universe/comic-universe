@@ -102,6 +102,8 @@ export interface WebsiteRegisterResponse {
 }
 
 export interface WebsiteGenerateAppTokenRequest {
+  /** The current token: the website renews only a token it issued and that wasn't signed out. */
+  token: string
   userId: string
   deviceName?: string
 }

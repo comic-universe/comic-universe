@@ -305,7 +305,9 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
   }
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]">
+    // absolute: the window manager wraps content in an auto-height div, so h-full would not reach
+    // the window height; the window frame is the positioned ancestor.
+    <div className="absolute inset-0 flex flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]">
       <header className="z-20 flex shrink-0 flex-col gap-3 border-b bg-background/80 px-3 pb-3 pt-3 supports-backdrop-filter:backdrop-blur-xl sm:px-6 sm:pt-4">
         <div className="flex items-center gap-2">
           <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border bg-muted/30 pl-4 pr-1.5 focus-within:border-primary/60 sm:h-12">
@@ -362,8 +364,8 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
         )}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[calc(1rem+var(--cu-safe-bottom,0px))] pt-2 sm:px-4">
-        <div className="mx-auto w-full max-w-6xl">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-[calc(1rem+var(--cu-safe-bottom,0px))] pt-2 sm:px-4.5">
+        <div className="w-full">
           {searchErrors.length > 0 && (
             <div className="mb-2 flex flex-col gap-1 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {searchErrors.map((error) => (

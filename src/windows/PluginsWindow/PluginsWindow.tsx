@@ -12,7 +12,7 @@ import { cn } from 'utils'
 import { listInstalledPlugins, type PluginRecordData } from '../SearchContentWindow/pluginApi'
 
 /** Seeded by the backend on every launch (`seed_default_plugins`): removing them would not stick. */
-const BUILT_IN_PLUGIN_IDS = new Set(['plugin:anilist', 'plugin:mangadex'])
+const BUILT_IN_PLUGIN_IDS = new Set(['plugin:anilist'])
 
 export interface PluginsWindowProps extends Record<string, unknown> {
   closeSelf?: () => void

@@ -131,6 +131,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Ships with the app: AniList only (metadata). Content plugins are installed by the user.
 fn seed_default_plugins(service: &DocumentService) -> Result<(), String> {
     let defaults = [
         (
@@ -149,30 +150,6 @@ fn seed_default_plugins(service: &DocumentService) -> Result<(), String> {
                         "id": "anilist",
                         "name": "AniList",
                         "languageCodes": ["en"],
-                        "isDefault": true
-                    }
-                ]
-            }),
-        ),
-        (
-            "plugin:mangadex",
-            json!({
-                "enabled": true,
-                "name": "MangaDex",
-                "tag": "mangadex",
-                "endpoint": "https://comic-universe-plugin-mangadex.vercel.app/api",
-                "metadataUrl": "https://comic-universe-plugin-mangadex.vercel.app/api/metadata",
-                "contentTypes": ["manga", "comic"],
-                "capabilities": ["metadata", "content"],
-                "features": {
-                    "onDemandPageList": true
-                },
-                "languageCodes": ["en", "pt-br", "es-la", "es", "fr", "de", "it", "ru", "ja"],
-                "sources": [
-                    {
-                        "id": "mangadex",
-                        "name": "MangaDex",
-                        "languageCodes": ["en", "pt-br", "es-la", "es", "fr", "de", "it", "ru", "ja"],
                         "isDefault": true
                     }
                 ]

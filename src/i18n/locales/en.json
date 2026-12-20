@@ -173,7 +173,7 @@
   },
   "mainContent.nav.actions.read": "Resume reading",
   "mainContent.nav.actions.refreshChapters": "Fetch new chapters",
-  "mainContent.nav.actions.linkMetadata": "Link metadata source",
+  "mainContent.nav.actions.linkMetadata": "Link another source",
   "mainContent.nav.refresh.successTitle": "Chapter refresh finished",
   "mainContent.nav.refresh.successDescription": "{{addedChapters}} new chapters added after checking {{sourcesChecked}} sources ({{sourcesUpdated}} updated)",
   "mainContent.nav.refresh.errorTitle": "Chapter refresh failed",
@@ -201,7 +201,7 @@
   "searchContent": {
     "plugins": {
       "title": "Plugins",
-      "linkingSubtitle": "Linking data into {{title}}",
+      "linkingSubtitle": "Find {{title}} in another plugin. Its chapters are added to this comic, and any missing details are filled in.",
       "enableAll": "Enable all",
       "noneEnabled": "All plugins are turned off. Turn one on to search."
     },

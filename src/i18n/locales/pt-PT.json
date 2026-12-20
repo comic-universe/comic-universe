@@ -173,7 +173,7 @@
   },
   "mainContent.nav.actions.read": "Ler de onde ficou",
   "mainContent.nav.actions.refreshChapters": "Buscar novos capítulos",
-  "mainContent.nav.actions.linkMetadata": "Ligar fonte de metadados",
+  "mainContent.nav.actions.linkMetadata": "Ligar outra fonte",
   "mainContent.nav.refresh.successTitle": "Atualização de capítulos concluída",
   "mainContent.nav.refresh.successDescription": "{{addedChapters}} novos capítulos adicionados após verificar {{sourcesChecked}} fontes ({{sourcesUpdated}} atualizadas)",
   "mainContent.nav.refresh.errorTitle": "Falha ao atualizar capítulos",
@@ -201,7 +201,7 @@
   "searchContent": {
     "plugins": {
       "title": "Plugins",
-      "linkingSubtitle": "A ligar dados em {{title}}",
+      "linkingSubtitle": "Encontre {{title}} noutro plugin. Os capítulos dele juntam-se a este comic e os dados em falta são preenchidos.",
       "enableAll": "Ativar todos",
       "noneEnabled": "Todos os plugins estão desativados. Ative um para pesquisar."
     },

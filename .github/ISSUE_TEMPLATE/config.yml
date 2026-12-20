@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help and questions
+    url: https://discord.gg/gPsQkDGDfc
+    about: Ask on the Comic Universe Discord.
+  - name: Security problem
+    url: https://github.com/comic-universe/comic-universe/security/advisories/new
+    about: Report it privately, not in a public issue.

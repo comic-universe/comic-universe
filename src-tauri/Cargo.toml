@@ -3,6 +3,9 @@ name = "comic-universe-tauri"
 version = "3.0.0"
 description = "Comic Universe: a comic and manga reader"
 authors = ["Pablo Souza"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/comic-universe/comic-universe"
+homepage = "https://www.comicuniverse.app"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

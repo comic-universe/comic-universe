@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in the app doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open …\n2. Press …\n3. See …"
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in About (the app menu).
+      placeholder: 3.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      multiple: true
+      options: [Windows, macOS, Linux, Android]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: For example "Samsung Galaxy Tab A9, Android 15" or "MacBook Air M2, macOS 26".
+  - type: markdown
+    attributes:
+      value: Please don't name or link sources of unauthorized content; see the content policy (docs/POLICY.md).

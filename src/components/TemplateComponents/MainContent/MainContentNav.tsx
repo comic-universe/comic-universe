@@ -64,8 +64,14 @@ export const MainContentNav: FC<MainContentNavProps> = ({
     : t('mainContent.nav.languages.none')
 
   return (
-    <div className="flex h-12 w-full items-center justify-between gap-2 bg-background p-2 pointer-coarse:h-14">
-      <div className="flex items-center justify-center">
+    <div className="relative flex h-12 w-full items-center justify-between gap-2 bg-background p-2 pointer-coarse:h-14">
+      {/* The whole bar fills with the series' reading progress, as in Comic Universe 2. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 bg-lime-500/60 transition-[width] duration-500 ease-out"
+        style={{ width: `${Math.max(0, Math.min(100, totalProgress))}%` }}
+      />
+      <div className="relative flex items-center justify-center">
         <IconTooltipButton
           label={
             isSelectionMode
@@ -78,10 +84,18 @@ export const MainContentNav: FC<MainContentNavProps> = ({
           iconClassName="size-5"
         />
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-center">
-        <div className="shrink-0 text-lg">{totalProgress}%</div>
+      <div
+        role="progressbar"
+        aria-label={t('mainContent.nav.progress')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={totalProgress}
+        className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      >
+        <div className="text-lg font-light">{totalProgress}%</div>
       </div>
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex-1" />
+      <div className="relative flex items-center justify-center gap-2">
         {showLanguagePicker ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

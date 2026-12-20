@@ -125,7 +125,8 @@
       },
       "actions": {
         "download": "Descargar"
-      }
+      },
+      "progress": "Progreso de lectura"
     },
     "chapterTable": {
       "headers": {

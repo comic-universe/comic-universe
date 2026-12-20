@@ -1,9 +1,8 @@
 import { FC, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { isTauri } from '@tauri-apps/api/core'
-import { toast } from 'sonner'
-import { useTranslation } from 'react-i18next'
-import { notifyPluginInstalled, processDeepLinkUrl } from 'services/deepLink'
+import { processDeepLinkUrl } from 'services/deepLink'
+import { useAppStore } from 'stores'
 import { accountSessionQueryKey, getApiBaseUrl, restQueryKeys, setApiBaseUrl } from 'services'
 
 interface ApiEndpointPayload {
@@ -15,7 +14,6 @@ interface ApiEndpointPayload {
 const DEEP_LINK_EVENT = 'deep-link://urls'
 
 export const ApiEndpointBridge: FC = () => {
-  const { t } = useTranslation()
   const queryClient = useQueryClient()
 
   useEffect(() => {
@@ -54,46 +52,10 @@ export const ApiEndpointBridge: FC = () => {
             if (cancelled || handledUrls.has(raw)) continue
             handledUrls.add(raw)
 
-            try {
-              const result = await processDeepLinkUrl(raw)
-              if (!result) continue
-
-              if (result.kind === 'plugin') {
-                await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
-                toast.success(t('deepLink.pluginAdded.title'), {
-                  description: t('deepLink.pluginAdded.description', { name: result.name })
-                })
-                notifyPluginInstalled(result.endpoint)
-                continue
-              }
-
-              await Promise.all([
-                queryClient.invalidateQueries({ queryKey: restQueryKeys.comics }),
-                queryClient.invalidateQueries({ queryKey: ['rest', 'chapters'] })
-              ])
-
-              const description =
-                result.result.chaptersSkipped > 0
-                  ? t('deepLink.comicAdded.descriptionWithSkipped', {
-                      comicName: result.result.comicName,
-                      chaptersImported: result.result.chaptersImported,
-                      chaptersSkipped: result.result.chaptersSkipped
-                    })
-                  : t('deepLink.comicAdded.description', {
-                      comicName: result.result.comicName,
-                      chaptersImported: result.result.chaptersImported
-                    })
-
-              toast.success(t('deepLink.comicAdded.title'), {
-                description
-              })
-            } catch (error) {
-              const message =
-                error instanceof Error && error.message.trim().length > 0
-                  ? error.message
-                  : t('deepLink.unknownImportError')
-              console.error('[comic-universe] failed to process deep-link', error)
-              toast.error(t('deepLink.importFailed'), { description: message })
+            // A link only opens the install sheet; nothing is saved until the user confirms.
+            const result = processDeepLinkUrl(raw)
+            if (result?.kind === 'plugin-install') {
+              useAppStore.getState().requestPluginInstall(result.address)
             }
           }
         }
@@ -149,7 +111,7 @@ export const ApiEndpointBridge: FC = () => {
       unlistenDeepLinkFallback?.()
       removeDevDeepLinkListener?.()
     }
-  }, [queryClient, t])
+  }, [queryClient])
 
   return null
 }

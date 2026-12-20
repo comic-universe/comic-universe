@@ -1,10 +1,3 @@
-export interface PluginDeepLinkPayload {
-  endpoint: string
-  metadataEndpoint?: string
-  name?: string
-  tag?: string
-}
-
 export interface PluginSourceMetadata {
   id: string
   name: string
@@ -27,25 +20,4 @@ export interface PluginMetadataResponse {
   sources?: PluginSourceMetadata[]
 }
 
-export interface ComicImportPayload {
-  comic: Record<string, unknown>
-  chapters: Array<Record<string, unknown>>
-}
-
-export interface ComicImportResult {
-  comicId: string
-  comicName: string
-  chaptersImported: number
-  chaptersSkipped: number
-}
-
-export type DeepLinkProcessResult =
-  | {
-      kind: 'plugin'
-      name: string
-      endpoint: string
-    }
-  | {
-      kind: 'comic'
-      result: ComicImportResult
-    }
+export type DeepLinkProcessResult = { kind: 'plugin-install'; address: string }

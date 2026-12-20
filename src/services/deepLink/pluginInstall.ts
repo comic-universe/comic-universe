@@ -1,124 +1,98 @@
-import { dbFind, dbUpsert } from 'services'
-import type { PluginDeepLinkPayload, PluginMetadataResponse } from './types'
-import { normalizeBaseUrl, normalizePluginTag, SUPPORTED_DEEP_LINK_PROTOCOLS } from './utils'
-import { normalizePluginFeatures } from 'services'
+import { dbUpsert, normalizePluginFeatures, type PluginPreview } from 'services'
+import type { PluginSourceMetadata } from './types'
+import { normalizePluginTag, SUPPORTED_DEEP_LINK_PROTOCOLS } from './utils'
 
-const buildPluginId = (tag: string | undefined, endpoint: string): string => {
-  if (tag) return `plugin:${tag}`
-
-  const normalizedEndpoint = endpoint
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 120)
-
-  return `plugin:${normalizedEndpoint || 'remote'}`
-}
-
-export const parsePluginInstallDeepLink = (raw: string): PluginDeepLinkPayload | null => {
+/**
+ * The address in `comic-universe://plugin/install?url=…`. Everything else a link carries
+ * (name, tag, metadata address) is ignored: the plugin describes itself, through the app.
+ */
+export const parsePluginInstallDeepLink = (raw: string): string | null => {
   let url: URL
   try {
     url = new URL(raw)
   } catch {
     return null
   }
-
   if (!SUPPORTED_DEEP_LINK_PROTOCOLS.has(url.protocol)) return null
   if (url.hostname.toLowerCase() !== 'plugin') return null
   if (url.pathname.replace(/^\/+/, '').toLowerCase() !== 'install') return null
-
-  const endpointParam = url.searchParams.get('url')?.trim()
-  if (!endpointParam) return null
-
-  const endpoint = normalizeBaseUrl(endpointParam)
-  const metadataEndpoint = url.searchParams.get('metadataUrl')?.trim() || undefined
-
-  return {
-    endpoint,
-    metadataEndpoint: metadataEndpoint ? normalizeBaseUrl(metadataEndpoint) : undefined,
-    name: url.searchParams.get('name')?.trim() || undefined,
-    tag: normalizePluginTag(url.searchParams.get('tag') || undefined)
-  }
+  return url.searchParams.get('url')?.trim() || null
 }
 
-const fetchPluginMetadata = async (
-  endpoint: string,
-  metadataEndpoint?: string
-): Promise<PluginMetadataResponse | null> => {
-  const target = metadataEndpoint || `${endpoint}/metadata`
-  try {
-    const response = await fetch(target, {
-      method: 'GET',
-      headers: { Accept: 'application/json' }
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as PluginMetadataResponse
-    return data
-  } catch {
-    return null
-  }
-}
+const text = (value: unknown, max: number): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined
 
-const normalizeCapabilities = (
-  input: PluginMetadataResponse['capabilities'] | undefined
-): Array<'metadata' | 'content'> => {
-  if (Array.isArray(input)) {
-    const allowed = input.filter((entry): entry is 'metadata' | 'content' =>
-      entry === 'metadata' || entry === 'content'
+const textList = (value: unknown, maxItems: number, maxLength: number): string[] =>
+  Array.isArray(value)
+    ? value
+        .map((entry) => text(entry, maxLength))
+        .filter((entry): entry is string => Boolean(entry))
+        .slice(0, maxItems)
+    : []
+
+const capabilitiesOf = (value: unknown): Array<'metadata' | 'content'> => {
+  if (Array.isArray(value)) {
+    const allowed = value.filter(
+      (entry): entry is 'metadata' | 'content' => entry === 'metadata' || entry === 'content'
     )
     if (allowed.length > 0) return Array.from(new Set(allowed))
   }
-
-  if (input && typeof input === 'object' && !Array.isArray(input)) {
-    const metadata = input.metadata !== false
-    const content = input.content !== false
+  if (value && typeof value === 'object') {
+    const flags = value as { metadata?: unknown; content?: unknown }
     return [
-      ...(metadata ? (['metadata'] as const) : []),
-      ...(content ? (['content'] as const) : [])
+      ...(flags.metadata !== false ? (['metadata'] as const) : []),
+      ...(flags.content !== false ? (['content'] as const) : [])
     ]
   }
-
   return ['metadata', 'content']
 }
 
-export const installPluginFromDeepLink = async (
-  payload: PluginDeepLinkPayload
-): Promise<{ name: string; endpoint: string }> => {
-  const endpoint = normalizeBaseUrl(payload.endpoint)
-  const metadataEndpoint = payload.metadataEndpoint || `${endpoint}/metadata`
-  const metadata = await fetchPluginMetadata(endpoint, metadataEndpoint)
+const sourcesOf = (value: unknown): PluginSourceMetadata[] =>
+  Array.isArray(value)
+    ? value
+        .map((entry) => (entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {}))
+        .map((entry) => ({
+          id: text(entry.id, 80) ?? '',
+          name: text(entry.name, 80) ?? '',
+          languageCodes: textList(entry.languageCodes, 50, 20),
+          isDefault: entry.isDefault === true
+        }))
+        .filter((entry) => entry.id && entry.name)
+        .slice(0, 50)
+    : []
 
-  const tag = normalizePluginTag(metadata?.tag || payload.tag || undefined)
-  const name =
-    metadata?.name?.trim() ||
-    payload.name?.trim() ||
-    tag ||
-    endpoint.replace(/^https?:\/\//, '')
+/** The plugin as it will be saved, built only from known, size-limited fields. */
+export const describePlugin = (preview: PluginPreview) => {
+  const metadata = preview.metadata
+  const tag = normalizePluginTag(text(metadata.tag, 60))
+  return {
+    name: text(metadata.name, 80) || tag || new URL(preview.endpoint).hostname,
+    tag: tag ?? null,
+    version: text(metadata.version, 40) ?? null,
+    contentTypes: textList(metadata.contentTypes, 10, 20),
+    languageCodes: textList(metadata.languageCodes, 50, 20),
+    capabilities: capabilitiesOf(metadata.capabilities),
+    features: normalizePluginFeatures(metadata.features),
+    sources: sourcesOf(metadata.sources)
+  }
+}
 
-  const existingByEndpoint = await dbFind<Record<string, unknown>>('plugins', 'endpoint', endpoint, 1)
-  const existingByLegacyUrl =
-    existingByEndpoint.length > 0 ? [] : await dbFind<Record<string, unknown>>('plugins', 'url', endpoint, 1)
-  const pluginId = existingByEndpoint[0]?.id || existingByLegacyUrl[0]?.id || buildPluginId(tag, endpoint)
+export type PluginDescription = ReturnType<typeof describePlugin>
 
+/** Saves a plugin the user confirmed. The id and address come from the app, not the plugin. */
+export const savePlugin = async (preview: PluginPreview): Promise<PluginDescription> => {
+  if (preview.builtIn) throw new Error('This plugin comes with the app')
+  const description = describePlugin(preview)
   await dbUpsert(
     'plugins',
     {
-      name,
-      tag: tag || null,
-      endpoint,
-      metadataEndpoint,
+      ...description,
+      contentTypes: description.contentTypes.length > 0 ? description.contentTypes : ['comic'],
+      endpoint: preview.endpoint,
       enabled: true,
-      version: metadata?.version || null,
-      contentTypes: metadata?.contentTypes || ['comic'],
-      languageCodes: metadata?.languageCodes || [],
-      capabilities: normalizeCapabilities(metadata?.capabilities),
-      features: normalizePluginFeatures(metadata?.features),
-      sources: metadata?.sources || [],
-      installedFrom: 'deep-link',
       installedAt: new Date().toISOString()
     },
-    pluginId
+    preview.installedId ?? preview.id
   )
-
-  return { name, endpoint }
+  return description
 }

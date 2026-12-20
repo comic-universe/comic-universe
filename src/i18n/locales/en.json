@@ -19,19 +19,6 @@
   "common": {
     "chapterLabel": "Chapter {{number}}"
   },
-  "deepLink": {
-    "pluginAdded": {
-      "title": "Plugin added",
-      "description": "{{name}} was installed from deep link."
-    },
-    "comicAdded": {
-      "title": "New comic added",
-      "description": "{{comicName}} imported with {{chaptersImported}} chapters.",
-      "descriptionWithSkipped": "{{comicName}} imported with {{chaptersImported}} chapters ({{chaptersSkipped}} skipped without pages)."
-    },
-    "unknownImportError": "Unknown deep-link import error.",
-    "importFailed": "Import failed"
-  },
   "topbar": {
     "openList": "Open list",
     "menu": {
@@ -268,11 +255,24 @@
     "add": {
       "placeholder": "Plugin URL (https://…)",
       "button": "Add",
-      "notFound": "No plugin found at this URL.",
       "success": "{{name}} added."
     },
     "errors": {
       "actionFailed": "Could not update plugins"
+    },
+    "install": {
+      "title": "Add this plugin?",
+      "updateTitle": "Update this plugin?",
+      "trust": "Plugins are made by other people. Only add plugins from authors you trust, for content you have the right to read.",
+      "checking": "Checking the plugin…",
+      "notFound": "No Comic Universe plugin was found at this address.",
+      "builtIn": "This plugin comes with the app, so it can't be added again.",
+      "tagTaken": "It uses the same tag as {{name}}, which is already installed. Remove that one first.",
+      "alreadyInstalled": "It's already installed. Updating it refreshes its details.",
+      "cancel": "Cancel",
+      "add": "Add plugin",
+      "update": "Update plugin",
+      "failed": "Couldn't add the plugin"
     }
   },
   "updates": {

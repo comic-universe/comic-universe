@@ -24,6 +24,10 @@ interface AppStore {
   setMobileListOpen: (open: boolean) => void
   selectedWorkId: string | null
   setSelectedWorkId: (workId: string | null) => void
+  /** A plugin address waiting for the user to confirm the install (from a link or the form). */
+  pendingPluginAddress: string | null
+  requestPluginInstall: (address: string) => void
+  clearPluginInstall: () => void
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -39,5 +43,8 @@ export const useAppStore = create<AppStore>((set) => ({
   isMobileListOpen: false,
   setMobileListOpen: (open: boolean) => set({ isMobileListOpen: open }),
   selectedWorkId: null,
-  setSelectedWorkId: (selectedWorkId: string | null) => set({ selectedWorkId })
+  setSelectedWorkId: (selectedWorkId: string | null) => set({ selectedWorkId }),
+  pendingPluginAddress: null,
+  requestPluginInstall: (address: string) => set({ pendingPluginAddress: address }),
+  clearPluginInstall: () => set({ pendingPluginAddress: null })
 }))

@@ -7,7 +7,8 @@ import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import { Input } from 'components/ui/input'
 import { dbDelete, dbUpsert, useDbListQuery, type DbRecord } from 'services'
-import { installPluginFromDeepLink, normalizeBaseUrl } from 'services/deepLink'
+import { normalizeBaseUrl } from 'services/deepLink'
+import { useAppStore } from 'stores'
 import { cn } from 'utils'
 import { listInstalledPlugins, type PluginRecordData } from '../SearchContentWindow/pluginApi'
 
@@ -20,21 +21,6 @@ export interface PluginsWindowProps extends Record<string, unknown> {
   highlightEndpoint?: string
 }
 
-const findPluginEndpoint = async (input: string): Promise<string | null> => {
-  const base = normalizeBaseUrl(input.trim())
-  // Plugin sites serve their API under /api; accept either the site or the API URL.
-  const candidates = base.endsWith('/api') ? [base] : [base, `${base}/api`]
-  for (const candidate of candidates) {
-    try {
-      const response = await fetch(`${candidate}/metadata`, { headers: { Accept: 'application/json' } })
-      if (response.ok && (response.headers.get('content-type') || '').includes('json')) return candidate
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null
-}
-
 export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndpoint }) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -42,7 +28,7 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
   const [newPluginUrl, setNewPluginUrl] = useState('')
-  const [isAdding, setIsAdding] = useState(false)
+  const requestPluginInstall = useAppStore((state) => state.requestPluginInstall)
   const [highlighted, setHighlighted] = useState(highlightEndpoint ? normalizeBaseUrl(highlightEndpoint) : null)
   const rowRefs = useRef(new Map<string, HTMLLIElement>())
 
@@ -95,28 +81,12 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
     return withBusy(id, () => dbDelete('plugins', id))
   }
 
-  const addPlugin = async (event: FormEvent) => {
+  // The install sheet checks the address and asks for confirmation (PluginInstallSheet).
+  const addPlugin = (event: FormEvent) => {
     event.preventDefault()
-    if (!newPluginUrl.trim() || isAdding) return
-    setIsAdding(true)
-    try {
-      const endpoint = await findPluginEndpoint(newPluginUrl)
-      if (!endpoint) {
-        toast.error(t('plugins.add.notFound'))
-        return
-      }
-      const result = await installPluginFromDeepLink({ endpoint })
-      await refreshPlugins()
-      setNewPluginUrl('')
-      setHighlighted(normalizeBaseUrl(result.endpoint))
-      toast.success(t('plugins.add.success', { name: result.name }))
-    } catch (error) {
-      toast.error(t('plugins.errors.actionFailed'), {
-        description: error instanceof Error ? error.message : undefined
-      })
-    } finally {
-      setIsAdding(false)
-    }
+    if (!newPluginUrl.trim()) return
+    requestPluginInstall(newPluginUrl.trim())
+    setNewPluginUrl('')
   }
 
   return (
@@ -140,8 +110,12 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
 
       <form onSubmit={addPlugin} className="flex gap-2 border-b border-border/50 px-4 py-3 sm:px-6">
         <Input
-          type="url"
+          // Plain text: plugin sites are often typed without https://, which type="url" rejects.
+          type="text"
           inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={newPluginUrl}
           onChange={(event) => setNewPluginUrl(event.target.value)}
           placeholder={t('plugins.add.placeholder')}
@@ -151,9 +125,9 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
         <Button
           type="submit"
           className="h-10 shrink-0 gap-1.5 pointer-coarse:h-11"
-          disabled={isAdding || !newPluginUrl.trim()}
+          disabled={!newPluginUrl.trim()}
         >
-          {isAdding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+          <Plus className="size-4" />
           {t('plugins.add.button')}
         </Button>
       </form>

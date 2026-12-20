@@ -19,19 +19,6 @@
   "common": {
     "chapterLabel": "Capítulo {{number}}"
   },
-  "deepLink": {
-    "pluginAdded": {
-      "title": "Plugin adicionado",
-      "description": "{{name}} foi instalado por deep link."
-    },
-    "comicAdded": {
-      "title": "Novo quadrinho adicionado",
-      "description": "{{comicName}} importado com {{chaptersImported}} capítulos.",
-      "descriptionWithSkipped": "{{comicName}} importado com {{chaptersImported}} capítulos ({{chaptersSkipped}} ignorados sem páginas)."
-    },
-    "unknownImportError": "Erro desconhecido ao importar por deep link.",
-    "importFailed": "Falha na importação"
-  },
   "topbar": {
     "openList": "Abrir lista",
     "menu": {
@@ -268,11 +255,24 @@
     "add": {
       "placeholder": "URL do plugin (https://…)",
       "button": "Adicionar",
-      "notFound": "Nenhum plugin encontrado nesta URL.",
       "success": "{{name}} adicionado."
     },
     "errors": {
       "actionFailed": "Não foi possível atualizar os plugins"
+    },
+    "install": {
+      "title": "Adicionar este plugin?",
+      "updateTitle": "Atualizar este plugin?",
+      "trust": "Plugins são feitos por outras pessoas. Adicione só plugins de autores em quem você confia, para conteúdo que você tem direito de ler.",
+      "checking": "Verificando o plugin…",
+      "notFound": "Nenhum plugin do Comic Universe foi encontrado neste endereço.",
+      "builtIn": "Este plugin já vem com o app, então não pode ser adicionado de novo.",
+      "tagTaken": "Ele usa a mesma tag de {{name}}, que já está instalado. Remova esse primeiro.",
+      "alreadyInstalled": "Ele já está instalado. Atualizar renova os dados dele.",
+      "cancel": "Cancelar",
+      "add": "Adicionar plugin",
+      "update": "Atualizar plugin",
+      "failed": "Não foi possível adicionar o plugin"
     }
   },
   "updates": {

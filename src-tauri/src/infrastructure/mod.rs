@@ -5,7 +5,6 @@ use std::{collections::HashSet, fs, path::Path, path::PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use sea_query::{Alias, Expr, ExprTrait, Order, Query, SqliteQueryBuilder, Value as SeaValue};
-use sea_query_rusqlite::RusqliteBinder;
 use serde_json::Value;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -17,6 +16,56 @@ use crate::{
 use migrations::{import_legacy_database, MigrationRunner, SqliteMigrationRunner};
 
 const TIMESTAMP_SQL: &str = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+
+
+/// sea-query values bound as rusqlite parameters. Replaces the sea-query-rusqlite crate, which
+/// pinned an old rusqlite (and with it a bundled SQLite with known vulnerabilities).
+struct SqliteValues(Vec<rusqlite::types::Value>);
+
+impl SqliteValues {
+    fn as_params(&self) -> Vec<&dyn rusqlite::ToSql> {
+        self.0.iter().map(|value| value as &dyn rusqlite::ToSql).collect()
+    }
+}
+
+trait RusqliteBinder {
+    fn build_rusqlite(&self, builder: SqliteQueryBuilder) -> (String, SqliteValues);
+}
+
+impl<T: sea_query::QueryStatementWriter> RusqliteBinder for T {
+    fn build_rusqlite(&self, builder: SqliteQueryBuilder) -> (String, SqliteValues) {
+        let (sql, values) = self.build(builder);
+        (sql, SqliteValues(values.0.into_iter().map(to_sqlite_value).collect()))
+    }
+}
+
+fn to_sqlite_value(value: SeaValue) -> rusqlite::types::Value {
+    use rusqlite::types::Value as Sql;
+    let int = |v: Option<i64>| v.map_or(Sql::Null, Sql::Integer);
+    match value {
+        SeaValue::Bool(v) => int(v.map(i64::from)),
+        SeaValue::TinyInt(v) => int(v.map(i64::from)),
+        SeaValue::SmallInt(v) => int(v.map(i64::from)),
+        SeaValue::Int(v) => int(v.map(i64::from)),
+        SeaValue::BigInt(v) => int(v),
+        SeaValue::TinyUnsigned(v) => int(v.map(i64::from)),
+        SeaValue::SmallUnsigned(v) => int(v.map(i64::from)),
+        SeaValue::Unsigned(v) => int(v.map(i64::from)),
+        SeaValue::BigUnsigned(v) => match v {
+            Some(v) => i64::try_from(v).map_or_else(|_| Sql::Text(v.to_string()), Sql::Integer),
+            None => Sql::Null,
+        },
+        SeaValue::Float(v) => v.map_or(Sql::Null, |v| Sql::Real(f64::from(v))),
+        SeaValue::Double(v) => v.map_or(Sql::Null, Sql::Real),
+        SeaValue::String(v) => v.map_or(Sql::Null, Sql::Text),
+        SeaValue::Char(v) => v.map_or(Sql::Null, |v| Sql::Text(v.to_string())),
+        SeaValue::Bytes(v) => v.map_or(Sql::Null, Sql::Blob),
+        other => {
+            debug_assert!(false, "unsupported sea-query value: {other:?}");
+            Sql::Null
+        }
+    }
+}
 
 pub struct SqliteDocumentStore {
     db_path: PathBuf,

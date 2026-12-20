@@ -2397,7 +2397,10 @@ fn list_image_entries(cbz_path: &FsPath) -> Result<Vec<CbzPageEntry>, AppError> 
             continue;
         }
 
-        let file_name = entry.name().to_string();
+        // zip 9 rejects names it can't decode: such an entry is skipped like any non-image
+        let Ok(file_name) = entry.name().map(|name| name.to_string()) else {
+            continue;
+        };
         if !is_image_file(&file_name) {
             continue;
         }

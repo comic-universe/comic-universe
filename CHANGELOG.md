@@ -13,4 +13,4 @@ Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on A
 - **Touch friendly**: larger controls, the Android back button and gesture leave the reader, and pages stay clear of the system bars.
 - **Update notices**: the app tells you when a new version is out and links to its download page.
 
-Coming from Comic Universe 2? 3.0 is installed next to it, not over it; v2 is no longer updated.
+Coming from Comic Universe 2? 3.0 is a separate app with its own library: your v2 data is left untouched, and v2 is no longer updated.

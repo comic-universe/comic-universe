@@ -445,7 +445,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_machine_hostname,
             get_runtime_platform,
-            minimize_main_window
+            minimize_main_window,
+            crate::updates::check_release,
+            crate::updates::open_release,
+            crate::updates::get_app_version
         ])
         .setup(setup_app)
         .on_page_load(|window, _| emit_endpoint_on_page_load(window))

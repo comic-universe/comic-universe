@@ -584,13 +584,14 @@ dependencies = [
 
 [[package]]
 name = "comic-universe-tauri"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "axum",
  "mime_guess",
  "rusqlite",
  "sea-query",
  "sea-query-rusqlite",
+ "semver",
  "serde",
  "serde_json",
  "tauri",

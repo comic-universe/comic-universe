@@ -9,15 +9,18 @@ export interface AppMenuItem {
 }
 
 export const createMenuItems = ({
+  onOpenAbout,
   onOpenPlugins,
   onCloseApp
 }: {
+  onOpenAbout: () => void
   onOpenPlugins: () => void
   onCloseApp: () => void
 }): AppMenuItem[] => [
   {
     icon: <Info className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.aboutApp'
+    labelKey: 'topbar.menu.aboutApp',
+    onClick: onOpenAbout
   },
   {
     icon: <Settings2 className="size-5 min-w-5" />,

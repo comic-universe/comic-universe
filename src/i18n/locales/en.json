@@ -273,5 +273,20 @@
     "errors": {
       "actionFailed": "Could not update plugins"
     }
+  },
+  "updates": {
+    "title": "About Comic Universe",
+    "close": "Close",
+    "installed": "Version {{version}}",
+    "checking": "Checking for updates…",
+    "unavailable": "Couldn't check for updates.",
+    "notChecked": "Not checked yet.",
+    "noRelease": "No releases published yet.",
+    "available": "Comic Universe {{version}} is available",
+    "current": "You have the latest version.",
+    "checkNow": "Check now",
+    "download": "Download",
+    "notes": "What's new",
+    "dismiss": "Dismiss"
   }
 }

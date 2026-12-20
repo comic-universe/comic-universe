@@ -10,7 +10,7 @@ import {
   useWebsiteGenerateAppTokenMutation,
   useWebsiteVerifyTokenQuery
 } from '../services'
-import { LeftList, LeftNav, MainContent, TopBar } from 'components'
+import { LeftList, LeftNav, MainContent, TopBar, UpdateNotice } from 'components'
 import { MobileLibraryDrawer } from './MobileLibraryDrawer'
 import { onPluginInstalled } from 'services/deepLink'
 
@@ -300,7 +300,7 @@ export const Home: FC = () => {
   }
 
   return (
-    <div className="size-full">
+    <div className="relative size-full">
       <div className="grid size-full grid-cols-1 grid-rows-[calc(3.5rem+var(--cu-safe-top,0px))_minmax(0,1fr)] gap-px md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[calc(3.5rem+var(--cu-safe-top,0px))_3.5rem_minmax(0,1fr)]">
         <TopBar className="col-start-1 row-start-1 md:col-span-2" />
         <LeftNav
@@ -322,6 +322,8 @@ export const Home: FC = () => {
       {isDesktopLayout ? null : (
         <MobileLibraryDrawer selectedWorkId={selectedWorkId} onSelectWork={setSelectedWorkId} />
       )}
+
+      <UpdateNotice />
     </div>
   )
 }

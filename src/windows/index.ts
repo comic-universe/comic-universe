@@ -4,6 +4,7 @@ import type {
   WindowRegistry
 } from '@pablovsouza/react-window-manager'
 import { cn, isCoarsePointer } from 'utils'
+import { aboutWindowDefinition } from './AboutWindow'
 import { loginWindowDefinition } from './LoginWindow'
 import { pluginsWindowDefinition } from './PluginsWindow'
 import { registerWindowDefinition } from './RegisterWindow'
@@ -38,6 +39,7 @@ const asTouchSheet = <TProps extends Record<string, unknown>>(definition: Window
 }
 
 export const windowRegistry: WindowRegistry = {
+  AboutWindow: asTouchSheet(aboutWindowDefinition),
   LoginWindow: asTouchSheet(loginWindowDefinition),
   PluginsWindow: asTouchSheet(pluginsWindowDefinition),
   RegisterWindow: asTouchSheet(registerWindowDefinition),

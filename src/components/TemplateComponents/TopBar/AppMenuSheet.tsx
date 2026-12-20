@@ -36,6 +36,7 @@ export const AppMenuSheet: FC = () => {
   }
 
   const menuItems = createMenuItems({
+    onOpenAbout: () => openWindow({ component: 'AboutWindow' }),
     onOpenPlugins: () => openWindow({ component: 'PluginsWindow' }),
     onCloseApp: () => void handleCloseApp()
   })

@@ -1,0 +1,110 @@
+# CLAUDE.md
+
+Guidance for AI coding agents (Claude Code, Codex, ...) working in this
+repository. `AGENTS.md` is a symlink to this file. The README is for readers;
+for developers read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## What this is
+
+Comic Universe 3, a free comic and manga reader for Windows, macOS, Linux and
+Android, built with Tauri 2. It hosts no comics: plugins (small web APIs run by
+their authors) connect it to sources. Related repositories:
+
+- [comic-universe-website](https://www.comicuniverse.app): accounts, sign-in,
+  downloads and the guide. The app needs a website account to sign in.
+- [comic-universe-plugin-template](https://github.com/comic-universe/comic-universe-plugin-template)
+  and the plugins (AniList is built in; others are added by address).
+
+Older versions: Comic Universe 2 (Electron, MIT) is on the `v2` branch and is
+no longer updated; 3.0 keeps its own library and leaves v2 data alone.
+
+## Layout
+
+- `src/`: React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui, Zustand
+  (`stores/`), TanStack Query, i18next.
+  - Imports use the aliases in `vite.config.ts` (`components`, `services`,
+    `stores`, `hooks`, `providers`, `routes`, `@/`), not long relative paths.
+  - `windows/`: the app's windows (Search, Plugins, About, Login, Register).
+  - `services/restClient.ts`: every call to the local REST API.
+  - `services/deepLink/`: `comic-universe://plugin/install?url=…` links.
+- `src-tauri/src/`: Rust.
+  - `domain`, `application`, `infrastructure`: JSON-document tables in SQLite
+    (`comic_universe.db` in the app data folder) behind `DocumentService`.
+  - `presentation/`: the axum REST API on `127.0.0.1:8787` (`/api`, OpenAPI at
+    `/api/openapi`). `access.rs` only lets the app's own origins and loopback
+    hosts in.
+  - `plugins/`: every call to a plugin (address rules, a resolver that refuses
+    local and private IPs, the HTTP client, reply cleaning).
+  - `bootstrap/`: startup, app paths, the built-in plugins.
+- `src-tauri/tauri.conf.json`: window, deep-link schemes and the content
+  security policy.
+
+## Commands
+
+```sh
+npm ci
+npm run tauri dev                    # desktop app with hot reload
+npm run build                        # type check and build the interface
+cd src-tauri && cargo test && cargo clippy && cargo audit
+npx tauri android build --apk --target aarch64
+```
+
+- `CU_DEV_DATA_DIR=<folder>` runs the app on a separate data folder, so tests
+  don't touch your library.
+- `REST_API_PORT` changes the local API port.
+- `VITE_WEBSITE_API_BASE_URL` points the app at another website, e.g. a local one.
+
+## Hard rules
+
+* **Data goes through the REST API.** The interface reads and writes all data
+  through `restClient.ts` and TanStack Query, never through Tauri `invoke`
+  (that is for native features only).
+* **Plugins only through Rust.** The interface never fetches a plugin's
+  address itself: it calls `/api/plugins/inspect` and `/api/plugins/call`
+  (`callPlugin`, `inspectPlugin`). Rust checks the address, allows only the
+  known actions (`metadata`, `search`, `getDetails`, `getChapters`,
+  `getPages`, `getList`), limits sizes and cleans every reply before the app
+  sees it. Keep it that way; don't add a way around it.
+  * A plugin's id comes from its address (`plugin:<host>/<path>`). Names and
+    tags in install links are ignored; every install goes through the
+    confirmation sheet (`PluginInstallSheet`), and a tag already used by
+    another plugin is refused.
+  * Plugins must be public `https` sites. Local and `http` addresses work
+    only in debug builds (`cfg!(debug_assertions)`), for plugin development.
+  * Built-in AniList (`plugin:anilist`) can't be replaced and is restored at
+    startup.
+* **Keep the content security policy tight** (`tauri.conf.json`). Images from
+  new hosts go through the image proxy (`/api/proxy/image`), which also
+  refuses local and private addresses.
+* **Every string through i18next,** in all four locales in
+  `src/i18n/locales/` (en, es, pt-BR, pt-PT). Some keys are flat and dotted
+  (`"mainContent.nav.actions.read"`), so search for the whole key.
+* **Layouts work from phone width up,** with touch in mind (long press shows
+  icon button names). Check a phone-sized window, a desktop window and, for
+  touch, Android.
+* **Rust:** no `unwrap()` outside tests; new behaviour comes with a test.
+* **Accounts and sync.** Signing in with a website account is required. Online
+  sync is being designed: the account holds the user's plugins (by address),
+  comics and reading progress, and a signed-in device follows the account. It
+  isn't released yet, so call it "coming", and never describe the app as
+  offline-only. Sync carries references only (addresses, ids, progress), never
+  what plugins return.
+* **License: GPL-3.0-or-later** (`LICENSE`). A new dependency must be
+  GPL-compatible and gets a row in `THIRD-PARTY.md`. Contributors are credited
+  in `CONTRIBUTORS.md` and keep their authorship in git.
+* **Content policy** ([docs/POLICY.md](docs/POLICY.md)): no sources of
+  unauthorized content, and no links to them, in code, docs, issues or tests.
+  New sources belong in a plugin, not in the app.
+* **Commits** end with the co-author line the session gives you. Ask the
+  maintainer before pushing, tagging or releasing.
+
+## Releases
+
+One version everywhere: `tools/version.sh set X.Y.Z` (`tools/version.sh`
+checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
+`## X.Y.Z` section becomes the release notes. A `vX.Y.Z` tag is a stable
+release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
+every platform into a draft release, and the app offers updates from the
+channel it came from. The maintainer chooses versions and publishes releases.
+macOS and Windows builds aren't signed yet.

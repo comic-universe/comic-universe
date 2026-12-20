@@ -1,4 +1,10 @@
-import { importLibraryComic, type DbRecord, type ComicMetadata } from 'services'
+import {
+  callPlugin,
+  importLibraryComic,
+  type ComicMetadata,
+  type DbRecord,
+  type PluginAction
+} from 'services'
 import { normalizePluginFeatures } from 'services'
 import i18n from 'i18n'
 
@@ -269,32 +275,11 @@ const needsDetailsFetch = (result: SearchResultItem): boolean => {
   return !descriptionFromSearch || !coverFromSearch || missingChapterCount
 }
 
-const withTimeout = async <T>(promise: Promise<T>, timeoutMs = 30_000): Promise<T> =>
-  await Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      window.setTimeout(() => reject(new Error('Plugin request timed out')), timeoutMs)
-    })
-  ])
-
-const postPlugin = async <T>(
-  endpoint: string,
-  path: string,
+const postPlugin = <T>(
+  pluginId: string,
+  action: PluginAction,
   body: Record<string, unknown>
-): Promise<T> => {
-  const response = await withTimeout(
-    fetch(`${normalizeBaseUrl(endpoint)}/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    })
-  )
-
-  if (!response.ok) {
-    throw new Error(`Plugin request failed (${response.status}) at ${path}`)
-  }
-  return (await response.json()) as T
-}
+): Promise<T> => callPlugin<T>(pluginId, action, body)
 
 const resolvePreferredLanguageCodes = (plugin?: InstalledPlugin): string[] => {
   const pluginLanguages = (plugin?.languageCodes || []).map(normalizeLanguageCode)
@@ -643,14 +628,14 @@ const fetchContentChaptersForResult = async (
   if (plugin.id !== result.pluginId) {
     const mappedSiteId = result.contentSiteIdByPlugin?.[plugin.id]
     if (mappedSiteId) {
-      const chaptersRaw = await postPlugin<unknown[]>(plugin.endpoint, 'getChapters', {
+      const chaptersRaw = await postPlugin<unknown[]>(plugin.id, 'getChapters', {
         siteId: mappedSiteId,
         languageCodes: preferredLanguages
       })
       return normalizeChapters(plugin, { siteId: mappedSiteId }, chaptersRaw)
     }
 
-    const pluginSearchResults = await postPlugin<unknown[]>(plugin.endpoint, 'search', {
+    const pluginSearchResults = await postPlugin<unknown[]>(plugin.id, 'search', {
       search: result.title,
       languageCodes: preferredLanguages
     })
@@ -661,7 +646,7 @@ const fetchContentChaptersForResult = async (
     if (!siteId) return []
   }
 
-  const chaptersRaw = await postPlugin<unknown[]>(plugin.endpoint, 'getChapters', {
+  const chaptersRaw = await postPlugin<unknown[]>(plugin.id, 'getChapters', {
     siteId,
     languageCodes: preferredLanguages
   })
@@ -706,7 +691,7 @@ export const searchByPlugins = async (
     metadataPlugins.map(async (plugin) => {
       try {
         const preferredLanguages = resolvePreferredLanguageCodes(plugin)
-        const baseList = await postPlugin<unknown[]>(plugin.endpoint, 'search', {
+        const baseList = await postPlugin<unknown[]>(plugin.id, 'search', {
           search: trimmed,
           languageCodes: preferredLanguages
         })
@@ -754,7 +739,7 @@ export const searchByPlugins = async (
     contentPlugins.map(async (plugin) => {
       try {
         const preferredLanguages = resolvePreferredLanguageCodes(plugin)
-        const baseList = await postPlugin<unknown[]>(plugin.endpoint, 'search', {
+        const baseList = await postPlugin<unknown[]>(plugin.id, 'search', {
           search: trimmed,
           languageCodes: preferredLanguages
         })
@@ -906,7 +891,7 @@ export const addSearchResultToDatabase = async (
   let details: Record<string, unknown> = {}
   if (needsDetailsFetch(result)) {
     details = asRecord(
-      await postPlugin<Record<string, unknown>>(result.endpoint, 'getDetails', {
+      await postPlugin<Record<string, unknown>>(result.pluginId, 'getDetails', {
         siteId: result.siteId,
         languageCodes: preferredLanguages
       })
@@ -916,7 +901,7 @@ export const addSearchResultToDatabase = async (
   let metadataChaptersRaw: unknown[] = []
   try {
     updateProgress(12, 'searchContent.progress.loadingChapterList')
-    metadataChaptersRaw = await postPlugin<unknown[]>(result.endpoint, 'getChapters', {
+    metadataChaptersRaw = await postPlugin<unknown[]>(result.pluginId, 'getChapters', {
       siteId: result.siteId,
       languageCodes: preferredLanguages
     })
@@ -1091,7 +1076,7 @@ export const refreshComicChaptersFromSources = async (
 
     let chaptersRaw: unknown[] = []
     try {
-      chaptersRaw = await postPlugin<unknown[]>(plugin.endpoint, 'getChapters', {
+      chaptersRaw = await postPlugin<unknown[]>(plugin.id, 'getChapters', {
         siteId: sourceSiteId,
         languageCodes: resolvePreferredLanguageCodes(plugin)
       })
@@ -1186,7 +1171,7 @@ export const loadSearchResultDetails = async (
   let details: Record<string, unknown> = {}
   if (needsDetailsFetch(result)) {
     details = asRecord(
-      await postPlugin<Record<string, unknown>>(result.endpoint, 'getDetails', {
+      await postPlugin<Record<string, unknown>>(result.pluginId, 'getDetails', {
         siteId: result.siteId,
         languageCodes: preferredLanguages
       })

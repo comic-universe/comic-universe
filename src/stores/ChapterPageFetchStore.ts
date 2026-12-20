@@ -1,5 +1,11 @@
 import { create } from 'zustand'
-import { dbGet, normalizeChapterPages, supportsOnDemandPageList, type ResolvedPage } from 'services'
+import {
+  callPlugin,
+  dbGet,
+  normalizeChapterPages,
+  supportsOnDemandPageList,
+  type ResolvedPage
+} from 'services'
 
 interface PluginRecordData {
   endpoint?: string
@@ -27,39 +33,13 @@ interface ChapterPageFetchStore {
   clearPagesForChapter: (requestKey: string) => void
 }
 
-const normalizeBaseUrl = (value: string): string => value.replace(/\/+$/, '')
-
-const fetchPluginMetadata = async (data: PluginRecordData): Promise<unknown> => {
-  const endpoint =
-    typeof data.metadataEndpoint === 'string' && data.metadataEndpoint.trim()
-      ? normalizeBaseUrl(data.metadataEndpoint)
-      : typeof data.endpoint === 'string' && data.endpoint.trim()
-        ? `${normalizeBaseUrl(data.endpoint)}/metadata`
-        : typeof data.url === 'string' && data.url.trim()
-          ? `${normalizeBaseUrl(data.url)}/metadata`
-          : ''
-
-  if (!endpoint) return null
-
+const fetchPluginMetadata = async (pluginId: string): Promise<unknown> => {
   try {
-    const response = await fetch(endpoint, {
-      method: 'GET',
-      headers: { Accept: 'application/json' }
-    })
-    if (!response.ok) return null
-    return await response.json()
+    return await callPlugin<unknown>(pluginId, 'metadata')
   } catch {
     return null
   }
 }
-
-const withTimeout = async <T>(promise: Promise<T>, timeoutMs = 30_000): Promise<T> =>
-  await Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      window.setTimeout(() => reject(new Error('Plugin request timed out')), timeoutMs)
-    })
-  ])
 
 const emptyEntry = (status: ChapterPageFetchEntry['status'], error: string | null = null): ChapterPageFetchEntry => ({
   status,
@@ -106,7 +86,7 @@ export const useChapterPageFetchStore = create<ChapterPageFetchStore>((set, get)
       let onDemandSupport = supportsOnDemandPageList(pluginData.features)
 
       if (onDemandSupport === undefined) {
-        const metadata = await fetchPluginMetadata(pluginData)
+        const metadata = await fetchPluginMetadata(request.pluginId)
         const metadataFeatures =
           metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>).features : undefined
         onDemandSupport = supportsOnDemandPageList(metadataFeatures)
@@ -123,38 +103,10 @@ export const useChapterPageFetchStore = create<ChapterPageFetchStore>((set, get)
         return next
       }
 
-      const endpoint =
-        typeof pluginData.endpoint === 'string' && pluginData.endpoint.trim()
-          ? normalizeBaseUrl(pluginData.endpoint)
-          : typeof pluginData.url === 'string' && pluginData.url.trim()
-            ? normalizeBaseUrl(pluginData.url)
-            : ''
-
-      if (!endpoint) {
-        const next = emptyEntry('error', 'Plugin endpoint unavailable')
-        set((state) => ({
-          entries: {
-            ...state.entries,
-            [request.requestKey]: next
-          }
-        }))
-        return next
-      }
-
       try {
-        const response = await withTimeout(
-          fetch(`${endpoint}/getPages`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chapterSiteId: request.chapterSiteId })
-          })
-        )
-
-        if (!response.ok) {
-          throw new Error(`Plugin request failed (${response.status})`)
-        }
-
-        const raw = (await response.json()) as unknown
+        const raw = await callPlugin<unknown>(request.pluginId, 'getPages', {
+          chapterSiteId: request.chapterSiteId
+        })
         const pages = normalizeChapterPages(raw)
         const next: ChapterPageFetchEntry = {
           status: 'success',

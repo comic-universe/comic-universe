@@ -1,6 +1,7 @@
 mod access;
 mod dto;
 mod image_proxy;
+mod plugin_routes;
 
 use std::{
     collections::HashSet,
@@ -60,6 +61,8 @@ struct CbzPageEntry {
     paths(
         health,
         image_proxy::proxy_image,
+        plugin_routes::inspect_plugin,
+        plugin_routes::call_installed_plugin,
         upsert_record,
         get_record,
         list_records,
@@ -79,6 +82,9 @@ struct CbzPageEntry {
     components(
         schemas(
             DbRecord,
+            plugin_routes::InspectPluginBody,
+            plugin_routes::PluginPreview,
+            plugin_routes::CallPluginBody,
             UpsertBody,
             FindBody,
             HealthResponse,
@@ -101,7 +107,8 @@ struct CbzPageEntry {
         )
     ),
     tags(
-        (name = "db", description = "JSON document storage API")
+        (name = "db", description = "JSON document storage API"),
+        (name = "plugins", description = "Installing and calling plugins")
     )
 )]
 struct ApiDoc;
@@ -231,6 +238,8 @@ fn build_router(state: RestState) -> Router {
         )
         .route("/api/comics/{comic_id}/cover", get(get_comic_cover))
         .route("/api/proxy/image", get(image_proxy::proxy_image))
+        .route("/api/plugins/inspect", post(plugin_routes::inspect_plugin))
+        .route("/api/plugins/call", post(plugin_routes::call_installed_plugin))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
         .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()));

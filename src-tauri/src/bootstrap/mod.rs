@@ -141,8 +141,7 @@ fn seed_default_plugins(service: &DocumentService) -> Result<(), String> {
                 "name": "AniList",
                 "tag": "anilist",
                 "endpoint": "https://comic-universe-plugin-anilist.vercel.app/api",
-                "metadataUrl": "https://comic-universe-plugin-anilist.vercel.app/api/metadata",
-                "contentTypes": ["manga", "comic"],
+                                "contentTypes": ["manga", "comic"],
                 "capabilities": ["metadata"],
                 "languageCodes": ["en"],
                 "sources": [
@@ -157,10 +156,16 @@ fn seed_default_plugins(service: &DocumentService) -> Result<(), String> {
         ),
     ];
 
-    for (id, data) in defaults {
-        let exists = service.get("plugins", id).map_err(|e| e.to_string())?.is_some();
-        if exists {
-            continue;
+    for (id, mut data) in defaults {
+        // Built-in plugins always point where the app says. If anything changed the address,
+        // the whole record is restored (keeping only whether the user turned it off).
+        if let Some(existing) = service.get("plugins", id).map_err(|e| e.to_string())? {
+            if existing.data.get("endpoint") == data.get("endpoint") {
+                continue;
+            }
+            if let Some(enabled) = existing.data.get("enabled").cloned() {
+                data["enabled"] = enabled;
+            }
         }
 
         service

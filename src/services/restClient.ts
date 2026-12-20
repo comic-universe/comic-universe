@@ -355,3 +355,66 @@ export function setApiBaseUrl(value: string): void {
 export function getApiBaseUrl(): string {
   return runtimeApiBaseUrl;
 }
+
+/** What the app may ask a plugin for (the Rust side only allows these). */
+export type PluginAction =
+  | "metadata"
+  | "search"
+  | "getDetails"
+  | "getChapters"
+  | "getPages"
+  | "getList";
+
+/** What the install screen shows before the user confirms. */
+export interface PluginPreview {
+  /** The id the plugin is saved under, from its address. */
+  id: string;
+  endpoint: string;
+  /** The plugin's own description of itself, cleaned by the app. */
+  metadata: Record<string, unknown>;
+  /** The installed plugin with this address, if any. */
+  installedId: string | null;
+  /** Ships with the app. */
+  builtIn: boolean;
+}
+
+/** Posts to the local server; errors carry the server's own message. */
+async function postLocal<T>(path: string, body: unknown, timeoutMs: number): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${runtimeApiBaseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(text || `Request failed (${response.status})`);
+    return JSON.parse(text) as T;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("The plugin took too long to answer");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Calls an installed plugin. The app's Rust side makes the request to the plugin's saved
+ * address and cleans the answer; the webview never contacts plugins itself.
+ */
+export function callPlugin<T>(
+  pluginId: string,
+  action: PluginAction,
+  body: Record<string, unknown> = {},
+): Promise<T> {
+  return postLocal<T>("/plugins/call", { pluginId, action, body }, 60_000);
+}
+
+/** Looks up a plugin address without installing anything. */
+export function inspectPlugin(address: string): Promise<PluginPreview> {
+  return postLocal<PluginPreview>("/plugins/inspect", { address }, 30_000);
+}

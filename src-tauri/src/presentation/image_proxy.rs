@@ -17,6 +17,8 @@ use axum::{
 };
 use serde::Deserialize;
 
+use crate::plugins::PublicOnlyResolver;
+
 const MAX_IMAGE_BYTES: u64 = 15 * 1024 * 1024;
 const USER_AGENT: &str = concat!("comic-universe/", env!("CARGO_PKG_VERSION"));
 
@@ -102,14 +104,21 @@ fn validate_remote_image_url(raw: &str) -> Result<(), String> {
 }
 
 fn download_image(url: &str) -> Result<(String, Vec<u8>), String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
+    let config = ureq::Agent::config_builder()
         .user_agent(USER_AGENT)
         .max_redirects(3)
+        // A proxy would be resolved instead of the image host, skipping the public-IP check.
+        .proxy(None)
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(15)))
         .timeout_recv_body(Some(Duration::from_secs(30)))
-        .build()
-        .into();
+        .build();
+    // Only public IPs, also after DNS and redirects: a public name can point at 127.0.0.1.
+    let agent = ureq::Agent::with_parts(
+        config,
+        ureq::unversioned::transport::DefaultConnector::new(),
+        PublicOnlyResolver::new(false),
+    );
 
     let mut response = agent
         .get(url)

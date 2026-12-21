@@ -15,6 +15,7 @@ import {
 } from 'components/ui/sheet'
 import { dbList, inspectPlugin, type PluginPreview } from 'services'
 import { describePlugin, notifyPluginInstalled, savePlugin } from 'services/deepLink'
+import { addPluginToAccount } from 'services/pluginSync'
 import { useAppStore } from 'stores'
 
 /** Another installed plugin already uses this tag (tags tell a comic's sources apart). */
@@ -57,6 +58,15 @@ export const PluginInstallSheet: FC = () => {
     if (!found || blocked) return
     setSaving(true)
     try {
+      // The account first: it's the source of truth, and other devices follow it.
+      try {
+        await addPluginToAccount(found.preview.installedId ?? found.preview.id, found.preview.endpoint)
+      } catch (error) {
+        toast.error(t('plugins.sync.accountSaveFailed'), {
+          description: error instanceof Error ? error.message : undefined
+        })
+        return
+      }
       const saved = await savePlugin(found.preview)
       await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
       toast.success(t('plugins.add.success', { name: saved.name }))

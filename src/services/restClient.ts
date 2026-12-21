@@ -201,7 +201,7 @@ export async function dbGet<T extends Record<string, unknown>>(
   id: string,
 ): Promise<DbRecord<T> | null> {
   try {
-    return await requestJson<DbRecord<T>>(`${runtimeApiBaseUrl}/db/${table}/${id}`);
+    return await requestJson<DbRecord<T>>(`${runtimeApiBaseUrl}/db/${table}/${encodeURIComponent(id)}`);
   } catch (error) {
     if (error instanceof Error && error.message.includes("(404)")) {
       return null;
@@ -214,7 +214,7 @@ export async function dbDelete(
   table: DbTable,
   id: string,
 ): Promise<{ deleted: boolean }> {
-  return requestJson<{ deleted: boolean }>(`${runtimeApiBaseUrl}/db/${table}/${id}`, {
+  return requestJson<{ deleted: boolean }>(`${runtimeApiBaseUrl}/db/${table}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 }
@@ -263,6 +263,16 @@ export async function markChaptersReadState(
 
 export async function listLibraryComics(): Promise<LibraryListItem[]> {
   return requestJson<LibraryListItem[]>(`${runtimeApiBaseUrl}/library`)
+}
+
+/** The comics that go when this plugin is removed: it gives their details or all their chapters. */
+export async function listPluginComics(
+  pluginId: string,
+  pluginTag?: string | null
+): Promise<LibraryListItem[]> {
+  const query = new URLSearchParams({ pluginId })
+  if (pluginTag) query.set('pluginTag', pluginTag)
+  return requestJson<LibraryListItem[]>(`${runtimeApiBaseUrl}/library/plugin-comics?${query}`)
 }
 
 export async function getLibraryComic<T>(comicId: string): Promise<T> {

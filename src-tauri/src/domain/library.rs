@@ -109,3 +109,128 @@ pub struct LibraryListItem {
     pub metadata_path: String,
     pub updated_at: String,
 }
+
+/// A plugin as the library records it: comics name a plugin by its id and its tag, and older
+/// comics may only have the tag.
+#[derive(Debug, Clone, Copy)]
+pub struct PluginRef<'a> {
+    pub id: &'a str,
+    pub tag: Option<&'a str>,
+}
+
+impl PluginRef<'_> {
+    fn matches(&self, plugin_id: Option<&str>, plugin_tag: Option<&str>) -> bool {
+        let same_id = plugin_id.is_some_and(|id| id.trim() == self.id);
+        let same_tag = match (self.tag, plugin_tag) {
+            (Some(own), Some(other)) => !own.trim().is_empty() && own.trim().eq_ignore_ascii_case(other.trim()),
+            _ => false,
+        };
+        same_id || same_tag
+    }
+}
+
+impl ComicMetadata {
+    /// Whether the comic can't stay without this plugin: it gives the comic's details, or it is
+    /// the only source of its chapters. Removing the plugin removes such comics with it.
+    pub fn depends_on_plugin(&self, plugin: PluginRef<'_>) -> bool {
+        let gives_details = !self.sources.is_empty()
+            && self
+                .sources
+                .iter()
+                .all(|source| plugin.matches(source.plugin_id.as_deref(), source.plugin_tag.as_deref()));
+
+        let mut variants = self.chapters.iter().flat_map(|chapter| chapter.variants.iter()).peekable();
+        let only_chapter_source = variants.peek().is_some()
+            && variants.all(|variant| plugin.matches(variant.plugin_id.as_deref(), variant.plugin_tag.as_deref()));
+
+        gives_details || only_chapter_source
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn source(id: Option<&str>, tag: &str) -> ComicSource {
+        ComicSource {
+            plugin_id: id.map(ToOwned::to_owned),
+            plugin_tag: Some(tag.to_owned()),
+            ..ComicSource::default()
+        }
+    }
+
+    fn variant(id: &str, tag: &str) -> ChapterVariant {
+        ChapterVariant {
+            plugin_id: Some(id.to_owned()),
+            plugin_tag: Some(tag.to_owned()),
+            ..ChapterVariant::default()
+        }
+    }
+
+    fn comic(sources: Vec<ComicSource>, variants: Vec<ChapterVariant>) -> ComicMetadata {
+        ComicMetadata {
+            schema_version: 1,
+            id: "comic:test:x".into(),
+            slug: "x".into(),
+            title: "X".into(),
+            description: None,
+            publisher: None,
+            status: None,
+            content_type: None,
+            cover: None,
+            sources,
+            languages: vec![],
+            chapters: variants
+                .into_iter()
+                .map(|variant| ComicChapter {
+                    variants: vec![variant],
+                    ..ComicChapter::default()
+                })
+                .collect(),
+            updated_at: String::new(),
+        }
+    }
+
+    const MANGADEX: PluginRef<'static> = PluginRef {
+        id: "plugin:mangadex.example/api",
+        tag: Some("mangadex"),
+    };
+
+    #[test]
+    fn a_comic_goes_with_the_plugin_that_gives_its_details() {
+        let comic = comic(vec![source(Some(MANGADEX.id), "mangadex")], vec![]);
+        assert!(comic.depends_on_plugin(MANGADEX));
+    }
+
+    #[test]
+    fn a_comic_goes_with_its_only_source_of_chapters() {
+        let comic = comic(
+            vec![source(Some("plugin:anilist"), "anilist")],
+            vec![variant(MANGADEX.id, "mangadex"), variant(MANGADEX.id, "mangadex")],
+        );
+        assert!(comic.depends_on_plugin(MANGADEX));
+    }
+
+    #[test]
+    fn a_comic_with_chapters_from_another_plugin_stays() {
+        let comic = comic(
+            vec![source(Some("plugin:anilist"), "anilist")],
+            vec![variant(MANGADEX.id, "mangadex"), variant("plugin:other.example", "other")],
+        );
+        assert!(!comic.depends_on_plugin(MANGADEX));
+    }
+
+    #[test]
+    fn older_comics_are_matched_by_tag() {
+        let comic = comic(vec![source(None, "MangaDex")], vec![]);
+        assert!(comic.depends_on_plugin(MANGADEX));
+    }
+
+    #[test]
+    fn unrelated_and_empty_comics_stay() {
+        assert!(!comic(vec![source(Some("plugin:anilist"), "anilist")], vec![]).depends_on_plugin(MANGADEX));
+        assert!(!comic(vec![], vec![]).depends_on_plugin(MANGADEX));
+        let no_tag = PluginRef { id: "plugin:a.example", tag: None };
+        assert!(!comic(vec![source(None, "")], vec![]).depends_on_plugin(no_tag));
+    }
+}

@@ -33,6 +33,13 @@ pub struct ListQuery {
     pub offset: Option<u32>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginComicsQuery {
+    pub plugin_id: String,
+    pub plugin_tag: Option<String>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct HealthResponse {
     pub status: String,

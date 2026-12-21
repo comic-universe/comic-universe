@@ -38,7 +38,7 @@ use dto::{
     DownloadOfflineChaptersBody, DownloadOfflineChaptersResponse,
     LibraryComicResponse, LibraryComicListResponse,
     ImportComicBody, ImportComicResponse, ListQuery, MarkChaptersBody, MarkChaptersResponse,
-    MigrateLegacyBody, MigrateLegacyResponse, SaveVariantPagesBody, UpsertBody,
+    MigrateLegacyBody, MigrateLegacyResponse, PluginComicsQuery, SaveVariantPagesBody, UpsertBody,
 };
 
 #[derive(Clone)]
@@ -69,6 +69,7 @@ struct CbzPageEntry {
         find_records,
         delete_record,
         list_library_comics,
+        list_plugin_comics,
         get_library_comic,
         download_library_chapters_offline,
         upsert_library_variant_pages,
@@ -217,6 +218,7 @@ fn build_router(state: RestState) -> Router {
         )
         .route("/api/db/{table}/find", post(find_records))
         .route("/api/library", get(list_library_comics))
+        .route("/api/library/plugin-comics", get(list_plugin_comics))
         .route("/api/library/{comic_id}", get(get_library_comic).delete(delete_library_comic))
         .route("/api/library/{comic_id}/offline", post(download_library_chapters_offline))
         .route(
@@ -410,6 +412,34 @@ async fn list_library_comics(
     State(state): State<RestState>,
 ) -> Result<Json<Vec<LibraryListItem>>, (StatusCode, String)> {
     let items = state.library_service.list_comics().map_err(internal_error)?;
+    Ok(Json(items))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/library/plugin-comics",
+    tag = "db",
+    params(
+        ("pluginId" = String, Query, description = "The plugin's id"),
+        ("pluginTag" = Option<String>, Query, description = "The plugin's tag, for comics that only recorded it")
+    ),
+    responses(
+        (status = 200, description = "Comics that are removed with this plugin", body = [LibraryListItem]),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn list_plugin_comics(
+    State(state): State<RestState>,
+    Query(query): Query<PluginComicsQuery>,
+) -> Result<Json<Vec<LibraryListItem>>, (StatusCode, String)> {
+    let plugin = crate::domain::PluginRef {
+        id: query.plugin_id.trim(),
+        tag: query.plugin_tag.as_deref().map(str::trim).filter(|tag| !tag.is_empty()),
+    };
+    let items = state
+        .library_service
+        .comics_depending_on_plugin(plugin)
+        .map_err(internal_error)?;
     Ok(Json(items))
 }
 

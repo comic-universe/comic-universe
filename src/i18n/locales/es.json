@@ -246,6 +246,14 @@
     "disable": "Desactivar {{name}}",
     "remove": "Eliminar {{name}}",
     "confirmRemove": "¿Eliminar?",
+    "removeWithComics": {
+      "message_one": "Quitar {{name}} también quita {{count}} cómic de tu biblioteca, con sus capítulos descargados: {{titles}}.",
+      "message_other": "Quitar {{name}} también quita {{count}} cómics de tu biblioteca, con sus capítulos descargados: {{titles}}.",
+      "more": "y {{count}} más",
+      "confirm_one": "Quitar plugin y cómic",
+      "confirm_other": "Quitar plugin y {{count}} cómics",
+      "cancel": "Cancelar"
+    },
     "languages_one": "{{count}} idioma",
     "languages_other": "{{count}} idiomas",
     "capabilities": {
@@ -273,6 +281,20 @@
       "add": "Añadir plugin",
       "update": "Actualizar plugin",
       "failed": "No se pudo añadir el plugin"
+    },
+    "sync": {
+      "synced": "Sincronizado con tu cuenta",
+      "syncing": "Sincronizando con tu cuenta…",
+      "failed": "No se pudo conectar con tu cuenta. Para agregar o quitar plugins se necesita conexión.",
+      "retry": "Sincronizar ahora",
+      "updated": "Plugins actualizados desde tu cuenta",
+      "added": "Agregados: {{names}}.",
+      "removed": "Quitados: {{names}}.",
+      "accountSaveFailed": "No se pudo agregar a tu cuenta. Revisa tu conexión e inténtalo de nuevo.",
+      "accountUnreachable": "No se pudo acceder a tu cuenta, así que nada cambió. Revisa tu conexión e inténtalo de nuevo.",
+      "accountRefused": "Tu cuenta no aceptó este cambio.",
+      "comicsRemoved_one": "{{count}} cómic quitado con ellos.",
+      "comicsRemoved_other": "{{count}} cómics quitados con ellos."
     }
   },
   "updates": {

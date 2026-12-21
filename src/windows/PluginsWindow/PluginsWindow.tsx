@@ -1,19 +1,30 @@
 import { FC, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Plus, Trash2, X } from 'lucide-react'
+import { CloudOff, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import { Input } from 'components/ui/input'
-import { dbDelete, dbUpsert, useDbListQuery, type DbRecord } from 'services'
+import {
+  isWebsiteRefusal,
+  useDbListQuery,
+  WebsiteRequestError,
+  type DbRecord,
+  type LibraryListItem
+} from 'services'
 import { normalizeBaseUrl } from 'services/deepLink'
-import { useAppStore } from 'stores'
+import {
+  BUILT_IN_PLUGIN_IDS,
+  afterComicsRemoved,
+  comicsRemovedWith,
+  removePlugin as removePluginEverywhere,
+  setPluginEnabled,
+  syncPlugins
+} from 'services/pluginSync'
+import { useAppStore, usePluginSyncStore } from 'stores'
 import { cn } from 'utils'
 import { listInstalledPlugins, type PluginRecordData } from '../SearchContentWindow/pluginApi'
-
-/** Seeded by the backend on every launch (`seed_default_plugins`): removing them would not stick. */
-const BUILT_IN_PLUGIN_IDS = new Set(['plugin:anilist'])
 
 export interface PluginsWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
@@ -26,10 +37,15 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
   const queryClient = useQueryClient()
   const pluginsQuery = useDbListQuery<PluginRecordData>('plugins', 500, 0)
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
-  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
+  // The plugin being removed and the comics that go with it (null while they're looked up).
+  const [removal, setRemoval] = useState<{ id: string; comics: LibraryListItem[] | null } | null>(
+    null
+  )
   const [newPluginUrl, setNewPluginUrl] = useState('')
   const requestPluginInstall = useAppStore((state) => state.requestPluginInstall)
-  const [highlighted, setHighlighted] = useState(highlightEndpoint ? normalizeBaseUrl(highlightEndpoint) : null)
+  const [highlighted, setHighlighted] = useState(
+    highlightEndpoint ? normalizeBaseUrl(highlightEndpoint) : null
+  )
   const rowRefs = useRef(new Map<string, HTMLLIElement>())
 
   useEffect(() => {
@@ -51,7 +67,8 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
     return () => window.clearTimeout(timer)
   }, [highlighted, plugins])
 
-  const refreshPlugins = () => queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
+  const refreshPlugins = () =>
+    queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
 
   const withBusy = async (id: string, action: () => Promise<unknown>) => {
     setBusyIds((current) => new Set(current).add(id))
@@ -59,9 +76,18 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
       await action()
       await refreshPlugins()
     } catch (error) {
-      toast.error(t('plugins.errors.actionFailed'), {
-        description: error instanceof Error ? error.message : undefined
-      })
+      // Account errors carry the website's technical message: say what happened instead.
+      const description =
+        error instanceof WebsiteRequestError
+          ? t(
+              isWebsiteRefusal(error)
+                ? 'plugins.sync.accountRefused'
+                : 'plugins.sync.accountUnreachable'
+            )
+          : error instanceof Error
+            ? error.message
+            : undefined
+      toast.error(t('plugins.errors.actionFailed'), { description })
     } finally {
       setBusyIds((current) => {
         const next = new Set(current)
@@ -71,15 +97,37 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
     }
   }
 
+  // Both go to the account first (services/pluginSync), so every signed-in device follows.
   const toggleEnabled = (record: DbRecord<PluginRecordData>) =>
-    withBusy(record.id, () =>
-      dbUpsert('plugins', { ...record.data, enabled: record.data.enabled === false }, record.id)
-    )
+    withBusy(record.id, () => setPluginEnabled(record, record.data.enabled === false))
+
+  const askToRemove = (id: string) => {
+    const record = recordsById.get(id)
+    if (!record) return
+    setRemoval({ id, comics: null })
+    comicsRemovedWith(record)
+      .then((comics) => setRemoval((current) => (current?.id === id ? { id, comics } : current)))
+      .catch(() => {
+        setRemoval(null)
+        toast.error(t('plugins.errors.actionFailed'))
+      })
+  }
 
   const removePlugin = (id: string) => {
-    setConfirmRemoveId(null)
-    return withBusy(id, () => dbDelete('plugins', id))
+    setRemoval(null)
+    const record = recordsById.get(id)
+    if (!record) return
+    return withBusy(id, async () => {
+      await afterComicsRemoved(queryClient, await removePluginEverywhere(record))
+    })
   }
+
+  const syncStatus = usePluginSyncStore((state) => state.status)
+  const signedIn = useAppStore((state) => Boolean(state.account?.token))
+  const syncNow = () =>
+    syncPlugins()
+      .then(() => refreshPlugins())
+      .catch(() => undefined)
 
   // The install sheet checks the address and asks for confirmation (PluginInstallSheet).
   const addPlugin = (event: FormEvent) => {
@@ -95,6 +143,39 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-medium">{t('plugins.title')}</h2>
           <p className="text-xs text-muted-foreground">{t('plugins.subtitle')}</p>
+          {signedIn && (
+            <p
+              className={cn(
+                'mt-1 flex items-center gap-1.5 text-xs',
+                syncStatus === 'failed' ? 'text-destructive' : 'text-muted-foreground'
+              )}
+              aria-live="polite"
+            >
+              {syncStatus === 'syncing' ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : syncStatus === 'failed' ? (
+                <CloudOff className="size-3" />
+              ) : null}
+              {t(
+                syncStatus === 'syncing'
+                  ? 'plugins.sync.syncing'
+                  : syncStatus === 'failed'
+                    ? 'plugins.sync.failed'
+                    : 'plugins.sync.synced'
+              )}
+              {syncStatus !== 'syncing' && (
+                <button
+                  type="button"
+                  onClick={syncNow}
+                  className="inline-flex items-center gap-1 rounded px-1 underline-offset-2 hover:underline"
+                  aria-label={t('plugins.sync.retry')}
+                >
+                  <RefreshCw className="size-3" />
+                  {syncStatus === 'failed' ? t('plugins.sync.retry') : null}
+                </button>
+              )}
+            </p>
+          )}
         </div>
         <Button
           type="button"
@@ -134,16 +215,23 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
 
       <ul className="flex-1 divide-y divide-border/40">
         {pluginsQuery.isLoading ? (
-          <li className="px-6 py-8 text-center text-sm text-muted-foreground">{t('plugins.loading')}</li>
+          <li className="px-6 py-8 text-center text-sm text-muted-foreground">
+            {t('plugins.loading')}
+          </li>
         ) : plugins.length === 0 ? (
-          <li className="px-6 py-8 text-center text-sm text-muted-foreground">{t('plugins.empty')}</li>
+          <li className="px-6 py-8 text-center text-sm text-muted-foreground">
+            {t('plugins.empty')}
+          </li>
         ) : (
           plugins.map((plugin) => {
             const record = recordsById.get(plugin.id)
             const version = typeof record?.data.version === 'string' ? record.data.version : null
             const isBuiltIn = BUILT_IN_PLUGIN_IDS.has(plugin.id)
             const isBusy = busyIds.has(plugin.id)
-            const isHighlighted = highlighted !== null && normalizeBaseUrl(plugin.endpoint) === highlighted
+            const removing = removal?.id === plugin.id ? removal : null
+            const comicsToRemove = removing?.comics ?? []
+            const isHighlighted =
+              highlighted !== null && normalizeBaseUrl(plugin.endpoint) === highlighted
             return (
               <li
                 key={plugin.id}
@@ -160,7 +248,9 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="truncate font-medium">{plugin.name}</span>
-                    {version ? <span className="text-xs text-muted-foreground">v{version}</span> : null}
+                    {version ? (
+                      <span className="text-xs text-muted-foreground">v{version}</span>
+                    ) : null}
                     {isBuiltIn ? (
                       <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
                         {t('plugins.builtIn')}
@@ -185,16 +275,61 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
                       </Badge>
                     ) : null}
                   </div>
+                  {comicsToRemove.length ? (
+                    <div
+                      role="alert"
+                      className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
+                    >
+                      <p>
+                        {t('plugins.removeWithComics.message', {
+                          name: plugin.name,
+                          count: comicsToRemove.length,
+                          titles: [
+                            ...comicsToRemove.slice(0, 5).map((comic) => comic.title),
+                            ...(comicsToRemove.length > 5
+                              ? [t('plugins.removeWithComics.more', { count: comicsToRemove.length - 5 })]
+                              : [])
+                          ].join(', ')
+                        })}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="h-9 pointer-coarse:h-10"
+                          disabled={isBusy}
+                          onClick={() => void removePlugin(plugin.id)}
+                        >
+                          {t('plugins.removeWithComics.confirm', { count: comicsToRemove.length })}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 pointer-coarse:h-10"
+                          onClick={() => setRemoval(null)}
+                          autoFocus
+                        >
+                          {t('plugins.removeWithComics.cancel')}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
-                  {isBusy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+                  {isBusy || (removing && removing.comics === null) ? (
+                    <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                  ) : null}
                   {record ? (
                     <button
                       type="button"
                       role="switch"
                       aria-checked={plugin.enabled}
-                      aria-label={t(plugin.enabled ? 'plugins.disable' : 'plugins.enable', { name: plugin.name })}
+                      aria-label={t(plugin.enabled ? 'plugins.disable' : 'plugins.enable', {
+                        name: plugin.name
+                      })}
                       disabled={isBusy}
                       onClick={() => void toggleEnabled(record)}
                       className="grid h-10 w-12 place-items-center disabled:opacity-50 pointer-coarse:h-11"
@@ -214,7 +349,7 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
                       </span>
                     </button>
                   ) : null}
-                  {isBuiltIn ? null : confirmRemoveId === plugin.id ? (
+                  {isBuiltIn || comicsToRemove.length ? null : removing?.comics ? (
                     <Button
                       type="button"
                       variant="destructive"
@@ -222,7 +357,7 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
                       className="h-9 pointer-coarse:h-10"
                       disabled={isBusy}
                       onClick={() => void removePlugin(plugin.id)}
-                      onBlur={() => setConfirmRemoveId(null)}
+                      onBlur={() => setRemoval(null)}
                       autoFocus
                     >
                       {t('plugins.confirmRemove')}
@@ -233,8 +368,8 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
                       variant="ghost"
                       size="icon-sm"
                       className="h-9 w-9 text-muted-foreground hover:text-destructive pointer-coarse:size-10"
-                      disabled={isBusy}
-                      onClick={() => setConfirmRemoveId(plugin.id)}
+                      disabled={isBusy || Boolean(removing)}
+                      onClick={() => askToRemove(plugin.id)}
                       aria-label={t('plugins.remove', { name: plugin.name })}
                     >
                       <Trash2 className="size-4" />

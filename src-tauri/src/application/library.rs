@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::domain::{AppError, ChapterVariant, ComicMetadata, LibraryListItem};
+use crate::domain::{AppError, ChapterVariant, ComicMetadata, LibraryListItem, PluginRef};
 
 pub trait ComicLibraryStore: Send + Sync {
     fn sync_index(&self) -> Result<(), AppError>;
@@ -37,6 +37,19 @@ impl LibraryService {
 
     pub fn delete_comic(&self, comic_id: &str) -> Result<bool, AppError> {
         self.store.delete_comic(comic_id)
+    }
+
+    /// The comics that go when this plugin is removed (see `ComicMetadata::depends_on_plugin`).
+    pub fn comics_depending_on_plugin(&self, plugin: PluginRef<'_>) -> Result<Vec<LibraryListItem>, AppError> {
+        let mut found = Vec::new();
+        for item in self.list_comics()? {
+            if let Some(comic) = self.store.get_comic(&item.comic_id)? {
+                if comic.depends_on_plugin(plugin) {
+                    found.push(item);
+                }
+            }
+        }
+        Ok(found)
     }
 
     pub fn resolve_pages(

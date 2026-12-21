@@ -1,0 +1,29 @@
+import { normalizeBaseUrl } from 'services/deepLink'
+
+/** Come with the app (restored at startup): never on the account, never removed by sync. */
+export const BUILT_IN_PLUGIN_IDS = new Set(['plugin:anilist'])
+
+export interface LocalPluginData {
+  name?: string
+  tag?: string | null
+  endpoint?: string
+  url?: string
+  enabled?: boolean
+  /** Saved from the account while its site didn't answer: looked up again at the next sync. */
+  metadataPending?: boolean
+  [key: string]: unknown
+}
+
+/** The plugin's address as the account stores it: scheme and host lowercase, the path as is. */
+export const normalizeAddress = (address: string): string =>
+  normalizeBaseUrl(address.trim()).replace(/^[a-z]+:\/\/[^/]+/i, (origin) => origin.toLowerCase())
+
+export const endpointOf = (data: LocalPluginData): string =>
+  normalizeAddress(String(data.endpoint ?? data.url ?? ''))
+
+/**
+ * Whether a plugin on this device belongs on the account. Built-in plugins don't, and neither do
+ * local `http` ones (only debug builds accept them, for plugin authors): they stay on the device.
+ */
+export const isSyncable = (id: string, data: LocalPluginData): boolean =>
+  !BUILT_IN_PLUGIN_IDS.has(id) && endpointOf(data).startsWith('https://')

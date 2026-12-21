@@ -3,6 +3,7 @@ import { useOpenWindow } from '@pablovsouza/react-window-manager'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
 import {
+  isWebsiteRefusal,
   useAccountSessionQuery,
   useApiHealthQuery,
   useClearAccountSessionMutation,
@@ -177,6 +178,8 @@ export const Home: FC = () => {
     const shouldRenewFromError =
       account &&
       verifyTokenQuery.isError &&
+      // Offline or the website down: keep the session and check again later.
+      isWebsiteRefusal(verifyTokenQuery.error) &&
       renewedFromTokenRef.current !== account.token
 
     if (
@@ -208,7 +211,10 @@ export const Home: FC = () => {
 
           setAccount(renewedAccount)
           saveAccountSession(renewedAccount)
-        } catch {
+        } catch (error) {
+          // Only sign out when the website refused the renewal, never because it couldn't be
+          // reached: the saved session stays and the next start tries again.
+          if (!isWebsiteRefusal(error)) return
           logout()
           clearAccountSession()
           if (!loginWindowRequestedRef.current) {

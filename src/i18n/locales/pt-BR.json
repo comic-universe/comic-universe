@@ -246,6 +246,14 @@
     "disable": "Desativar {{name}}",
     "remove": "Remover {{name}}",
     "confirmRemove": "Remover?",
+    "removeWithComics": {
+      "message_one": "Remover {{name}} também remove {{count}} quadrinho da sua biblioteca, com os capítulos baixados: {{titles}}.",
+      "message_other": "Remover {{name}} também remove {{count}} quadrinhos da sua biblioteca, com os capítulos baixados: {{titles}}.",
+      "more": "e mais {{count}}",
+      "confirm_one": "Remover plugin e quadrinho",
+      "confirm_other": "Remover plugin e {{count}} quadrinhos",
+      "cancel": "Cancelar"
+    },
     "languages_one": "{{count}} idioma",
     "languages_other": "{{count}} idiomas",
     "capabilities": {
@@ -273,6 +281,20 @@
       "add": "Adicionar plugin",
       "update": "Atualizar plugin",
       "failed": "Não foi possível adicionar o plugin"
+    },
+    "sync": {
+      "synced": "Sincronizado com sua conta",
+      "syncing": "Sincronizando com sua conta…",
+      "failed": "Não foi possível acessar sua conta. Para adicionar ou remover plugins é preciso estar conectado.",
+      "retry": "Sincronizar agora",
+      "updated": "Plugins atualizados pela sua conta",
+      "added": "Adicionados: {{names}}.",
+      "removed": "Removidos: {{names}}.",
+      "accountSaveFailed": "Não foi possível adicionar à sua conta. Verifique sua conexão e tente de novo.",
+      "accountUnreachable": "Não foi possível acessar sua conta, então nada mudou. Verifique sua conexão e tente de novo.",
+      "accountRefused": "Sua conta não aceitou essa alteração.",
+      "comicsRemoved_one": "{{count}} quadrinho removido junto.",
+      "comicsRemoved_other": "{{count}} quadrinhos removidos junto."
     }
   },
   "updates": {

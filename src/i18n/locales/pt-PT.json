@@ -246,6 +246,14 @@
     "disable": "Desativar {{name}}",
     "remove": "Remover {{name}}",
     "confirmRemove": "Remover?",
+    "removeWithComics": {
+      "message_one": "Remover {{name}} também remove {{count}} banda desenhada da sua biblioteca, com os capítulos transferidos: {{titles}}.",
+      "message_other": "Remover {{name}} também remove {{count}} bandas desenhadas da sua biblioteca, com os capítulos transferidos: {{titles}}.",
+      "more": "e mais {{count}}",
+      "confirm_one": "Remover plugin e banda desenhada",
+      "confirm_other": "Remover plugin e {{count}} bandas desenhadas",
+      "cancel": "Cancelar"
+    },
     "languages_one": "{{count}} idioma",
     "languages_other": "{{count}} idiomas",
     "capabilities": {
@@ -273,6 +281,20 @@
       "add": "Adicionar plugin",
       "update": "Atualizar plugin",
       "failed": "Não foi possível adicionar o plugin"
+    },
+    "sync": {
+      "synced": "Sincronizado com a sua conta",
+      "syncing": "A sincronizar com a sua conta…",
+      "failed": "Não foi possível aceder à sua conta. Para adicionar ou remover plugins é preciso ligação.",
+      "retry": "Sincronizar agora",
+      "updated": "Plugins atualizados a partir da sua conta",
+      "added": "Adicionados: {{names}}.",
+      "removed": "Removidos: {{names}}.",
+      "accountSaveFailed": "Não foi possível adicionar à sua conta. Verifique a ligação e tente novamente.",
+      "accountUnreachable": "Não foi possível aceder à sua conta, por isso nada mudou. Verifique a ligação e tente novamente.",
+      "accountRefused": "A sua conta não aceitou esta alteração.",
+      "comicsRemoved_one": "{{count}} banda desenhada removida com eles.",
+      "comicsRemoved_other": "{{count}} bandas desenhadas removidas com eles."
     }
   },
   "updates": {

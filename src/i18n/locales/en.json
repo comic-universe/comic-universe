@@ -246,6 +246,14 @@
     "disable": "Disable {{name}}",
     "remove": "Remove {{name}}",
     "confirmRemove": "Remove?",
+    "removeWithComics": {
+      "message_one": "Removing {{name}} also removes {{count}} comic from your library, with its downloaded chapters: {{titles}}.",
+      "message_other": "Removing {{name}} also removes {{count}} comics from your library, with their downloaded chapters: {{titles}}.",
+      "more": "and {{count}} more",
+      "confirm_one": "Remove plugin and comic",
+      "confirm_other": "Remove plugin and {{count}} comics",
+      "cancel": "Cancel"
+    },
     "languages_one": "{{count}} language",
     "languages_other": "{{count}} languages",
     "capabilities": {
@@ -273,6 +281,20 @@
       "add": "Add plugin",
       "update": "Update plugin",
       "failed": "Couldn't add the plugin"
+    },
+    "sync": {
+      "synced": "Synced with your account",
+      "syncing": "Syncing with your account…",
+      "failed": "Couldn't reach your account. Adding and removing plugins needs a connection.",
+      "retry": "Sync now",
+      "updated": "Plugins updated from your account",
+      "added": "Added: {{names}}.",
+      "removed": "Removed: {{names}}.",
+      "accountSaveFailed": "Couldn't add it to your account. Check your connection and try again.",
+      "accountUnreachable": "Couldn't reach your account, so nothing changed. Check your connection and try again.",
+      "accountRefused": "Your account didn't accept this change.",
+      "comicsRemoved_one": "{{count}} comic removed with them.",
+      "comicsRemoved_other": "{{count}} comics removed with them."
     }
   },
   "updates": {

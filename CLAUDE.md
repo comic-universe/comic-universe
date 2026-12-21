@@ -90,6 +90,19 @@ npx tauri android build --apk --target aarch64
   isn't released yet, so call it "coming", and never describe the app as
   offline-only. Sync carries references only (addresses, ids, progress), never
   what plugins return.
+* **Plugin sync** (`services/pluginSync/`, the website's `/api/account/plugins`):
+  a change to a plugin goes to the account first and, if the account can't be
+  reached, doesn't happen on the device either. Each sync makes the device
+  match the account; a device uploads its own plugins only on its first sync.
+  Built-in plugins and local `http` ones stay on the device.
+* **Comics go with their plugin.** Only comics that come from a plugin sync. A
+  comic depends on a plugin when the plugin gives its details or all its
+  chapters (`ComicMetadata::depends_on_plugin`, mirrored by the website's
+  `dependsOnPlugin`): removing that plugin removes the comic too, downloaded
+  chapters included, after a warning that lists them. Reading progress stays.
+* **Sign-out only on refusal.** Drop the saved session only when the website
+  answers and refuses the token (`isWebsiteRefusal`), never because it couldn't
+  be reached.
 * **License: GPL-3.0-or-later** (`LICENSE`). A new dependency must be
   GPL-compatible and gets a row in `THIRD-PARTY.md`. Contributors are credited
   in `CONTRIBUTORS.md` and keep their authorship in git.

@@ -10,7 +10,7 @@ import 'style/style.css'
 import { WindowProvider } from '@pablovsouza/react-window-manager'
 import { ThemeProvider, WallpaperProvider } from 'providers'
 import { windowRegistry } from 'windows'
-import { ApiEndpointBridge, PluginInstallSheet } from 'components'
+import { ApiEndpointBridge, PluginInstallSheet, PluginSyncBridge } from 'components'
 import { Toaster } from 'components/ui'
 
 const rootElement = document.getElementById('root') as HTMLElement | null
@@ -86,6 +86,7 @@ ReactDOM.createRoot(rootElement as HTMLElement).render(
       <I18nextProvider i18n={i18n}>
         <ThemeProvider>
           <ApiEndpointBridge />
+          <PluginSyncBridge />
           <HashRouter>
             <WallpaperProvider>
               <WindowProvider registry={windowRegistry}>

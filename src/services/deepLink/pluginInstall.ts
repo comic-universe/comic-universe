@@ -79,20 +79,26 @@ export const describePlugin = (preview: PluginPreview) => {
 
 export type PluginDescription = ReturnType<typeof describePlugin>
 
-/** Saves a plugin the user confirmed. The id and address come from the app, not the plugin. */
-export const savePlugin = async (preview: PluginPreview): Promise<PluginDescription> => {
-  if (preview.builtIn) throw new Error('This plugin comes with the app')
+/** The record saved for a plugin. The id and address come from the app, not the plugin. */
+export const buildPluginRecord = (preview: PluginPreview, enabled: boolean) => {
   const description = describePlugin(preview)
-  await dbUpsert(
-    'plugins',
-    {
+  return {
+    id: preview.installedId ?? preview.id,
+    description,
+    data: {
       ...description,
       contentTypes: description.contentTypes.length > 0 ? description.contentTypes : ['comic'],
       endpoint: preview.endpoint,
-      enabled: true,
+      enabled,
       installedAt: new Date().toISOString()
-    },
-    preview.installedId ?? preview.id
-  )
-  return description
+    }
+  }
+}
+
+/** Saves a plugin on this device (after the user confirmed it, or because the account has it). */
+export const savePlugin = async (preview: PluginPreview, enabled = true): Promise<PluginDescription> => {
+  if (preview.builtIn) throw new Error('This plugin comes with the app')
+  const record = buildPluginRecord(preview, enabled)
+  await dbUpsert('plugins', record.data, record.id)
+  return record.description
 }

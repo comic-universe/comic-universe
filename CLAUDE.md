@@ -86,9 +86,9 @@ npx tauri android build --apk --target aarch64
 * **Rust:** no `unwrap()` outside tests; new behaviour comes with a test.
 * **Accounts and sync.** Signing in with a website account is required. Online
   sync is being designed: the account holds the user's plugins (by address),
-  comics and reading progress, and a signed-in device follows the account. It
-  isn't released yet, so call it "coming", and never describe the app as
-  offline-only. Sync carries references only (addresses, ids, progress), never
+  comics and reading progress, and a signed-in device follows the account.
+  Plugin sync is released; library and progress sync are "coming". Never
+  describe the app as offline-only. Sync carries references only (addresses, ids, progress), never
   what plugins return.
 * **Plugin sync** (`services/pluginSync/`, the website's `/api/account/plugins`):
   a change to a plugin goes to the account first and, if the account can't be

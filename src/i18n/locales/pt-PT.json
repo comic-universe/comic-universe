@@ -55,7 +55,6 @@
     },
     "login": {
       "title": "Entrar",
-      "subtitle": "Comic Universe",
       "description": "Entre com a sua conta do site Comic Universe para continuar.",
       "fields": {
         "email": "Email",

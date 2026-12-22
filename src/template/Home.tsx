@@ -1,7 +1,7 @@
 import { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { useOpenWindow } from '@pablovsouza/react-window-manager'
 import { useTranslation } from 'react-i18next'
-import { useAppStore } from 'stores'
+import { useAccountSyncStore, useAppStore } from 'stores'
 import {
   isWebsiteRefusal,
   readDeviceName,
@@ -52,6 +52,13 @@ export const Home: FC = () => {
   const verifyTokenQuery = useWebsiteVerifyTokenQuery(
     account && !shouldRenewFromExpiry ? account.token : null
   )
+  const setCheckedToken = useAccountSyncStore((state) => state.setCheckedToken)
+  const verifyAnswered =
+    verifyTokenQuery.isSuccess ||
+    (verifyTokenQuery.isError && !isWebsiteRefusal(verifyTokenQuery.error))
+  useEffect(() => {
+    setCheckedToken(account && verifyAnswered ? account.token : null)
+  }, [account, verifyAnswered, setCheckedToken])
   const renewingTokenRef = useRef(false)
   const renewedFromTokenRef = useRef<string | null>(null)
 

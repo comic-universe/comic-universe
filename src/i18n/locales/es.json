@@ -55,7 +55,6 @@
     },
     "login": {
       "title": "Iniciar sesión",
-      "subtitle": "Comic Universe",
       "description": "Inicia sesión con tu cuenta del sitio web Comic Universe para continuar.",
       "fields": {
         "email": "Correo",

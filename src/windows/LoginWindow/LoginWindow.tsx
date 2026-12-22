@@ -82,7 +82,7 @@ export const LoginWindow: FC<LoginWindowProps> = ({ closeSelf }) => {
 
   return (
     <form
-      className="flex flex-col gap-3 bg-card/90 align-middle items-center justify-between height-full p-5"
+      className="flex h-full w-full flex-col items-center gap-3 bg-card/90 p-6"
       onSubmit={handleSubmit}
     >
       <div className="flex flex-col items-center gap-1 text-center">
@@ -90,7 +90,6 @@ export const LoginWindow: FC<LoginWindowProps> = ({ closeSelf }) => {
         <h2 className="font-bangers text-4xl leading-none tracking-wide text-yellow-400">
           {t('auth.login.title')}
         </h2>
-        <p className="text-xs text-muted-foreground">{t('auth.login.subtitle')}</p>
       </div>
 
       <div className="space-y-0.5">

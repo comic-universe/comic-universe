@@ -1,7 +1,7 @@
 import { FC, useEffect } from 'react'
 import { useAccountSync } from 'hooks'
 import { flushProgress } from 'services/librarySync'
-import { useAppStore } from 'stores'
+import { useAccountSyncStore, useAppStore } from 'stores'
 
 const EVERY_MS = 5 * 60_000
 /** Coming back to the app syncs again, but not more often than this. */
@@ -16,7 +16,10 @@ const FOCUS_GAP_MS = 30_000
 export const PluginSyncBridge: FC = () => {
   const runSync = useAccountSync()
   const hydrated = useAppStore((state) => state.accountHydrated)
-  const token = useAppStore((state) => state.account?.token ?? null)
+  const savedToken = useAppStore((state) => state.account?.token ?? null)
+  const checkedToken = useAccountSyncStore((state) => state.checkedToken)
+  // Only a session the website has checked: a stale one is renewed or signed out first.
+  const token = savedToken && savedToken === checkedToken ? savedToken : null
 
   useEffect(() => {
     if (!hydrated || !token) return

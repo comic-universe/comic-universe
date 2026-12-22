@@ -55,7 +55,6 @@
     },
     "login": {
       "title": "Sign in",
-      "subtitle": "Comic Universe",
       "description": "Sign in with your Comic Universe website account to continue.",
       "fields": {
         "email": "Email",

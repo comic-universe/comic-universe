@@ -13,7 +13,7 @@ export const loginWindowDefinition: WindowDefinition<LoginWindowProps> = {
     resizable: false,
     movable: false,
     titleBar: false,
-    contentClassName: 'h-full w-full flex items-center justify-center'
+    contentClassName: 'h-full w-full'
   },
   initialStatus: ({ isMobile }) =>
     isMobile
@@ -26,7 +26,7 @@ export const loginWindowDefinition: WindowDefinition<LoginWindowProps> = {
       : {
           startPosition: 'center',
           positionAnchor: 'startPosition',
-          width: '60%',
-          height: '80%'
+          width: '40%',
+          height: 'auto'
         }
 }

@@ -60,7 +60,11 @@ export const PluginInstallSheet: FC = () => {
     try {
       // The account first: it's the source of truth, and other devices follow it.
       try {
-        await addPluginToAccount(found.preview.installedId ?? found.preview.id, found.preview.endpoint)
+        await addPluginToAccount(
+          found.preview.installedId ?? found.preview.id,
+          found.preview.endpoint,
+          describePlugin(found.preview).name
+        )
       } catch (error) {
         toast.error(t('plugins.sync.accountSaveFailed'), {
           description: error instanceof Error ? error.message : undefined

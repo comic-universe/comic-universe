@@ -199,6 +199,8 @@ export interface AccountPlugin {
   /** `plugin:host[:port]/path`, derived from the address by the website as the app does. */
   id: string
   address: string
+  /** For the website's account page; null until a device sends it, missing on older websites. */
+  name?: string | null
   enabled: boolean
   addedAt: string
   updatedAt: string
@@ -221,13 +223,22 @@ export async function listAccountPlugins(token: string): Promise<AccountPlugin[]
 export async function saveAccountPlugin(
   token: string,
   address: string,
-  enabled: boolean
+  enabled: boolean,
+  name?: string
 ): Promise<AccountPlugin> {
   const { plugin } = await requestJson<{ plugin: AccountPlugin }>(
     `${websiteApiBaseUrl}/api/account/plugins`,
-    accountRequest(token, 'POST', { address, enabled })
+    accountRequest(token, 'POST', { address, enabled, ...(name ? { name } : {}) })
   )
   return plugin
+}
+
+/** Names a plugin already on the account, if it has no name; never adds one. */
+export async function nameAccountPlugin(token: string, id: string, name: string): Promise<void> {
+  await requestJson<{ named: boolean }>(
+    `${websiteApiBaseUrl}/api/account/plugins`,
+    accountRequest(token, 'PATCH', { id, name })
+  )
 }
 
 export async function removeAccountPlugin(token: string, id: string): Promise<void> {

@@ -6,6 +6,7 @@ import {
   dbUpsert,
   inspectPlugin,
   listAccountPlugins,
+  nameAccountPlugin,
   saveAccountPlugin,
   type AccountPlugin,
   type DbRecord
@@ -18,6 +19,7 @@ import {
   BUILT_IN_PLUGIN_IDS,
   endpointOf,
   isSyncable,
+  nameOf,
   normalizeAddress,
   type LocalPluginData
 } from './syncable'
@@ -67,7 +69,12 @@ async function uploadDevicePluginsOnce(
       if (!isSyncable(record.id, record.data) || onAccount.has(endpointOf(record.data))) continue
       try {
         account.push(
-          await saveAccountPlugin(token, endpointOf(record.data), record.data.enabled !== false)
+          await saveAccountPlugin(
+            token,
+            endpointOf(record.data),
+            record.data.enabled !== false,
+            nameOf(record.data)
+          )
         )
       } catch (error) {
         // An address the account refuses stays on this device only; anything else stops the sync.
@@ -116,6 +123,31 @@ async function installFromAccount(
       plugin.id
     )
     return host
+  }
+}
+
+/** Plugins whose name was sent since the app opened, so an unusable one isn't sent again. */
+const namesSent = new Set<string>()
+
+/**
+ * Sends the names the account doesn't have yet (plugins added before 3.0.0-beta.9). They are only
+ * for the website's account page, so failing never fails the sync.
+ */
+async function sendMissingNames(
+  token: string,
+  account: AccountPlugin[],
+  localByEndpoint: Map<string, DbRecord<LocalPluginData>>
+): Promise<void> {
+  for (const plugin of account) {
+    const record = localByEndpoint.get(normalizeAddress(plugin.address))
+    const name = record && isSyncable(record.id, record.data) ? nameOf(record.data) : undefined
+    if (plugin.name !== null || !name || namesSent.has(plugin.id)) continue
+    try {
+      await nameAccountPlugin(token, plugin.id, name)
+      namesSent.add(plugin.id)
+    } catch {
+      return // tried again at the next sync
+    }
   }
 }
 
@@ -168,6 +200,7 @@ async function runSync(): Promise<PluginSyncResult | null> {
     }
   }
 
+  await sendMissingNames(token, account, localByEndpoint)
   return result
 }
 

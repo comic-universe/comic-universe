@@ -94,7 +94,8 @@ npx tauri android build --apk --target aarch64
   a change to a plugin goes to the account first and, if the account can't be
   reached, doesn't happen on the device either. Each sync makes the device
   match the account; a device uploads its own plugins only on its first sync.
-  Built-in plugins and local `http` ones stay on the device.
+  Built-in plugins and local `http` ones stay on the device. The plugin's name
+  goes along for the website's account page only; devices never read it back.
 * **Comics go with their plugin.** Only comics that come from a plugin sync. A
   comic depends on a plugin when the plugin gives its details or all its
   chapters (`ComicMetadata::depends_on_plugin`, mirrored by the website's

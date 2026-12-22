@@ -21,6 +21,10 @@ export const normalizeAddress = (address: string): string =>
 export const endpointOf = (data: LocalPluginData): string =>
   normalizeAddress(String(data.endpoint ?? data.url ?? ''))
 
+/** The plugin's own name, or nothing while only a placeholder is known. */
+export const nameOf = (data: LocalPluginData): string | undefined =>
+  data.metadataPending ? undefined : data.name?.trim() || undefined
+
 /**
  * Whether a plugin on this device belongs on the account. Built-in plugins don't, and neither do
  * local `http` ones (only debug builds accept them, for plugin authors): they stay on the device.

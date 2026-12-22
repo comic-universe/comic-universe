@@ -35,6 +35,10 @@
       "userSettings": "Definições do utilizador",
       "plugins": "Plugins",
       "closeApp": "Fechar App",
+      "syncNow": "Sincronizar agora",
+      "syncing": "A sincronizar…",
+      "synced": "Sincronizado com a sua conta",
+      "syncFailed": "Não foi possível sincronizar tudo com a sua conta. Verifique a sua ligação e tente novamente.",
       "user": {
         "guest": "Convidado",
         "notSignedIn": "Não autenticado"

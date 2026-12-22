@@ -38,7 +38,7 @@ use dto::{
     DownloadOfflineChaptersBody, DownloadOfflineChaptersResponse,
     LibraryComicResponse, LibraryComicListResponse,
     ImportComicBody, ImportComicResponse, ListQuery, MarkChaptersBody, MarkChaptersResponse,
-    MigrateLegacyBody, MigrateLegacyResponse, PluginComicsQuery, ProgressChangesBody, CountResponse, AppliedProgressResponse, SaveVariantPagesBody, UpsertBody,
+    MigrateLegacyBody, MigrateLegacyResponse, PluginComicsQuery, ProgressChangesBody, PreferenceChangesBody, CountResponse, AppliedProgressResponse, AppliedPreferencesResponse, SaveVariantPagesBody, UpsertBody,
 };
 
 #[derive(Clone)]
@@ -74,6 +74,10 @@ struct CbzPageEntry {
         acknowledge_progress,
         queue_all_progress,
         apply_remote_progress,
+        pending_preferences,
+        acknowledge_preferences,
+        queue_all_preferences,
+        apply_remote_preferences,
         get_library_comic,
         download_library_chapters_offline,
         upsert_library_variant_pages,
@@ -91,6 +95,9 @@ struct CbzPageEntry {
             ProgressChangesBody,
             CountResponse,
             AppliedProgressResponse,
+            crate::application::PreferenceChange,
+            PreferenceChangesBody,
+            AppliedPreferencesResponse,
             plugin_routes::InspectPluginBody,
             plugin_routes::PluginPreview,
             plugin_routes::CallPluginBody,
@@ -231,6 +238,10 @@ fn build_router(state: RestState) -> Router {
         .route("/api/sync/progress/acknowledge", post(acknowledge_progress))
         .route("/api/sync/progress/queue-all", post(queue_all_progress))
         .route("/api/sync/progress/remote", post(apply_remote_progress))
+        .route("/api/sync/preferences/pending", get(pending_preferences))
+        .route("/api/sync/preferences/acknowledge", post(acknowledge_preferences))
+        .route("/api/sync/preferences/queue-all", post(queue_all_preferences))
+        .route("/api/sync/preferences/remote", post(apply_remote_preferences))
         .route("/api/library/{comic_id}", get(get_library_comic).delete(delete_library_comic))
         .route("/api/library/{comic_id}/offline", post(download_library_chapters_offline))
         .route(
@@ -425,6 +436,73 @@ async fn list_library_comics(
 ) -> Result<Json<Vec<LibraryListItem>>, (StatusCode, String)> {
     let items = state.library_service.list_comics().map_err(internal_error)?;
     Ok(Json(items))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/sync/preferences/pending",
+    tag = "sync",
+    responses(
+        (status = 200, description = "Preferences waiting for the account", body = [crate::application::PreferenceChange]),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn pending_preferences(
+    State(state): State<RestState>,
+) -> Result<Json<Vec<crate::application::PreferenceChange>>, (StatusCode, String)> {
+    Ok(Json(state.service.pending_preferences().map_err(internal_error)?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/preferences/acknowledge",
+    tag = "sync",
+    request_body = PreferenceChangesBody,
+    responses(
+        (status = 200, description = "Preferences the account now has, dropped from the queue", body = CountResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn acknowledge_preferences(
+    State(state): State<RestState>,
+    Json(payload): Json<PreferenceChangesBody>,
+) -> Result<Json<CountResponse>, (StatusCode, String)> {
+    let count = state.service.acknowledge_preferences(&payload.changes).map_err(internal_error)?;
+    Ok(Json(CountResponse { count }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/preferences/queue-all",
+    tag = "sync",
+    responses(
+        (status = 200, description = "Every preference on this device queued for the account", body = CountResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn queue_all_preferences(
+    State(state): State<RestState>,
+) -> Result<Json<CountResponse>, (StatusCode, String)> {
+    let count = state.service.queue_all_preferences().map_err(internal_error)?;
+    Ok(Json(CountResponse { count }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/preferences/remote",
+    tag = "sync",
+    request_body = PreferenceChangesBody,
+    responses(
+        (status = 200, description = "Preferences from the account applied where newer", body = AppliedPreferencesResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn apply_remote_preferences(
+    State(state): State<RestState>,
+    Json(payload): Json<PreferenceChangesBody>,
+) -> Result<Json<AppliedPreferencesResponse>, (StatusCode, String)> {
+    let scopes = state.service.apply_remote_preferences(&payload.changes).map_err(internal_error)?;
+    Ok(Json(AppliedPreferencesResponse { scopes }))
 }
 
 #[utoipa::path(

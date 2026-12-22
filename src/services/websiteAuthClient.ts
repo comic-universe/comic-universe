@@ -327,3 +327,41 @@ export async function saveAccountProgress(
     })
   })
 }
+
+/** A preference on the account; `revision` comes in answers only. */
+export interface AccountPreference {
+  scope: string
+  data: Record<string, unknown>
+  changedAt: string
+  revision?: number
+}
+
+/** Preferences that changed on the account after a revision this device has. */
+export async function listAccountPreferences(
+  token: string,
+  after: number
+): Promise<{ preferences: AccountPreference[]; revision: number; more: boolean }> {
+  const answer = await requestJson<{
+    preferences: AccountPreference[]
+    revision: number
+    more: boolean
+  }>(`${websiteApiBaseUrl}/api/account/preferences?after=${after}`, accountRequest(token, 'GET'))
+  return {
+    preferences: Array.isArray(answer.preferences) ? answer.preferences : [],
+    revision: Number(answer.revision) || after,
+    more: Boolean(answer.more)
+  }
+}
+
+/** Sends preferences changed here; for each scope the latest change wins on the account. */
+export async function saveAccountPreferences(
+  token: string,
+  entries: AccountPreference[]
+): Promise<void> {
+  await requestJson(`${websiteApiBaseUrl}/api/account/preferences`, {
+    ...accountRequest(token, 'POST'),
+    body: JSON.stringify({
+      entries: entries.map(({ revision: _revision, ...entry }) => entry)
+    })
+  })
+}

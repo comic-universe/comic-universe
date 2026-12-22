@@ -35,6 +35,10 @@
       "userSettings": "User Settings",
       "plugins": "Plugins",
       "closeApp": "Close App",
+      "syncNow": "Sync now",
+      "syncing": "Syncing…",
+      "synced": "Synced with your account",
+      "syncFailed": "Couldn't sync everything with your account. Check your connection and try again.",
       "user": {
         "guest": "Guest",
         "notSignedIn": "Not signed in"

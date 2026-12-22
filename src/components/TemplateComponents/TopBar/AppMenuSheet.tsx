@@ -4,7 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 'components/ui/sheet'
 import { FC, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { useSyncActivity } from 'hooks'
+import { useAccountSync, useSyncActivity } from 'hooks'
+import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
 import { isCoarsePointer } from 'utils'
@@ -18,6 +19,13 @@ export const AppMenuSheet: FC = () => {
   const openWindow = useOpenWindow()
   const [open, setOpen] = useState(false)
   const syncing = useSyncActivity()
+  const runSync = useAccountSync()
+
+  const handleSyncNow = async () => {
+    const ok = await runSync({ force: true })
+    if (ok) toast.success(t('topbar.menu.synced'))
+    else toast.error(t('topbar.menu.syncFailed'))
+  }
 
   const profileName =
     account?.displayName || account?.username || account?.email || t('topbar.menu.user.guest')
@@ -41,6 +49,8 @@ export const AppMenuSheet: FC = () => {
   const menuItems = createMenuItems({
     onOpenAbout: () => openWindow({ component: 'AboutWindow' }),
     onOpenPlugins: () => openWindow({ component: 'PluginsWindow' }),
+    onSyncNow: account ? () => void handleSyncNow() : undefined,
+    syncing,
     onCloseApp: () => void handleCloseApp()
   })
 
@@ -96,10 +106,11 @@ export const AppMenuSheet: FC = () => {
                 onClick={
                   item.onClick &&
                   (() => {
-                    setOpen(false)
+                    if (!item.keepOpen) setOpen(false)
                     item.onClick?.()
                   })
                 }
+                disabled={item.disabled}
                 withBorder={item.withBorder}
               />
             ))}

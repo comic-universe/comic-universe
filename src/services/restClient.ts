@@ -310,6 +310,48 @@ export async function queueAllProgress(): Promise<number> {
   return count
 }
 
+/**
+ * A preference for the account, or from it (src-tauri `PreferenceChange`): scope is a comic id
+ * or `search`.
+ */
+export interface PreferenceChange {
+  scope: string
+  data: Record<string, unknown>
+  changedAt: string
+}
+
+/** Preferences changed here and not yet on the account. */
+export async function pendingPreferences(): Promise<PreferenceChange[]> {
+  return requestJson<PreferenceChange[]>(`${runtimeApiBaseUrl}/sync/preferences/pending`)
+}
+
+/** The account has these preferences: drop them from the queue. */
+export async function acknowledgePreferences(changes: PreferenceChange[]): Promise<number> {
+  const { count } = await requestJson<{ count: number }>(
+    `${runtimeApiBaseUrl}/sync/preferences/acknowledge`,
+    { method: 'POST', body: JSON.stringify({ changes }) }
+  )
+  return count
+}
+
+/** Queues every preference on this device, for its first sync with an account. */
+export async function queueAllPreferences(): Promise<number> {
+  const { count } = await requestJson<{ count: number }>(
+    `${runtimeApiBaseUrl}/sync/preferences/queue-all`,
+    { method: 'POST' }
+  )
+  return count
+}
+
+/** Applies preferences from the account where newer; returns the scopes that changed. */
+export async function applyRemotePreferences(changes: PreferenceChange[]): Promise<string[]> {
+  const { scopes } = await requestJson<{ scopes: string[] }>(
+    `${runtimeApiBaseUrl}/sync/preferences/remote`,
+    { method: 'POST', body: JSON.stringify({ changes }) }
+  )
+  return scopes
+}
+
 /** Applies readings from the account where newer; returns the comics that changed. */
 export async function applyRemoteProgress(changes: ProgressChange[]): Promise<string[]> {
   const { comicIds } = await requestJson<{ comicIds: string[] }>(

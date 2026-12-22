@@ -38,6 +38,18 @@ pub struct ProgressChangesBody {
     pub changes: Vec<crate::domain::ProgressChange>,
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct PreferenceChangesBody {
+    pub changes: Vec<crate::application::PreferenceChange>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AppliedPreferencesResponse {
+    /// The scopes (comic ids, or `search`) whose preferences changed here.
+    pub scopes: Vec<String>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct CountResponse {
     pub count: usize,

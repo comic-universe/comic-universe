@@ -1,5 +1,8 @@
 mod library;
+pub mod preferences_sync;
 pub mod progress_sync;
+#[cfg(test)]
+mod test_store;
 
 use std::sync::Arc;
 
@@ -7,6 +10,7 @@ use serde_json::Value;
 
 use crate::domain::{AppError, DbRecord, LegacyImportReport, ProgressChange, Table};
 pub use library::{ComicLibraryStore, LibraryService};
+pub use preferences_sync::PreferenceChange;
 
 pub trait DocumentStore: Send + Sync {
     fn upsert(&self, table: Table, id: Option<String>, data: Value) -> Result<DbRecord, AppError>;
@@ -58,6 +62,11 @@ impl DocumentService {
         let table = Table::parse(table_name)?;
         if matches!(table, Table::ReadProgress) {
             return progress_sync::save_local(self.store.as_ref(), id, data);
+        }
+        if let (Table::AppState, Some(id)) = (table, id.as_deref()) {
+            if preferences_sync::is_preference_id(id) {
+                return preferences_sync::save_local(self.store.as_ref(), id, data);
+            }
         }
         self.store.upsert(table, id, data)
     }
@@ -112,6 +121,23 @@ impl DocumentService {
 
     pub fn apply_remote_progress(&self, changes: &[ProgressChange]) -> Result<Vec<String>, AppError> {
         progress_sync::apply_remote(self.store.as_ref(), changes)
+    }
+
+    /// Preferences waiting for the account (see `preferences_sync`).
+    pub fn pending_preferences(&self) -> Result<Vec<PreferenceChange>, AppError> {
+        preferences_sync::pending(self.store.as_ref())
+    }
+
+    pub fn acknowledge_preferences(&self, sent: &[PreferenceChange]) -> Result<usize, AppError> {
+        preferences_sync::acknowledge(self.store.as_ref(), sent)
+    }
+
+    pub fn queue_all_preferences(&self) -> Result<usize, AppError> {
+        preferences_sync::queue_all(self.store.as_ref())
+    }
+
+    pub fn apply_remote_preferences(&self, changes: &[PreferenceChange]) -> Result<Vec<String>, AppError> {
+        preferences_sync::apply_remote(self.store.as_ref(), changes)
     }
 
     pub fn mark_chapters_read_state(

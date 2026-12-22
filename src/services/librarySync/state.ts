@@ -14,6 +14,9 @@ export interface AccountSyncState extends Record<string, unknown> {
   progressRevision: number
   /** Whether this device's own progress was queued for this account (its first sync). */
   progressQueued: boolean
+  /** The preferences revision already applied here, and whether this device's were queued. */
+  preferencesRevision: number
+  preferencesQueued: boolean
   /** The account revision at the last full sync, and the local library then. */
   accountRevision: number
   libraryFingerprint: string
@@ -31,6 +34,8 @@ const fresh = (websiteUserId: string): AccountSyncState => ({
   knownComicIds: [],
   progressRevision: 0,
   progressQueued: false,
+  preferencesRevision: 0,
+  preferencesQueued: false,
   accountRevision: -1,
   libraryFingerprint: '',
   waiting: 0,

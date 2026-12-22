@@ -2,17 +2,12 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
-## Unreleased
-
-- **Library and reading progress sync**: comics you add or remove, and the chapters you read or mark unread, follow you to every device signed in to your account. Comics come back on another device through their plugins; comics from plugins that stay on one device stay there.
-- Fixed: chapters from a second plugin (for example MangaDex chapters on an AniList comic) were saved as the first plugin's, so the reader asked the wrong plugin for pages.
-
 ## 3.0.0
 
 Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on Android too.
 
 - **Windows, macOS, Linux and Android** from one app, signed in with your free Comic Universe account.
-- **Plugin sync**: the plugins you add, remove or switch off follow you to every device signed in to your account. Syncing your library and reading progress is coming.
+- **Sync**: your plugins, your library and your reading progress follow you to every device signed in to your account. Comics come back on another device through their plugins, chapters you read or mark unread follow, and comics from plugins that stay on one device stay there.
 - **Plugins** connect the app to sources. AniList comes built in for comic and manga information; other plugins are added from a link their author shares, after the app shows what the plugin is and asks you to confirm. Removing a plugin also removes the comics that come from it, and the app lists them first.
 - **Search** across all your plugins at once, with filters that are remembered between searches.
 - **Reader** with page and vertical (webtoon) modes, left-to-right or right-to-left, double pages on wide screens, pull to go to the next chapter, and accurate progress on long strips.

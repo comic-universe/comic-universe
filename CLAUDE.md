@@ -87,8 +87,7 @@ npx tauri android build --apk --target aarch64
 * **Accounts and sync.** Signing in with a website account is required. Online
   sync is being designed: the account holds the user's plugins (by address),
   comics and reading progress, and a signed-in device follows the account.
-  Plugin sync is released; library and progress sync are built (next release)
-  and stay "coming" in texts until that release is out. Never
+  Plugins, library and reading progress sync (since 3.0.0-beta.6). Never
   describe the app as offline-only. Sync carries references only (addresses, ids, progress), never
   what plugins return.
 * **Plugin sync** (`services/pluginSync/`, the website's `/api/account/plugins`):

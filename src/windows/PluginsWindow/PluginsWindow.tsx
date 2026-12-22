@@ -1,11 +1,10 @@
-import { FC, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { FC, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { CloudOff, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { CloudOff, Loader2, RefreshCw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
-import { Input } from 'components/ui/input'
 import {
   isWebsiteRefusal,
   useDbListQuery,
@@ -47,8 +46,6 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
   const [removal, setRemoval] = useState<{ id: string; comics: LibraryListItem[] | null } | null>(
     null
   )
-  const [newPluginUrl, setNewPluginUrl] = useState('')
-  const requestPluginInstall = useAppStore((state) => state.requestPluginInstall)
   const [highlighted, setHighlighted] = useState(
     highlightEndpoint ? normalizeBaseUrl(highlightEndpoint) : null
   )
@@ -135,14 +132,6 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
       .then(() => refreshPlugins())
       .catch(() => undefined)
 
-  // The install sheet checks the address and asks for confirmation (PluginInstallSheet).
-  const addPlugin = (event: FormEvent) => {
-    event.preventDefault()
-    if (!newPluginUrl.trim()) return
-    requestPluginInstall(newPluginUrl.trim())
-    setNewPluginUrl('')
-  }
-
   return (
     <div
       className={
@@ -203,29 +192,9 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
         )}
       </header>
 
-      <form onSubmit={addPlugin} className="flex gap-2 border-b border-border/50 px-4 py-3 sm:px-6">
-        <Input
-          // Plain text: plugin sites are often typed without https://, which type="url" rejects.
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          value={newPluginUrl}
-          onChange={(event) => setNewPluginUrl(event.target.value)}
-          placeholder={t('plugins.add.placeholder')}
-          aria-label={t('plugins.add.placeholder')}
-          className="h-10 min-w-0 flex-1 pointer-coarse:h-11"
-        />
-        <Button
-          type="submit"
-          className="h-10 shrink-0 gap-1.5 pointer-coarse:h-11"
-          disabled={!newPluginUrl.trim()}
-        >
-          <Plus className="size-4" />
-          {t('plugins.add.button')}
-        </Button>
-      </form>
+      <p className="border-b border-border/50 px-4 py-3 text-xs text-muted-foreground sm:px-6">
+        {t('plugins.add.hint')}
+      </p>
 
       <ul className="flex-1 divide-y divide-border/40">
         {pluginsQuery.isLoading ? (

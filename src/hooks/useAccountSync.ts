@@ -27,7 +27,7 @@ export function useAccountSync() {
     }: { force?: boolean; complete?: boolean } = {}): Promise<boolean> => {
       let ok = true
       try {
-        const result = await syncPlugins()
+        const result = await syncPlugins({ force })
         if (!result) return false
         if (result.added.length || result.removed.length || result.changed) {
           await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })

@@ -14,7 +14,7 @@ their authors) connect it to sources. Related repositories:
 - [comic-universe-website](https://www.comicuniverse.app): accounts, sign-in,
   downloads and the guide. The app needs a website account to sign in.
 - [comic-universe-plugin-template](https://github.com/comic-universe/comic-universe-plugin-template)
-  and the plugins (AniList is built in; others are added by address).
+  and the plugins (AniList is built in; others are added from a link on their page, never by typing an address).
 
 Older versions: Comic Universe 2 (Electron, MIT) is on the `v2` branch and is
 no longer updated; 3.0 keeps its own library and leaves v2 data alone.
@@ -123,6 +123,8 @@ npx tauri android build --apk --target aarch64
     The wait must always end: on failure, offline, or when the user skips it;
   - the reader sends its progress on leaving a chapter (`syncWhileReading`),
     after the last page is saved here;
+  - removals made on the website come through every sync; an empty account only
+    empties the library when its revision went up;
   - `useAccountSync` runs a full sync (the bridge, and **Sync now** in the
     menu); the avatar shows a spinning icon while anything syncs;
   - a chapter variant's plugin is the one in its own `sourceData`

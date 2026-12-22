@@ -453,6 +453,8 @@ pub fn run() {
             minimize_main_window,
             crate::updates::check_release,
             crate::updates::open_release,
+            crate::about::get_app_info,
+            crate::about::open_app_link,
             crate::updates::open_account_page,
             crate::updates::get_app_version
         ])

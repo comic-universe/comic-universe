@@ -54,7 +54,8 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
   if (accountChanged || fingerprint !== state.libraryFingerprint || state.waiting > 0) {
     const plugins = listInstalledPlugins(await dbList<PluginRecordData>('plugins', 1000))
     result.library = await syncLibrary(token, state, plugins, {
-      localChanged: fingerprint !== state.libraryFingerprint
+      localChanged: fingerprint !== state.libraryFingerprint,
+      accountAdvanced: revision > state.accountRevision
     })
     state.waiting = result.library.waiting
     state.libraryFingerprint = libraryFingerprint(await listLibraryComics())
@@ -79,9 +80,11 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
 
 /**
  * Makes this device's library and reading progress follow the account's (run after the plugins,
- * whose comics need them). One sync at a time; a call while one runs gets that one's result.
+ * whose comics need them). One sync at a time; a call while one runs gets that one's result,
+ * unless it is forced: the running one may have read the account before the latest change.
  */
-export function syncAccount({ force = false } = {}): Promise<AccountSyncResult | null> {
+export async function syncAccount({ force = false } = {}): Promise<AccountSyncResult | null> {
+  if (force) while (running) await running.catch(() => null)
   if (!running) {
     const { setSyncing } = useAccountSyncStore.getState()
     setSyncing(true)

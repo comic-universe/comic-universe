@@ -10,6 +10,9 @@ const configuredWebsiteBaseUrl = normalizeBaseUrl(
 
 let websiteApiBaseUrl = configuredWebsiteBaseUrl
 
+/** A request with no answer by then counts as the site not being reached: syncs wait on these. */
+const REQUEST_TIMEOUT_MS = 20_000
+
 interface RequestErrorPayload {
   error?: string
 }
@@ -46,17 +49,23 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   let response: Response
+  let text: string
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
     response = await fetch(url, {
       headers: baseHeaders,
-      ...init
+      ...init,
+      signal: controller.signal
     })
+    text = await response.text()
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new WebsiteRequestError(`Website network error for ${url}: ${detail}`, 0)
+  } finally {
+    clearTimeout(timer)
   }
 
-  const text = await response.text()
   if (!response.ok) {
     let message = `Website request failed (${response.status})`
     try {

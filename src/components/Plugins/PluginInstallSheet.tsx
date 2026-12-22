@@ -29,7 +29,7 @@ const findTagOwner = async (preview: PluginPreview, tag: string | null): Promise
 }
 
 /**
- * Every plugin install ends here, from a link or from the Plugins window: the app looks the
+ * Every plugin install ends here, from a link on the plugin's page: the app looks the
  * address up (through Rust), shows what it found, and saves nothing until the user confirms.
  */
 export const PluginInstallSheet: FC = () => {

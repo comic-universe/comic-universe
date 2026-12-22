@@ -275,9 +275,8 @@
       "content": "Capítulos"
     },
     "add": {
-      "placeholder": "URL del plugin (https://…)",
-      "button": "Añadir",
-      "success": "{{name}} añadido."
+      "success": "{{name}} añadido.",
+      "hint": "Para añadir un plugin, abre su página en el navegador y usa su enlace para añadirlo a Comic Universe."
     },
     "errors": {
       "actionFailed": "No se pudieron actualizar los plugins"
@@ -312,9 +311,6 @@
     }
   },
   "updates": {
-    "title": "Acerca de Comic Universe",
-    "close": "Cerrar",
-    "installed": "Versión {{version}}",
     "checking": "Buscando actualizaciones…",
     "unavailable": "No se pudieron buscar actualizaciones.",
     "notChecked": "Aún no comprobado.",
@@ -345,7 +341,8 @@
       "everyHours_one": "Cada hora",
       "everyHours_other": "Cada {{count}} horas",
       "everyMinutes_one": "Cada minuto",
-      "everyMinutes_other": "Cada {{count}} min"
+      "everyMinutes_other": "Cada {{count}} min",
+      "undo": "Deshacer"
     },
     "general": {
       "title": "General",
@@ -354,9 +351,13 @@
       "languageDescription": "Automático sigue el idioma del sistema.",
       "languageAuto": "Automático",
       "wallpaper": "Fondo",
-      "wallpaperDescription": "Detrás de la biblioteca y las ventanas.",
+      "wallpaperDescription": "Detrás de la biblioteca y las ventanas. Tus imágenes se quedan en este dispositivo.",
       "wallpaperStarrySky": "Cielo estrellado",
-      "wallpaperImage": "Imagen"
+      "wallpaperImage": "Imagen",
+      "wallpaperAdd": "Añadir una imagen",
+      "wallpaperFailed": "No se pudo usar esa imagen.",
+      "wallpaperRemoved": "{{name}} eliminada.",
+      "wallpaperRemove": "Eliminar {{name}}"
     },
     "reading": {
       "title": "Lectura",
@@ -410,5 +411,37 @@
     "comics_one": "{{count}} cómic añadido hasta ahora.",
     "comics_other": "{{count}} cómics añadidos hasta ahora.",
     "skip": "Continuar sin esperar"
+  },
+  "about": {
+    "description": "Tus cómics, mangas y webtoons en un solo lugar: una biblioteca, un lector que se adapta a cada tipo y tu progreso en todos tus dispositivos.",
+    "version": "Versión",
+    "author": "Autor",
+    "license": "Licencia",
+    "system": "Sistema",
+    "details": "Detalles",
+    "copy": "Copiar",
+    "copied": "Copiado. Pégalo en tu informe.",
+    "copyFailed": "No se pudo copiar.",
+    "links": {
+      "website": "Sitio web",
+      "websiteHint": "Tu cuenta, los plugins y la guía",
+      "source": "Código fuente",
+      "sourceHint": "La app es de código abierto, en GitHub",
+      "releases": "Notas de versión",
+      "releasesHint": "Qué cambió en cada versión",
+      "issues": "Informar de un problema",
+      "issuesHint": "Errores e ideas, en GitHub",
+      "discord": "Discord",
+      "discordHint": "Habla con otros lectores y con el autor",
+      "sponsor": "Apoyar el proyecto",
+      "sponsorHint": "Opcional: la app es gratis y lo seguirá siendo"
+    },
+    "legal": {
+      "contributors": "Colaboradores",
+      "license": "Licencia",
+      "thirdParty": "Software de terceros",
+      "contentPolicy": "Política de contenido",
+      "privacy": "Privacidad"
+    }
   }
 }

@@ -175,9 +175,10 @@ let running: Promise<PluginSyncResult | null> | null = null
 
 /**
  * Makes this device's plugins match the account's. One sync at a time; a call while one runs
- * gets that one's result.
+ * gets that one's result, unless it is forced: the running one may have read an older list.
  */
-export function syncPlugins(): Promise<PluginSyncResult | null> {
+export async function syncPlugins({ force = false } = {}): Promise<PluginSyncResult | null> {
+  if (force) while (running) await running.catch(() => null)
   if (running) return running
   const { setStatus, markSynced } = usePluginSyncStore.getState()
   setStatus('syncing')

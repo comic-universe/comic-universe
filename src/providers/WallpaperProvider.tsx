@@ -1,7 +1,8 @@
 import { createElement, createRef, FC, ReactNode, RefObject, useRef } from 'react'
 import { CSSTransition, TransitionGroup } from 'react-transition-group'
 import { StarrySky } from 'components'
-import { useSettingsStore } from 'stores'
+import { useWallpaperImageQuery } from 'services/wallpapers'
+import { type AppWallpaper, customWallpaperId, useSettingsStore } from 'stores'
 import { wallpaper as defaultWallpaper } from '@/assets'
 
 interface WallpaperProviderProps {
@@ -14,6 +15,13 @@ interface WallpaperImageProps {
 
 const WallpaperImage: FC<WallpaperImageProps> = ({ wallpaper }) => {
   return <img src={wallpaper} alt="default" className="size-full object-cover" />
+}
+
+/** One of the user's images; the starry sky if it's gone, and nothing while it loads. */
+const CustomWallpaper: FC<{ id: string }> = ({ id }) => {
+  const image = useWallpaperImageQuery(id)
+  if (image.data) return <WallpaperImage wallpaper={image.data} />
+  return image.isPending ? null : <StarrySky />
 }
 
 export const WallpaperProvider: FC<WallpaperProviderProps> = ({ children }) => {
@@ -35,7 +43,9 @@ export const WallpaperProvider: FC<WallpaperProviderProps> = ({ children }) => {
 
   const wallpaperRef = getWallpaperRef(wallpaper)
 
-  const returnWallpaper = (wallpaperKey: string) => {
+  const returnWallpaper = (wallpaperKey: AppWallpaper) => {
+    const customId = customWallpaperId(wallpaperKey)
+    if (customId) return <CustomWallpaper id={customId} />
     if (componentWallpapers[wallpaperKey]) return createElement(componentWallpapers[wallpaperKey])
     if (imageWallpapers[wallpaperKey])
       return <WallpaperImage wallpaper={imageWallpapers[wallpaperKey]} />

@@ -275,9 +275,8 @@
       "content": "Chapters"
     },
     "add": {
-      "placeholder": "Plugin URL (https://…)",
-      "button": "Add",
-      "success": "{{name}} added."
+      "success": "{{name}} added.",
+      "hint": "To add a plugin, open its page in your browser and use its link to add it to Comic Universe."
     },
     "errors": {
       "actionFailed": "Could not update plugins"
@@ -312,9 +311,6 @@
     }
   },
   "updates": {
-    "title": "About Comic Universe",
-    "close": "Close",
-    "installed": "Version {{version}}",
     "checking": "Checking for updates…",
     "unavailable": "Couldn't check for updates.",
     "notChecked": "Not checked yet.",
@@ -345,7 +341,8 @@
       "everyHours_one": "Every hour",
       "everyHours_other": "Every {{count}} hours",
       "everyMinutes_one": "Every minute",
-      "everyMinutes_other": "Every {{count}} min"
+      "everyMinutes_other": "Every {{count}} min",
+      "undo": "Undo"
     },
     "general": {
       "title": "General",
@@ -354,9 +351,13 @@
       "languageDescription": "Automatic follows your system's language.",
       "languageAuto": "Automatic",
       "wallpaper": "Background",
-      "wallpaperDescription": "Behind the library and windows.",
+      "wallpaperDescription": "Behind the library and windows. Your own images stay on this device.",
       "wallpaperStarrySky": "Starry sky",
-      "wallpaperImage": "Image"
+      "wallpaperImage": "Image",
+      "wallpaperAdd": "Add an image",
+      "wallpaperFailed": "Couldn't use that image.",
+      "wallpaperRemoved": "{{name}} removed.",
+      "wallpaperRemove": "Remove {{name}}"
     },
     "reading": {
       "title": "Reading",
@@ -410,5 +411,37 @@
     "comics_one": "{{count}} comic added so far.",
     "comics_other": "{{count}} comics added so far.",
     "skip": "Continue without waiting"
+  },
+  "about": {
+    "description": "Your comics, manga and webtoons in one place: a library, a reader that fits each kind, and your progress on every device.",
+    "version": "Version",
+    "author": "Author",
+    "license": "License",
+    "system": "System",
+    "details": "Details",
+    "copy": "Copy",
+    "copied": "Copied. Paste it in your report.",
+    "copyFailed": "Couldn't copy.",
+    "links": {
+      "website": "Website",
+      "websiteHint": "Your account, plugins and the guide",
+      "source": "Source code",
+      "sourceHint": "The app is open source, on GitHub",
+      "releases": "Release notes",
+      "releasesHint": "What changed in each version",
+      "issues": "Report a problem",
+      "issuesHint": "Bugs and ideas, on GitHub",
+      "discord": "Discord",
+      "discordHint": "Talk to other readers and the author",
+      "sponsor": "Support the project",
+      "sponsorHint": "Optional: the app is free and stays free"
+    },
+    "legal": {
+      "contributors": "Contributors",
+      "license": "License",
+      "thirdParty": "Third-party software",
+      "contentPolicy": "Content policy",
+      "privacy": "Privacy"
+    }
   }
 }

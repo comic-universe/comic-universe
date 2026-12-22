@@ -1,10 +1,11 @@
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n, { systemLanguage } from 'i18n'
-import { type AppLanguage, type AppWallpaper, useSettingsStore } from 'stores'
+import { type AppLanguage, useSettingsStore } from 'stores'
 import { OptionGroup } from './OptionGroup'
 import { SettingRow } from './SettingRow'
 import { SettingsSection } from './SettingsSection'
+import { WallpaperPicker } from './WallpaperPicker'
 
 /** Languages by their own names, so anyone can find theirs. */
 const LANGUAGE_NAMES: Record<Exclude<AppLanguage, 'auto'>, string> = {
@@ -18,8 +19,6 @@ export const GeneralSettings: FC = () => {
   const { t } = useTranslation()
   const language = useSettingsStore((state) => state.language)
   const setLanguage = useSettingsStore((state) => state.setLanguage)
-  const wallpaper = useSettingsStore((state) => state.wallpaper)
-  const setWallpaper = useSettingsStore((state) => state.setWallpaper)
 
   const chooseLanguage = (next: AppLanguage) => {
     setLanguage(next)
@@ -45,20 +44,7 @@ export const GeneralSettings: FC = () => {
           ]}
         />
       </SettingRow>
-      <SettingRow
-        label={t('settings.general.wallpaper')}
-        description={t('settings.general.wallpaperDescription')}
-      >
-        <OptionGroup<AppWallpaper>
-          label={t('settings.general.wallpaper')}
-          value={wallpaper}
-          onChange={setWallpaper}
-          options={[
-            { value: 'starrySky', label: t('settings.general.wallpaperStarrySky') },
-            { value: 'default', label: t('settings.general.wallpaperImage') }
-          ]}
-        />
-      </SettingRow>
+      <WallpaperPicker />
     </SettingsSection>
   )
 }

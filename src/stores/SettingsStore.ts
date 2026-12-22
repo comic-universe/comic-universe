@@ -2,7 +2,12 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type AppLanguage = 'auto' | 'en' | 'es' | 'pt-BR' | 'pt-PT'
-export type AppWallpaper = 'starrySky' | 'default'
+/** A background that comes with the app, or one of the user's own images (services/wallpapers). */
+export type AppWallpaper = 'starrySky' | 'default' | `custom:${string}`
+
+export const customWallpaper = (id: string): AppWallpaper => `custom:${id}`
+export const customWallpaperId = (wallpaper: AppWallpaper): string | null =>
+  wallpaper.startsWith('custom:') ? wallpaper.slice('custom:'.length) : null
 
 /** How often the account syncs on its own, in minutes; 0 only syncs when asked. */
 export const SYNC_INTERVALS = [5, 15, 30, 60, 0] as const

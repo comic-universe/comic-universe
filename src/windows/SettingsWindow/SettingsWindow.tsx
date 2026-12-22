@@ -87,7 +87,7 @@ export const SettingsWindow: FC<SettingsWindowProps> = ({ closeSelf, tab: initia
           {tab === 'library' && <LibrarySettings />}
           {tab === 'account' && <AccountSettings onSignedOut={closeSelf} />}
           {tab === 'plugins' && <PluginsWindow embedded highlightEndpoint={highlightEndpoint} />}
-          {tab === 'about' && <AboutWindow embedded />}
+          {tab === 'about' && <AboutWindow />}
         </div>
       </div>
     </div>

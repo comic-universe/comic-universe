@@ -1,3 +1,4 @@
+mod about;
 mod application;
 mod bootstrap;
 mod domain;

@@ -93,7 +93,7 @@ export async function syncLibrary(
   token: string,
   state: AccountSyncState,
   plugins: InstalledPlugin[],
-  { localChanged }: { localChanged: boolean }
+  { localChanged, accountAdvanced }: { localChanged: boolean; accountAdvanced: boolean }
 ): Promise<LibrarySyncResult> {
   const result: LibrarySyncResult = { added: [], removed: [], removedIds: [], waiting: 0 }
   const directory = new PluginDirectory(plugins)
@@ -102,10 +102,10 @@ export async function syncLibrary(
   const known = new Set(state.knownComicIds)
   const local = await listLibraryComics()
 
-  // An account that suddenly has none of the comics this device saw there is more likely a fault
-  // than a choice: don't empty the library over it.
+  // An empty account whose revision didn't go up had no removal made on it: that is a fault, not
+  // a choice, so don't empty the library over it.
   const removals = local.filter((item) => known.has(item.comicId) && !onAccount.has(item.comicId))
-  const wouldEmpty = accountComics.length === 0 && removals.length > 3
+  const wouldEmpty = accountComics.length === 0 && removals.length > 0 && !accountAdvanced
   if (wouldEmpty) console.warn('[library-sync] the account lists no comics; keeping the local ones')
 
   const previousAccount = new Set(state.previousAccountComicIds)
@@ -164,7 +164,9 @@ export async function syncLibrary(
     result.added = added.map((id) => titles.get(id) ?? id)
   }
 
-  state.knownComicIds = [...new Set([...onAccount.keys(), ...uploaded])].filter(
+  // Comics kept over a fault stay known: otherwise the next sync would send them as new.
+  const kept = wouldEmpty ? removals.map((item) => item.comicId) : []
+  state.knownComicIds = [...new Set([...onAccount.keys(), ...uploaded, ...kept])].filter(
     (id) => !result.removedIds.includes(id)
   )
   return result

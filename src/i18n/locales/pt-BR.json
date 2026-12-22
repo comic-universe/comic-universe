@@ -275,9 +275,8 @@
       "content": "Capítulos"
     },
     "add": {
-      "placeholder": "URL do plugin (https://…)",
-      "button": "Adicionar",
-      "success": "{{name}} adicionado."
+      "success": "{{name}} adicionado.",
+      "hint": "Para adicionar um plugin, abra a página dele no navegador e use o link para adicioná-lo ao Comic Universe."
     },
     "errors": {
       "actionFailed": "Não foi possível atualizar os plugins"
@@ -312,9 +311,6 @@
     }
   },
   "updates": {
-    "title": "Sobre o Comic Universe",
-    "close": "Fechar",
-    "installed": "Versão {{version}}",
     "checking": "Procurando atualizações…",
     "unavailable": "Não foi possível procurar atualizações.",
     "notChecked": "Ainda não verificado.",
@@ -345,7 +341,8 @@
       "everyHours_one": "A cada hora",
       "everyHours_other": "A cada {{count}} horas",
       "everyMinutes_one": "A cada minuto",
-      "everyMinutes_other": "A cada {{count}} min"
+      "everyMinutes_other": "A cada {{count}} min",
+      "undo": "Desfazer"
     },
     "general": {
       "title": "Geral",
@@ -354,9 +351,13 @@
       "languageDescription": "Automático segue o idioma do sistema.",
       "languageAuto": "Automático",
       "wallpaper": "Fundo",
-      "wallpaperDescription": "Atrás da biblioteca e das janelas.",
+      "wallpaperDescription": "Atrás da biblioteca e das janelas. Suas imagens ficam neste aparelho.",
       "wallpaperStarrySky": "Céu estrelado",
-      "wallpaperImage": "Imagem"
+      "wallpaperImage": "Imagem",
+      "wallpaperAdd": "Adicionar imagem",
+      "wallpaperFailed": "Não foi possível usar essa imagem.",
+      "wallpaperRemoved": "{{name}} removida.",
+      "wallpaperRemove": "Remover {{name}}"
     },
     "reading": {
       "title": "Leitura",
@@ -410,5 +411,37 @@
     "comics_one": "{{count}} quadrinho adicionado até agora.",
     "comics_other": "{{count}} quadrinhos adicionados até agora.",
     "skip": "Continuar sem esperar"
+  },
+  "about": {
+    "description": "Seus quadrinhos, mangás e webtoons em um só lugar: uma biblioteca, um leitor que se adapta a cada tipo e seu progresso em todos os aparelhos.",
+    "version": "Versão",
+    "author": "Autor",
+    "license": "Licença",
+    "system": "Sistema",
+    "details": "Detalhes",
+    "copy": "Copiar",
+    "copied": "Copiado. Cole no seu relato.",
+    "copyFailed": "Não foi possível copiar.",
+    "links": {
+      "website": "Site",
+      "websiteHint": "Sua conta, os plugins e o guia",
+      "source": "Código-fonte",
+      "sourceHint": "O app é de código aberto, no GitHub",
+      "releases": "Notas de versão",
+      "releasesHint": "O que mudou em cada versão",
+      "issues": "Relatar um problema",
+      "issuesHint": "Erros e ideias, no GitHub",
+      "discord": "Discord",
+      "discordHint": "Converse com outros leitores e com o autor",
+      "sponsor": "Apoiar o projeto",
+      "sponsorHint": "Opcional: o app é grátis e continuará sendo"
+    },
+    "legal": {
+      "contributors": "Colaboradores",
+      "license": "Licença",
+      "thirdParty": "Software de terceiros",
+      "contentPolicy": "Política de conteúdo",
+      "privacy": "Privacidade"
+    }
   }
 }

@@ -35,7 +35,7 @@ export const OpeningSkeleton: FC = () => {
             </div>
           ))}
         </div>
-        <div className="relative min-h-0 overflow-hidden bg-background/60">
+        <div className="min-h-0 overflow-hidden bg-background/60">
           <div className="p-6" aria-hidden>
             <div className="flex gap-6">
               <div className="flex-1 space-y-3">
@@ -52,30 +52,31 @@ export const OpeningSkeleton: FC = () => {
               ))}
             </div>
           </div>
-          <div className="absolute inset-0 grid place-items-center p-4">
-            <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl border border-border/60 bg-background p-6 text-center">
-              <Loader2 className="size-6 animate-spin text-yellow-400" />
-              <div role="status">
-                <p className="font-medium">{t('opening.title')}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {comicsBrought
-                    ? t('opening.comics', { count: comicsBrought })
-                    : t('opening.description')}
-                </p>
-              </div>
-              {offerSkip ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="pointer-coarse:h-10"
-                  onClick={() => setSkippedFor(userId)}
-                >
-                  {t('opening.skip')}
-                </Button>
-              ) : null}
-            </div>
+        </div>
+      </div>
+      {/* Over the list too, so it sits in the middle of the window. */}
+      <div className="absolute inset-x-0 top-[calc(3.5rem+var(--cu-safe-top,0px))] bottom-0 grid place-items-center p-4">
+        <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl border border-border/60 bg-background p-6 text-center">
+          <Loader2 className="size-6 animate-spin text-yellow-400" />
+          <div role="status">
+            <p className="font-medium">{t('opening.title')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {comicsBrought
+                ? t('opening.comics', { count: comicsBrought })
+                : t('opening.description')}
+            </p>
           </div>
+          {offerSkip ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="pointer-coarse:h-10"
+              onClick={() => setSkippedFor(userId)}
+            >
+              {t('opening.skip')}
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

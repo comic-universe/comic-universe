@@ -4,7 +4,7 @@ import { flushProgress } from 'services/librarySync'
 import { useAccountSyncStore, useAppStore, useSettingsStore } from 'stores'
 
 /** Coming back to the app syncs again, but not more often than this. */
-const FOCUS_GAP_MS = 30_000
+const FOCUS_GAP_MS = 5_000
 
 /**
  * Keeps this device's plugins, then its library and reading progress, matching the account's:

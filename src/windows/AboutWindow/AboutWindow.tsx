@@ -1,105 +1,124 @@
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Download, RefreshCw, X } from 'lucide-react'
+import { Bug, CodeXml, Copy, Globe, Heart, MessagesSquare, ScrollText } from 'lucide-react'
+import { toast } from 'sonner'
 import { logoIcon } from 'assets'
 import { Button } from 'components/ui/button'
-import { openRelease, useAppVersionQuery, useReleaseQuery } from 'services'
+import { openAppLink, useAppInfoQuery, useAppVersionQuery, type AppLink } from 'services'
+import { LinkButton } from './LinkButton'
+import { UpdateStatus } from './UpdateStatus'
 
-export interface AboutWindowProps extends Record<string, unknown> {
-  closeSelf?: () => void
-  /** Shown as a Settings tab: no frame or close button of its own. */
-  embedded?: boolean
+const OS_NAMES: Record<string, string> = {
+  macos: 'macOS',
+  windows: 'Windows',
+  linux: 'Linux',
+  android: 'Android'
 }
 
-/** The installed version and the update check: what's new in a newer release, and its download page. */
-export const AboutWindow: FC<AboutWindowProps> = ({ closeSelf, embedded = false }) => {
+const LINKS: { link: AppLink; name: string; icon: typeof Globe }[] = [
+  { link: 'website', name: 'website', icon: Globe },
+  { link: 'source', name: 'source', icon: CodeXml },
+  { link: 'releases', name: 'releases', icon: ScrollText },
+  { link: 'issues', name: 'issues', icon: Bug },
+  { link: 'discord', name: 'discord', icon: MessagesSquare },
+  { link: 'sponsor', name: 'sponsor', icon: Heart }
+]
+
+const LEGAL: AppLink[] = ['contributors', 'license', 'thirdParty', 'contentPolicy', 'privacy']
+
+/** The About tab of Settings: the app, its updates, the project's pages and what it runs on. */
+export const AboutWindow: FC = () => {
   const { t } = useTranslation()
   const version = useAppVersionQuery().data ?? '…'
-  const release = useReleaseQuery()
-  const info = release.data
+  const info = useAppInfoQuery().data
+  const facts = [
+    [t('about.version'), version],
+    [t('about.author'), 'Pablo Souza'],
+    [t('about.license'), 'GPL-3.0-or-later'],
+    ...(info
+      ? [
+          [t('about.system'), `${OS_NAMES[info.os] ?? info.os} (${info.arch})`],
+          ['Tauri', info.tauri],
+          ...(info.webview ? [['WebView', info.webview]] : [])
+        ]
+      : [])
+  ]
 
-  const status = release.isFetching
-    ? t('updates.checking')
-    : release.isError
-      ? t('updates.unavailable')
-      : info === undefined
-        ? t('updates.notChecked')
-        : info === null
-          ? t('updates.noRelease')
-          : info.newer
-            ? t('updates.available', { version: info.version })
-            : t('updates.current')
+  const copy = async () => {
+    if (!info) return
+    const text = [
+      `Comic Universe ${info.version}`,
+      `${OS_NAMES[info.os] ?? info.os} (${info.arch})`,
+      `Tauri ${info.tauri}`,
+      ...(info.webview ? [`WebView ${info.webview}`] : [])
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(t('about.copied'))
+    } catch {
+      toast.error(t('about.copyFailed'))
+    }
+  }
 
   return (
-    <div
-      className={
-        embedded
-          ? 'flex h-full flex-col'
-          : 'absolute inset-0 flex flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]'
-      }
-    >
-      <header className="flex items-center gap-3 border-b border-border/50 px-4 py-3 sm:px-6">
-        <h2 className="min-w-0 flex-1 text-lg font-medium">{t('updates.title')}</h2>
-        {!embedded && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0 rounded-full pointer-coarse:size-11"
-          onClick={() => closeSelf?.()}
-          aria-label={t('updates.close')}
-        >
-          <X className="size-4 pointer-coarse:size-5" />
-        </Button>
-        )}
-      </header>
+    <section className="flex flex-col gap-6 px-4 py-6 sm:px-6">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <img src={logoIcon} alt="Comic Universe" className="h-20 w-auto" />
+        <p className="max-w-md text-sm text-muted-foreground">{t('about.description')}</p>
+      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(1.5rem+var(--cu-safe-bottom,0px))] pt-6 sm:px-6">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <img src={logoIcon} alt="Comic Universe" className="h-16 w-auto" />
-          <p className="text-sm text-muted-foreground">{t('updates.installed', { version })}</p>
-        </div>
+      <UpdateStatus />
 
-        <div className="mt-6 flex flex-col gap-3 rounded-lg border border-border/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">{status}</p>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="pointer-coarse:h-10"
-                disabled={release.isFetching}
-                onClick={() => void release.refetch()}
-              >
-                <RefreshCw className={release.isFetching ? 'animate-spin' : ''} />
-                {t('updates.checkNow')}
-              </Button>
-              {info?.newer && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="bg-yellow-400 text-black hover:bg-yellow-500 pointer-coarse:h-10"
-                  onClick={() => void openRelease(info.tag)}
-                >
-                  <Download />
-                  {t('updates.download')}
-                </Button>
-              )}
-            </div>
-          </div>
-          {info?.newer && info.notes.trim() && (
-            <div className="border-t border-border/50 pt-3">
-              <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t('updates.notes')}
-              </h3>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85 [overflow-wrap:anywhere]">
-                {info.notes.trim()}
-              </p>
-            </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {LINKS.map(({ link, name, icon: Icon }) => (
+          <LinkButton
+            key={link}
+            link={link}
+            icon={<Icon className="size-4" />}
+            label={t(`about.links.${name}`)}
+            hint={t(`about.links.${name}Hint`)}
+          />
+        ))}
+      </div>
+
+      <div className="rounded-lg border border-border/60 p-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="text-sm font-medium">{t('about.details')}</h3>
+          {info && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="pointer-coarse:h-10"
+              onClick={() => void copy()}
+            >
+              <Copy />
+              {t('about.copy')}
+            </Button>
           )}
         </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          {facts.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right [overflow-wrap:anywhere]">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </div>
+
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
+        {LEGAL.map((link) => (
+          <button
+            key={link}
+            type="button"
+            className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2"
+            onClick={() => void openAppLink(link).catch((error) => console.warn('[about]', error))}
+          >
+            {t(`about.legal.${link}`)}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

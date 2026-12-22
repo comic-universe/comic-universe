@@ -5,7 +5,11 @@ import { Button } from 'components/ui/button'
 import { Input } from 'components/ui/input'
 import { logoIcon } from 'assets'
 import { useAppStore } from 'stores'
-import { useSaveAccountSessionMutation, useWebsiteLoginMutation } from '../../services'
+import {
+  readDeviceName,
+  useSaveAccountSessionMutation,
+  useWebsiteLoginMutation
+} from '../../services'
 import { mapAuthErrorMessage } from '../../i18n/authErrorMessages'
 
 export type LoginWindowProps = {
@@ -27,19 +31,10 @@ export const LoginWindow: FC<LoginWindowProps> = ({ closeSelf }) => {
     let cancelled = false
 
     const loadDeviceName = async () => {
-      try {
-        const { invoke } = await import('@tauri-apps/api/core')
-        const name = await invoke<string>('get_machine_hostname')
-        if (!cancelled && name.trim()) {
-          setDeviceName(name.trim())
-        }
-      } catch {
-        // Browser-only fallback for non-tauri contexts.
-        const fallback = window.location.hostname?.trim() || 'unknown-device'
-        if (!cancelled) {
-          setDeviceName(fallback)
-        }
-      }
+      // Browser-only fallback for non-tauri contexts.
+      const name =
+        (await readDeviceName()) || window.location.hostname?.trim() || 'unknown-device'
+      if (!cancelled) setDeviceName(name)
     }
 
     void loadDeviceName()

@@ -1,3 +1,5 @@
+import { getAppVersion } from './appUpdates'
+
 const normalizeBaseUrl = (value: string): string => value.replace(/\/+$/, '')
 
 const defaultWebsiteBaseUrl = 'https://www.comicuniverse.app'
@@ -136,19 +138,32 @@ export interface WebsiteGenerateAppTokenResponse {
   deviceName: string
 }
 
+/**
+ * The app version sent with sign-ins, so the website's device list shows it. Left out when it
+ * can't be read (outside the app): the website takes requests without it.
+ */
+async function withAppVersion<T extends object>(payload: T): Promise<T & { appVersion?: string }> {
+  try {
+    const version = await getAppVersion()
+    return /^\d+\.\d+\.\d+/.test(version) ? { ...payload, appVersion: version } : payload
+  } catch {
+    return payload
+  }
+}
+
 export async function websiteAppLogin(
   payload: WebsiteAppLoginRequest
 ): Promise<WebsiteAppLoginResponse> {
   return requestJson<WebsiteAppLoginResponse>(`${websiteApiBaseUrl}/api/auth/app-login`, {
     method: 'POST',
-    body: JSON.stringify(payload)
+    body: JSON.stringify(await withAppVersion(payload))
   })
 }
 
 export async function websiteVerifyAppToken(token: string): Promise<WebsiteVerifyTokenResponse> {
   return requestJson<WebsiteVerifyTokenResponse>(`${websiteApiBaseUrl}/api/auth/verify-app-token`, {
     method: 'POST',
-    body: JSON.stringify({ token })
+    body: JSON.stringify(await withAppVersion({ token }))
   })
 }
 
@@ -166,7 +181,7 @@ export async function websiteGenerateAppToken(
 ): Promise<WebsiteGenerateAppTokenResponse> {
   return requestJson<WebsiteGenerateAppTokenResponse>(`${websiteApiBaseUrl}/api/auth/app-token`, {
     method: 'POST',
-    body: JSON.stringify(payload)
+    body: JSON.stringify(await withAppVersion(payload))
   })
 }
 

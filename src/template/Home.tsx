@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
 import {
   isWebsiteRefusal,
+  readDeviceName,
   useAccountSessionQuery,
   useApiHealthQuery,
   useClearAccountSessionMutation,
@@ -53,6 +54,41 @@ export const Home: FC = () => {
   )
   const renewingTokenRef = useRef(false)
   const renewedFromTokenRef = useRef<string | null>(null)
+
+  // A device signed in under an old name (Android was "localhost" before 3.0.0-beta.7) takes its
+  // current one by renewing the session once: the website renames the same entry.
+  const deviceNameCheckedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!account || deviceNameCheckedRef.current === account.websiteUserId) return
+    deviceNameCheckedRef.current = account.websiteUserId
+    void (async () => {
+      const name = await readDeviceName()
+      if (!name || name === account.deviceName || renewingTokenRef.current) return
+      renewingTokenRef.current = true
+      try {
+        const renewal = await renewTokenMutation.mutateAsync({
+          token: account.token,
+          userId: account.websiteUserId,
+          deviceName: name
+        })
+        const current = useAppStore.getState().account
+        if (!current || current.token !== account.token) return
+        const renamed = {
+          ...current,
+          token: renewal.token,
+          expiresAt: renewal.expiresAt,
+          deviceName: renewal.deviceName
+        }
+        setAccount(renamed)
+        saveAccountSession(renamed)
+      } catch (error) {
+        // Not reached or refused: the name stays, and the session checks above handle a refusal.
+        console.warn('[account] device name not updated:', error)
+      } finally {
+        renewingTokenRef.current = false
+      }
+    })()
+  }, [account, renewTokenMutation, setAccount, saveAccountSession])
 
   const openLoginWindow = useCallback(() => {
     loginWindowRequestedRef.current = true

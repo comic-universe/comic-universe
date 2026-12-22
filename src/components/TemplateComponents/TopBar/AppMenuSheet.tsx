@@ -3,6 +3,8 @@ import { useOpenWindow } from '@pablovsouza/react-window-manager'
 import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 'components/ui/sheet'
 import { FC, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { useSyncActivity } from 'hooks'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from 'stores'
 import { isCoarsePointer } from 'utils'
@@ -15,6 +17,7 @@ export const AppMenuSheet: FC = () => {
   const account = useAppStore((state) => state.account)
   const openWindow = useOpenWindow()
   const [open, setOpen] = useState(false)
+  const syncing = useSyncActivity()
 
   const profileName =
     account?.displayName || account?.username || account?.email || t('topbar.menu.user.guest')
@@ -49,12 +52,21 @@ export const AppMenuSheet: FC = () => {
           <button
             type="button"
             className="rounded-full ring-0 outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white/40"
-            aria-label={t('topbar.menu.openMenu')}
+            aria-label={
+              syncing
+                ? `${t('topbar.menu.openMenu')} (${t('plugins.sync.syncing')})`
+                : t('topbar.menu.openMenu')
+            }
+            title={syncing ? t('plugins.sync.syncing') : undefined}
           >
             <Avatar className="size-8 border border-white/25 bg-white/15">
               <AvatarImage src={undefined} alt={profileName} />
               <AvatarFallback className="bg-white/20 text-xs font-semibold text-white">
-                {avatarFallback}
+                {syncing ? (
+                  <RefreshCw aria-hidden className="size-4 animate-spin" />
+                ) : (
+                  avatarFallback
+                )}
               </AvatarFallback>
             </Avatar>
           </button>

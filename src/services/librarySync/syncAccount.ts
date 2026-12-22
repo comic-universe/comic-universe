@@ -1,5 +1,6 @@
 import { dbList, getAccountRevision, listLibraryComics } from 'services'
 import { currentAccount } from 'services/pluginSync/currentAccount'
+import { useAccountSyncStore } from 'stores'
 import {
   listInstalledPlugins,
   type PluginRecordData
@@ -59,9 +60,14 @@ async function runSync(): Promise<AccountSyncResult | null> {
  * whose comics need them). One sync at a time; a call while one runs gets that one's result.
  */
 export function syncAccount(): Promise<AccountSyncResult | null> {
-  running ??= runSync().finally(() => {
-    running = null
-  })
+  if (!running) {
+    const { setSyncing } = useAccountSyncStore.getState()
+    setSyncing(true)
+    running = runSync().finally(() => {
+      running = null
+      setSyncing(false)
+    })
+  }
   return running
 }
 

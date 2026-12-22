@@ -5,18 +5,26 @@ import { toast } from 'sonner'
 import { restQueryKeys } from 'services'
 import { syncAccount } from 'services/librarySync'
 import { afterComicsRemoved, syncPlugins } from 'services/pluginSync'
+import { useAccountSyncStore } from 'stores'
+
+/** Far more than a full library needs (a few comics a round); only stops a sync that never ends. */
+const MAX_ROUNDS = 1000
 
 /**
  * Runs a full sync with the account: plugins first (comics need them), then the library,
  * reading progress and preferences, and shows what changed. Resolves to whether every part
  * reached the account. `force` goes through everything even if the account looks unchanged.
+ * One sync brings a few comics; `complete` goes on until none are left that can be added.
  */
 export function useAccountSync() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
 
   return useCallback(
-    async ({ force = false }: { force?: boolean } = {}): Promise<boolean> => {
+    async ({
+      force = false,
+      complete = false
+    }: { force?: boolean; complete?: boolean } = {}): Promise<boolean> => {
       let ok = true
       try {
         const result = await syncPlugins()
@@ -43,33 +51,48 @@ export function useAccountSync() {
         ok = false
       }
       try {
-        const result = await syncAccount({ force })
-        if (!result) return false
-        const library = result.library
-        if (library && (library.added.length || library.removed.length)) {
-          await afterComicsRemoved(queryClient, library.removedIds)
-          await queryClient.invalidateQueries({ queryKey: restQueryKeys.library })
+        const added: string[] = []
+        const removed: string[] = []
+        const progressComics = new Set<string>()
+        const preferenceScopes = new Set<string>()
+        for (let round = 0; round < (complete ? MAX_ROUNDS : 1); round += 1) {
+          const result = await syncAccount({ force: force && round === 0 })
+          if (!result) return false
+          const library = result.library
+          result.progressComics.forEach((id) => progressComics.add(id))
+          result.preferenceScopes.forEach((scope) => preferenceScopes.add(scope))
+          if (library && (library.added.length || library.removed.length)) {
+            added.push(...library.added)
+            removed.push(...library.removed)
+            if (complete) useAccountSyncStore.getState().setComicsBrought(added.length)
+            await afterComicsRemoved(queryClient, library.removedIds)
+            await queryClient.invalidateQueries({ queryKey: restQueryKeys.library })
+          }
+          // A round that adds nothing leaves only comics that can't be added now.
+          const moreComics = Boolean(library?.added.length && library.waiting > 0)
+          if (!moreComics && result.caughtUp) break
+        }
+        if (added.length || removed.length) {
           toast.success(t('library.sync.updated'), {
             description: [
-              library.added.length ? t('library.sync.added', { names: library.added.join(', ') }) : null,
-              library.removed.length
-                ? t('library.sync.removed', { names: library.removed.join(', ') })
-                : null
+              added.length ? t('library.sync.added', { names: added.join(', ') }) : null,
+              removed.length ? t('library.sync.removed', { names: removed.join(', ') }) : null
             ]
               .filter(Boolean)
               .join(' ')
           })
         }
-        if (result.progressComics.length) {
+        if (progressComics.size) {
           await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'find', 'read_progress'] })
         }
-        if (result.preferenceScopes.length) {
+        if (preferenceScopes.size) {
           await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'find', 'app_state'] })
         }
       } catch (error) {
         console.warn('[account-sync]', error)
         ok = false
       }
+      if (ok) useAccountSyncStore.getState().setLastSyncedAt(new Date().toISOString())
       return ok
     },
     [queryClient, t]

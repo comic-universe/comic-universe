@@ -4,11 +4,10 @@ import type {
   WindowRegistry
 } from '@pablovsouza/react-window-manager'
 import { cn, isCoarsePointer } from 'utils'
-import { aboutWindowDefinition } from './AboutWindow'
 import { loginWindowDefinition } from './LoginWindow'
-import { pluginsWindowDefinition } from './PluginsWindow'
 import { registerWindowDefinition } from './RegisterWindow'
 import { searchContentWindowDefinition } from './SearchContentWindow'
+import { settingsWindowDefinition } from './SettingsWindow'
 
 const resolve = <T,>(value: T | ((context: WindowDefinitionResolveContext) => T), context: WindowDefinitionResolveContext) =>
   typeof value === 'function' ? (value as (context: WindowDefinitionResolveContext) => T)(context) : value
@@ -39,9 +38,8 @@ const asTouchSheet = <TProps extends Record<string, unknown>>(definition: Window
 }
 
 export const windowRegistry: WindowRegistry = {
-  AboutWindow: asTouchSheet(aboutWindowDefinition),
   LoginWindow: asTouchSheet(loginWindowDefinition),
-  PluginsWindow: asTouchSheet(pluginsWindowDefinition),
   RegisterWindow: asTouchSheet(registerWindowDefinition),
-  SearchContentWindow: asTouchSheet(searchContentWindowDefinition)
+  SearchContentWindow: asTouchSheet(searchContentWindowDefinition),
+  SettingsWindow: asTouchSheet(settingsWindowDefinition)
 }

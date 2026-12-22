@@ -174,6 +174,15 @@ pub fn open_release(app: tauri::AppHandle, tag: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
+/// The account page on the website, where the account's devices and synced data are managed.
+const ACCOUNT_PAGE: &str = "https://www.comicuniverse.app/account";
+
+/// Opens the website's account page in the browser (a fixed address: the web view can't pick).
+#[tauri::command]
+pub fn open_account_page(app: tauri::AppHandle) -> Result<(), String> {
+    app.opener().open_url(ACCOUNT_PAGE, None::<&str>).map_err(|error| error.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -5,10 +5,22 @@ import ptPT from './locales/pt-PT.json'
 import en from './locales/en.json'
 import es from './locales/es.json'
 
-const supportedLanguages = ['pt-BR', 'pt-PT', 'en', 'es'] as const
+export const supportedLanguages = ['pt-BR', 'pt-PT', 'en', 'es'] as const
+export type SupportedLanguage = (typeof supportedLanguages)[number]
+
+/** The language chosen in Settings (stores/SettingsStore), read before React starts. */
+function savedLanguage(): SupportedLanguage | null {
+  try {
+    const raw = window.localStorage.getItem('comic-universe:settings')
+    const language = raw ? (JSON.parse(raw) as { state?: { language?: string } }).state?.language : null
+    return supportedLanguages.find((entry) => entry === language) ?? null
+  } catch {
+    return null
+  }
+}
 
 /** The first of the system's preferred languages that the app has, else English. */
-function systemLanguage(): (typeof supportedLanguages)[number] {
+export function systemLanguage(): SupportedLanguage {
   const preferred = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])
   for (const tag of preferred) {
     const lower = tag.toLowerCase()
@@ -36,7 +48,7 @@ void i18n.use(initReactI18next).init({
     }
   },
   supportedLngs: [...supportedLanguages],
-  lng: systemLanguage(),
+  lng: savedLanguage() ?? systemLanguage(),
   fallbackLng: 'en',
   interpolation: {
     escapeValue: false

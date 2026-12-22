@@ -10,6 +10,8 @@ interface LeftListItemProps {
   title: string
   coverUrl?: string
   progress?: string
+  /** Chapters that arrived since the comic was last opened. */
+  newChapters?: number
   onClick?: () => void
   onRemove?: () => void
   removing?: boolean
@@ -20,6 +22,7 @@ export const LeftListItem: FC<LeftListItemProps> = ({
   title,
   coverUrl,
   progress,
+  newChapters,
   onClick,
   onRemove,
   removing,
@@ -57,6 +60,15 @@ export const LeftListItem: FC<LeftListItemProps> = ({
         />
         <span className="truncate">{title}</span>
         {progress ? <span className="text-xs text-muted-foreground">{progress}</span> : null}
+        {newChapters ? (
+          <span
+            className="ml-auto shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+            title={t('library.newChapters.title', { count: newChapters })}
+            aria-label={t('library.newChapters.title', { count: newChapters })}
+          >
+            {t('library.newChapters.badge', { count: newChapters })}
+          </span>
+        ) : null}
       </Button>
       {onRemove ? (
         <Button

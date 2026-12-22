@@ -1,7 +1,7 @@
 import { createElement, createRef, FC, ReactNode, RefObject, useRef } from 'react'
 import { CSSTransition, TransitionGroup } from 'react-transition-group'
 import { StarrySky } from 'components'
-import { useAppStore } from 'stores'
+import { useSettingsStore } from 'stores'
 import { wallpaper as defaultWallpaper } from '@/assets'
 
 interface WallpaperProviderProps {
@@ -17,7 +17,7 @@ const WallpaperImage: FC<WallpaperImageProps> = ({ wallpaper }) => {
 }
 
 export const WallpaperProvider: FC<WallpaperProviderProps> = ({ children }) => {
-  const { wallpaper } = useAppStore()
+  const wallpaper = useSettingsStore((state) => state.wallpaper)
   const FADE_MS = 280
   const wallpaperRefs = useRef<Record<string, RefObject<HTMLDivElement | null>>>({})
 

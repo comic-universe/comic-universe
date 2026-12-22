@@ -14,6 +14,8 @@ import {
 } from '../services'
 import { LeftList, LeftNav, MainContent, TopBar, UpdateNotice } from 'components'
 import { MobileLibraryDrawer } from './MobileLibraryDrawer'
+import { OpeningSkeleton } from './OpeningSkeleton'
+import { useOpeningGate } from './useOpeningGate'
 import { onPluginInstalled } from 'services/deepLink'
 
 export const Home: FC = () => {
@@ -59,6 +61,7 @@ export const Home: FC = () => {
   useEffect(() => {
     setCheckedToken(account && verifyAnswered ? account.token : null)
   }, [account, verifyAnswered, setCheckedToken])
+  const waitingForSync = useOpeningGate()
   const renewingTokenRef = useRef(false)
   const renewedFromTokenRef = useRef<string | null>(null)
 
@@ -117,7 +120,10 @@ export const Home: FC = () => {
   useEffect(
     () =>
       onPluginInstalled((endpoint) =>
-        openWindow({ component: 'PluginsWindow', props: { highlightEndpoint: endpoint } })
+        openWindow({
+          component: 'SettingsWindow',
+          props: { tab: 'plugins', highlightEndpoint: endpoint }
+        })
       ),
     [openWindow]
   )
@@ -351,6 +357,8 @@ export const Home: FC = () => {
       </div>
     )
   }
+
+  if (waitingForSync) return <OpeningSkeleton />
 
   return (
     <div className="relative size-full">

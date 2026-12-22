@@ -19,6 +19,8 @@ export const checkRelease = async (): Promise<ReleaseInfo | null> =>
   isTauri() ? invoke<ReleaseInfo | null>('check_release') : null
 
 export const openRelease = (tag: string) => invoke<void>('open_release', { tag })
+/** The website's account page, in the browser. */
+export const openAccountPage = () => invoke<void>('open_account_page')
 
 export const getAppVersion = async (): Promise<string> =>
   isTauri() ? invoke<string>('get_app_version') : 'dev'

@@ -11,7 +11,7 @@ import {
   useLibraryListQuery
 } from 'services'
 import { removeComicFromAccount } from 'services/librarySync'
-import { useAppStore } from 'stores'
+import { useAppStore, useNewChaptersStore } from 'stores'
 import { cn } from 'utils'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -31,6 +31,8 @@ export const LeftList: FC<LeftListProps> = ({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const libraryQuery = useLibraryListQuery()
+  const newChapters = useNewChaptersStore((state) => state.comics)
+  const clearNewChapters = useNewChaptersStore((state) => state.clear)
   const deleteLibraryComicMutation = useDeleteLibraryComicMutation()
   const [removingWorkId, setRemovingWorkId] = useState<string | null>(null)
   const [confirmDeleteWorkId, setConfirmDeleteWorkId] = useState<string | null>(null)
@@ -98,6 +100,7 @@ export const LeftList: FC<LeftListProps> = ({
     try {
       await removeComicFromAccount(workId)
       await deleteLibraryComicMutation.mutateAsync(workId)
+      void clearNewChapters(workId)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: restQueryKeys.library }),
         queryClient.invalidateQueries({ queryKey: ['rest', 'library', 'comic'] }),
@@ -139,8 +142,10 @@ export const LeftList: FC<LeftListProps> = ({
               key={work.comicId}
               title={workName}
               coverUrl={coverUrl}
+              newChapters={newChapters[work.comicId]?.count}
               onClick={() => {
                 hasInitializedSelectionRef.current = true
+                void clearNewChapters(work.comicId)
                 onSelectWork?.(work.comicId)
               }}
               onRemove={() => setConfirmDeleteWorkId(work.comicId)}

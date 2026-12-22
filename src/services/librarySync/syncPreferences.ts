@@ -33,7 +33,8 @@ export function accountSettingsOf(change: PreferenceChange): Record<string, unkn
         .slice(0, 100)
     }
   }
-  if (!comicId.test(change.scope) || change.scope.length > 300) return null
+  const reading = change.scope === 'reading'
+  if (!reading && (!comicId.test(change.scope) || change.scope.length > 300)) return null
   const settings: Record<string, unknown> = {}
   if (data.readingMode === 'horizontal' || data.readingMode === 'vertical') {
     settings.readingMode = data.readingMode
@@ -42,6 +43,7 @@ export function accountSettingsOf(change: PreferenceChange): Record<string, unkn
     settings.readingDirection = data.readingDirection
   }
   if (typeof data.doublePageSpread === 'boolean') settings.doublePageSpread = data.doublePageSpread
+  if (reading) return settings
   if (
     typeof data.chapterLanguageMode === 'string' &&
     data.chapterLanguageMode.length <= 40 &&

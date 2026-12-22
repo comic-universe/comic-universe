@@ -17,6 +17,8 @@ interface AppStore {
   setWallpaper: (newWallpaper: string) => void
   account: AccountSession | null
   accountHydrated: boolean
+  /** The account saved from before when the app opened; null when it opened signed out. */
+  accountAtOpen: string | null
   hydrateAccount: (account: AccountSession | null) => void
   setAccount: (account: AccountSession | null) => void
   logout: () => void
@@ -37,9 +39,12 @@ export const useAppStore = create<AppStore>((set) => ({
   setWallpaper: (newWallpaper: string) => set({ wallpaper: newWallpaper }),
   account: null,
   accountHydrated: false,
-  hydrateAccount: (account: AccountSession | null) => set({ account, accountHydrated: true }),
-  setAccount: (account: AccountSession | null) => set({ account }),
-  logout: () => set({ account: null }),
+  accountAtOpen: null,
+  hydrateAccount: (account: AccountSession | null) =>
+    set({ account, accountHydrated: true, accountAtOpen: account?.websiteUserId ?? null }),
+  setAccount: (account: AccountSession | null) =>
+    set(account ? { account } : { account, accountAtOpen: null }),
+  logout: () => set({ account: null, accountAtOpen: null }),
   isMobileListOpen: false,
   setMobileListOpen: (open: boolean) => set({ isMobileListOpen: open }),
   selectedWorkId: null,

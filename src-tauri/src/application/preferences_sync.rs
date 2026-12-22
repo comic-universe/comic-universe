@@ -1,5 +1,6 @@
-//! Preferences and the account: how each comic is read (`comic-preferences:<comic id>`) and
-//! search's plugin filter (`search-preferences`), both in `app_state`. Like reading progress, a
+//! Preferences and the account: how each comic is read (`comic-preferences:<comic id>`), the
+//! defaults for every comic (`reading-preferences`) and search's plugin filter
+//! (`search-preferences`), all in `app_state`. Like reading progress, a
 //! change is saved here first and queued (one entry per scope) until the account has it; changes
 //! from the account are applied without being queued again. The latest change wins.
 
@@ -13,6 +14,9 @@ const COMIC_PREFIX: &str = "comic-preferences:";
 const SEARCH_ID: &str = "search-preferences";
 /// The account's scope for search; a comic's scope is its id.
 const SEARCH_SCOPE: &str = "search";
+const READING_ID: &str = "reading-preferences";
+/// The account's scope for the default reading settings.
+const READING_SCOPE: &str = "reading";
 const OUTBOX_PREFIX: &str = "preferences_outbox:";
 const OUTBOX_KIND: &str = "preferences_outbox";
 /// When a preference came from the account: kept in the record to compare with later changes.
@@ -32,12 +36,17 @@ pub struct PreferenceChange {
 
 /// Whether an `app_state` record id holds a preference that goes to the account.
 pub fn is_preference_id(id: &str) -> bool {
-    id == SEARCH_ID || id.strip_prefix(COMIC_PREFIX).is_some_and(|comic| !comic.is_empty())
+    id == SEARCH_ID
+        || id == READING_ID
+        || id.strip_prefix(COMIC_PREFIX).is_some_and(|comic| !comic.is_empty())
 }
 
 fn scope_of(id: &str) -> Option<String> {
     if id == SEARCH_ID {
         return Some(SEARCH_SCOPE.to_string());
+    }
+    if id == READING_ID {
+        return Some(READING_SCOPE.to_string());
     }
     id.strip_prefix(COMIC_PREFIX).filter(|comic| !comic.is_empty()).map(ToOwned::to_owned)
 }
@@ -46,6 +55,8 @@ fn scope_of(id: &str) -> Option<String> {
 fn local_of(scope: &str) -> (String, String) {
     if scope == SEARCH_SCOPE {
         (SEARCH_ID.to_string(), SEARCH_ID.to_string())
+    } else if scope == READING_SCOPE {
+        (READING_ID.to_string(), READING_ID.to_string())
     } else {
         (format!("{COMIC_PREFIX}{scope}"), scope.to_string())
     }
@@ -204,6 +215,9 @@ mod tests {
     fn only_comic_and_search_preferences_sync() {
         assert!(is_preference_id(COMIC));
         assert!(is_preference_id("search-preferences"));
+        assert!(is_preference_id("reading-preferences"));
+        assert_eq!(scope_of("reading-preferences").as_deref(), Some("reading"));
+        assert_eq!(local_of("reading").0, "reading-preferences");
         assert!(!is_preference_id("comic-preferences:"));
         assert!(!is_preference_id("account_session"));
         assert!(!is_preference_id("progress_outbox:chapter:c:1"));

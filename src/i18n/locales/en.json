@@ -7,6 +7,11 @@
   },
   "library": {
     "empty": "No comics available.",
+    "newChapters": {
+      "badge": "+{{count}}",
+      "title_one": "{{count}} new chapter",
+      "title_other": "{{count}} new chapters"
+    },
     "remove": {
       "confirmTitle": "Remove comic",
       "confirmDescription": "Remove \"{{title}}\" from your library on every device signed in to your account.",
@@ -32,7 +37,7 @@
       "openMenu": "Open menu",
       "aboutApp": "About this App",
       "settings": "Settings",
-      "userSettings": "User Settings",
+      "userSettings": "Account",
       "plugins": "Plugins",
       "closeApp": "Close App",
       "syncNow": "Sync now",
@@ -320,5 +325,90 @@
     "download": "Download",
     "notes": "What's new",
     "dismiss": "Dismiss"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close settings",
+    "tabs": {
+      "general": "General",
+      "reading": "Reading",
+      "library": "Library",
+      "account": "Account & sync",
+      "plugins": "Plugins",
+      "about": "About"
+    },
+    "common": {
+      "on": "On",
+      "off": "Off",
+      "never": "Never",
+      "cancel": "Cancel",
+      "everyHours_one": "Every hour",
+      "everyHours_other": "Every {{count}} hours",
+      "everyMinutes_one": "Every minute",
+      "everyMinutes_other": "Every {{count}} min"
+    },
+    "general": {
+      "title": "General",
+      "lead": "How the app looks on this device.",
+      "language": "Language",
+      "languageDescription": "Automatic follows your system's language.",
+      "languageAuto": "Automatic",
+      "wallpaper": "Background",
+      "wallpaperDescription": "Behind the library and windows.",
+      "wallpaperStarrySky": "Starry sky",
+      "wallpaperImage": "Image"
+    },
+    "reading": {
+      "title": "Reading",
+      "lead": "How comics open. A comic you change in the reader keeps its own settings. These sync with your account.",
+      "mode": "Reading mode",
+      "modeDescription": "Page by page, or one long scroll.",
+      "horizontal": "Pages",
+      "vertical": "Vertical scroll",
+      "direction": "Page direction",
+      "directionDescription": "Right to left is how manga is usually read.",
+      "ltr": "Left to right",
+      "rtl": "Right to left",
+      "doublePage": "Double page",
+      "doublePageDescription": "Two pages side by side in page mode, when the window is wide enough."
+    },
+    "library": {
+      "title": "Library",
+      "lead": "New chapters show as a badge on the comic until you open it.",
+      "newChapters": "Check for new chapters",
+      "newChaptersDescription": "Asks each comic's plugins while the app is open.",
+      "checkNow": "Check now",
+      "checkNowButton": "Check for new chapters",
+      "checking": "Checking your library…",
+      "lastChecked": "Last checked {{when}}.",
+      "neverChecked": "Not checked yet.",
+      "onOpen": "Check when the app opens",
+      "onOpenDescription": "After the first sync, unless it was checked in the last 10 minutes."
+    },
+    "account": {
+      "title": "Account & sync",
+      "lead": "Your plugins, library, reading progress and reading settings follow your account to every device.",
+      "device": "This device: {{name}}",
+      "manage": "Manage on the website",
+      "autoSync": "Sync automatically",
+      "autoSyncDescription": "How often it syncs while the app is open, and when you come back to it.",
+      "manualOnly": "Only when I ask",
+      "lastSynced": "Last synced {{when}}.",
+      "notSyncedYet": "Not synced yet since the app started.",
+      "signOut": "Sign out",
+      "signOutDescription": "Your library stays on this device. The app asks you to sign in again.",
+      "signOutConfirm": "Sign out now",
+      "onOpen": "Sync when the app opens",
+      "onOpenDescription": "Waits for your library and progress to be up to date before showing them.",
+      "whileReading": "Sync while reading",
+      "whileReadingDescription": "Sends your progress when you change chapters or close the reader."
+    }
+  },
+  "opening": {
+    "title": "Syncing with your account",
+    "description": "Getting your plugins, library and reading progress.",
+    "comics_one": "{{count}} comic added so far.",
+    "comics_other": "{{count}} comics added so far.",
+    "skip": "Continue without waiting"
   }
 }

@@ -7,6 +7,11 @@
   },
   "library": {
     "empty": "No hay cómics disponibles.",
+    "newChapters": {
+      "badge": "+{{count}}",
+      "title_one": "{{count}} capítulo nuevo",
+      "title_other": "{{count}} capítulos nuevos"
+    },
     "remove": {
       "confirmTitle": "Eliminar cómic",
       "confirmDescription": "Quitar \"{{title}}\" de tu biblioteca en todos los dispositivos con tu cuenta.",
@@ -32,7 +37,7 @@
       "openMenu": "Abrir menú",
       "aboutApp": "Acerca de esta app",
       "settings": "Configuración",
-      "userSettings": "Configuración de usuario",
+      "userSettings": "Cuenta",
       "plugins": "Plugins",
       "closeApp": "Cerrar app",
       "syncNow": "Sincronizar ahora",
@@ -320,5 +325,90 @@
     "download": "Descargar",
     "notes": "Novedades",
     "dismiss": "Descartar"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "close": "Cerrar ajustes",
+    "tabs": {
+      "general": "General",
+      "reading": "Lectura",
+      "library": "Biblioteca",
+      "account": "Cuenta y sincronización",
+      "plugins": "Plugins",
+      "about": "Acerca de"
+    },
+    "common": {
+      "on": "Sí",
+      "off": "No",
+      "never": "Nunca",
+      "cancel": "Cancelar",
+      "everyHours_one": "Cada hora",
+      "everyHours_other": "Cada {{count}} horas",
+      "everyMinutes_one": "Cada minuto",
+      "everyMinutes_other": "Cada {{count}} min"
+    },
+    "general": {
+      "title": "General",
+      "lead": "Cómo se ve la app en este dispositivo.",
+      "language": "Idioma",
+      "languageDescription": "Automático sigue el idioma del sistema.",
+      "languageAuto": "Automático",
+      "wallpaper": "Fondo",
+      "wallpaperDescription": "Detrás de la biblioteca y las ventanas.",
+      "wallpaperStarrySky": "Cielo estrellado",
+      "wallpaperImage": "Imagen"
+    },
+    "reading": {
+      "title": "Lectura",
+      "lead": "Cómo se abren los cómics. Un cómic que cambies en el lector guarda sus propios ajustes. Se sincronizan con tu cuenta.",
+      "mode": "Modo de lectura",
+      "modeDescription": "Página a página, o un desplazamiento largo.",
+      "horizontal": "Páginas",
+      "vertical": "Desplazamiento vertical",
+      "direction": "Dirección de las páginas",
+      "directionDescription": "De derecha a izquierda es como se suele leer el manga.",
+      "ltr": "Izquierda a derecha",
+      "rtl": "Derecha a izquierda",
+      "doublePage": "Página doble",
+      "doublePageDescription": "Dos páginas lado a lado en modo páginas, cuando la ventana es lo bastante ancha."
+    },
+    "library": {
+      "title": "Biblioteca",
+      "lead": "Los capítulos nuevos aparecen como una insignia en el cómic hasta que lo abras.",
+      "newChapters": "Buscar capítulos nuevos",
+      "newChaptersDescription": "Pregunta a los plugins de cada cómic mientras la app está abierta.",
+      "checkNow": "Buscar ahora",
+      "checkNowButton": "Buscar capítulos nuevos",
+      "checking": "Revisando tu biblioteca…",
+      "lastChecked": "Última revisión {{when}}.",
+      "neverChecked": "Aún no se ha revisado.",
+      "onOpen": "Buscar al abrir la app",
+      "onOpenDescription": "Después de la primera sincronización, salvo si ya se buscó en los últimos 10 minutos."
+    },
+    "account": {
+      "title": "Cuenta y sincronización",
+      "lead": "Tus plugins, biblioteca, progreso y ajustes de lectura siguen a tu cuenta en todos tus dispositivos.",
+      "device": "Este dispositivo: {{name}}",
+      "manage": "Gestionar en el sitio web",
+      "autoSync": "Sincronizar automáticamente",
+      "autoSyncDescription": "Con qué frecuencia sincroniza mientras la app está abierta, y al volver a ella.",
+      "manualOnly": "Solo cuando lo pida",
+      "lastSynced": "Última sincronización {{when}}.",
+      "notSyncedYet": "Aún no se ha sincronizado desde que se abrió la app.",
+      "signOut": "Cerrar sesión",
+      "signOutDescription": "Tu biblioteca se queda en este dispositivo. La app te pedirá iniciar sesión de nuevo.",
+      "signOutConfirm": "Cerrar sesión ahora",
+      "onOpen": "Sincronizar al abrir la app",
+      "onOpenDescription": "Espera a que tu biblioteca y tu progreso estén al día antes de mostrarlos.",
+      "whileReading": "Sincronizar al leer",
+      "whileReadingDescription": "Envía tu progreso al cambiar de capítulo o cerrar el lector."
+    }
+  },
+  "opening": {
+    "title": "Sincronizando con tu cuenta",
+    "description": "Obteniendo tus plugins, tu biblioteca y tu progreso de lectura.",
+    "comics_one": "{{count}} cómic añadido hasta ahora.",
+    "comics_other": "{{count}} cómics añadidos hasta ahora.",
+    "skip": "Continuar sin esperar"
   }
 }

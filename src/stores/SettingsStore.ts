@@ -1,0 +1,61 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type AppLanguage = 'auto' | 'en' | 'es' | 'pt-BR' | 'pt-PT'
+export type AppWallpaper = 'starrySky' | 'default'
+
+/** How often the account syncs on its own, in minutes; 0 only syncs when asked. */
+export const SYNC_INTERVALS = [5, 15, 30, 60, 0] as const
+/** How often the library is checked for new chapters, in hours; 0 never checks on its own. */
+export const NEW_CHAPTER_INTERVALS = [1, 3, 6, 12, 24, 0] as const
+
+export type SyncInterval = (typeof SYNC_INTERVALS)[number]
+export type NewChapterInterval = (typeof NEW_CHAPTER_INTERVALS)[number]
+
+interface SettingsStore {
+  language: AppLanguage
+  wallpaper: AppWallpaper
+  syncEveryMinutes: SyncInterval
+  newChaptersEveryHours: NewChapterInterval
+  /** Sync when the app opens, and wait for it before showing the library. */
+  syncOnOpen: boolean
+  /** Send reading progress when changing chapters and when closing the reader. */
+  syncWhileReading: boolean
+  /** Look for new chapters when the app opens. */
+  newChaptersOnOpen: boolean
+  setLanguage: (language: AppLanguage) => void
+  setWallpaper: (wallpaper: AppWallpaper) => void
+  setSyncEveryMinutes: (minutes: SyncInterval) => void
+  setNewChaptersEveryHours: (hours: NewChapterInterval) => void
+  setSyncOnOpen: (on: boolean) => void
+  setSyncWhileReading: (on: boolean) => void
+  setNewChaptersOnOpen: (on: boolean) => void
+}
+
+export const SETTINGS_STORAGE_KEY = 'comic-universe:settings'
+
+/**
+ * This device's settings, kept in local storage so they apply before anything loads. How comics
+ * are read is not here: the defaults sync with the account (app_state `reading-preferences`).
+ */
+export const useSettingsStore = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      language: 'auto',
+      wallpaper: 'starrySky',
+      syncEveryMinutes: 5,
+      newChaptersEveryHours: 3,
+      syncOnOpen: true,
+      syncWhileReading: true,
+      newChaptersOnOpen: true,
+      setLanguage: (language) => set({ language }),
+      setWallpaper: (wallpaper) => set({ wallpaper }),
+      setSyncEveryMinutes: (syncEveryMinutes) => set({ syncEveryMinutes }),
+      setNewChaptersEveryHours: (newChaptersEveryHours) => set({ newChaptersEveryHours }),
+      setSyncOnOpen: (syncOnOpen) => set({ syncOnOpen }),
+      setSyncWhileReading: (syncWhileReading) => set({ syncWhileReading }),
+      setNewChaptersOnOpen: (newChaptersOnOpen) => set({ newChaptersOnOpen })
+    }),
+    { name: SETTINGS_STORAGE_KEY, version: 1 }
+  )
+)

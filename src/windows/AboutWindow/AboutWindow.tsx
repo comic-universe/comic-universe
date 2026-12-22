@@ -7,10 +7,12 @@ import { openRelease, useAppVersionQuery, useReleaseQuery } from 'services'
 
 export interface AboutWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
+  /** Shown as a Settings tab: no frame or close button of its own. */
+  embedded?: boolean
 }
 
 /** The installed version and the update check: what's new in a newer release, and its download page. */
-export const AboutWindow: FC<AboutWindowProps> = ({ closeSelf }) => {
+export const AboutWindow: FC<AboutWindowProps> = ({ closeSelf, embedded = false }) => {
   const { t } = useTranslation()
   const version = useAppVersionQuery().data ?? '…'
   const release = useReleaseQuery()
@@ -29,9 +31,16 @@ export const AboutWindow: FC<AboutWindowProps> = ({ closeSelf }) => {
             : t('updates.current')
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]">
+    <div
+      className={
+        embedded
+          ? 'flex h-full flex-col'
+          : 'absolute inset-0 flex flex-col overflow-hidden bg-background pt-[var(--cu-safe-top,0px)]'
+      }
+    >
       <header className="flex items-center gap-3 border-b border-border/50 px-4 py-3 sm:px-6">
         <h2 className="min-w-0 flex-1 text-lg font-medium">{t('updates.title')}</h2>
+        {!embedded && (
         <Button
           type="button"
           variant="ghost"
@@ -42,6 +51,7 @@ export const AboutWindow: FC<AboutWindowProps> = ({ closeSelf }) => {
         >
           <X className="size-4 pointer-coarse:size-5" />
         </Button>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(1.5rem+var(--cu-safe-bottom,0px))] pt-6 sm:px-6">

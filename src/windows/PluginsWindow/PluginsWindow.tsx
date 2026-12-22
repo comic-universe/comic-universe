@@ -30,9 +30,15 @@ export interface PluginsWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
   /** Endpoint of a plugin to scroll to and highlight, e.g. right after a deep-link install. */
   highlightEndpoint?: string
+  /** Shown as a Settings tab: no frame or close button of its own. */
+  embedded?: boolean
 }
 
-export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndpoint }) => {
+export const PluginsWindow: FC<PluginsWindowProps> = ({
+  closeSelf,
+  highlightEndpoint,
+  embedded = false
+}) => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const pluginsQuery = useDbListQuery<PluginRecordData>('plugins', 500, 0)
@@ -138,7 +144,13 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
   }
 
   return (
-    <div className="relative flex min-h-full flex-col bg-background pt-[var(--cu-safe-top,0px)]">
+    <div
+      className={
+        embedded
+          ? 'relative flex min-h-full flex-col'
+          : 'relative flex min-h-full flex-col bg-background pt-[var(--cu-safe-top,0px)]'
+      }
+    >
       <header className="flex items-center gap-3 border-b border-border/50 px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-medium">{t('plugins.title')}</h2>
@@ -177,16 +189,18 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({ closeSelf, highlightEndp
             </p>
           )}
         </div>
-        <Button
-          type="button"
-          variant="destructive"
-          size="icon-sm"
-          className="h-8 w-8 shrink-0 rounded-full pointer-coarse:size-10"
-          onClick={() => closeSelf?.()}
-          aria-label={t('plugins.close')}
-        >
-          <X className="size-4" />
-        </Button>
+        {!embedded && (
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon-sm"
+            className="h-8 w-8 shrink-0 rounded-full pointer-coarse:size-10"
+            onClick={() => closeSelf?.()}
+            aria-label={t('plugins.close')}
+          >
+            <X className="size-4" />
+          </Button>
+        )}
       </header>
 
       <form onSubmit={addPlugin} className="flex gap-2 border-b border-border/50 px-4 py-3 sm:px-6">

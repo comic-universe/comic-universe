@@ -113,7 +113,10 @@ export async function syncLibrary(
   for (const item of local) {
     const remote = onAccount.get(item.comicId)
     if (previousAccount.has(item.comicId) && !remote) continue
-    if (remote && !localChanged) continue
+    const title = item.title?.trim() || null
+    // Comics the account has without a title (saved before 3.0.0-beta.8) are sent once more.
+    const titleMissing = Boolean(remote && !remote.title && title)
+    if (remote && !localChanged && !titleMissing) continue
     if (!remote && known.has(item.comicId)) {
       if (wouldEmpty) continue
       await deleteLibraryComic(item.comicId)
@@ -125,14 +128,16 @@ export async function syncLibrary(
     const sources = accountSourcesOf(comic, directory)
     if (!sources) continue
     if (!remote) {
-      uploads.push({ id: item.comicId, sources })
+      uploads.push({ id: item.comicId, title, sources })
     } else {
       // Sources added here (a linked source) join the account's; none are dropped from there.
       const merged = [...remote.sources]
       for (const source of sources) {
         if (!merged.some((other) => sameSources([other], [source]))) merged.push(source)
       }
-      if (!sameSources(merged, remote.sources)) uploads.push({ id: item.comicId, sources: merged })
+      if (!sameSources(merged, remote.sources) || titleMissing) {
+        uploads.push({ id: item.comicId, title, sources: merged })
+      }
     }
   }
   const uploaded = await upload(token, uploads)

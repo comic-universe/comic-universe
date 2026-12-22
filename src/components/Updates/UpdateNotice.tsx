@@ -20,7 +20,7 @@ export const UpdateNotice: FC = () => {
         <button
           type="button"
           className="min-w-0 truncate px-2 py-1.5 text-left hover:underline pointer-coarse:py-2.5"
-          onClick={() => openWindow({ component: 'AboutWindow' })}
+          onClick={() => openWindow({ component: 'SettingsWindow', props: { tab: 'about' } })}
         >
           {t('updates.available', { version: release.version })}
         </button>

@@ -18,6 +18,8 @@ export interface AccountSyncResult {
   progressComics: string[]
   /** Preference scopes (comic ids, or `search`) that changed here. */
   preferenceScopes: string[]
+  /** False when readings or preferences are left for the next sync. */
+  caughtUp: boolean
 }
 
 let running: Promise<AccountSyncResult | null> | null = null
@@ -31,7 +33,8 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
     library: null,
     sent: 0,
     progressComics: [],
-    preferenceScopes: []
+    preferenceScopes: [],
+    caughtUp: true
   }
 
   // Readings and preferences go first: they're small, and the device may be closing.
@@ -69,6 +72,7 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
   }
   // Readings still to fetch keep the revision behind, so the next sync goes on with them.
   if (caughtUp) state.accountRevision = revision
+  result.caughtUp = caughtUp
   await saveSyncState(state)
   return result
 }

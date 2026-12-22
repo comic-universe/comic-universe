@@ -115,16 +115,30 @@ npx tauri android build --apk --target aarch64
     (`progress_outbox:*`); the latest `readAt` wins; marking unread is a
     `cleared` reading; readings from the account are applied without being
     queued again. Devices pull with `after=<revision>`;
-  - preferences (`comic-preferences:<comic id>` and `search-preferences` in
-    app_state) sync the same way through the Rust `preferences_sync`, and a
+  - preferences (`comic-preferences:<comic id>`, `reading-preferences` for the
+    defaults and `search-preferences` in app_state) sync the same way through the Rust `preferences_sync`, and a
     save merges into the saved settings;
+  - the first sync after opening the app or signing in goes on until nothing
+    more can be added, and Home shows a skeleton meanwhile (`useOpeningGate`).
+    The wait must always end: on failure, offline, or when the user skips it;
+  - the reader sends its progress on leaving a chapter (`syncWhileReading`),
+    after the last page is saved here;
   - `useAccountSync` runs a full sync (the bridge, and **Sync now** in the
     menu); the avatar shows a spinning icon while anything syncs;
   - a chapter variant's plugin is the one in its own `sourceData`
     (`chapter_plugin()`), not the comic's details plugin.
-* **Sign-out only on refusal.** Drop the saved session only when the website
-  answers and refuses the token (`isWebsiteRefusal`), never because it couldn't
-  be reached.
+* **Sign-out only on refusal.** Drop the saved session only when the user signs
+  out in Settings, or the website answers and refuses the token
+  (`isWebsiteRefusal`), never because it couldn't be reached. Automatic sync
+  waits for the start-up check of the session (`checkedToken`).
+* **Settings** (`windows/SettingsWindow`, one component per tab; Plugins and
+  About are tabs there). Device settings (language, background, when to sync
+  and when to look for new chapters) are in `SettingsStore` (local storage); the default
+  reading settings are `reading-preferences` (`useReadingDefaults`) and sync;
+  a comic's own settings win over them.
+* **New chapters** (`services/newChapters`, `NewChaptersBridge`): the library is
+  checked one comic at a time; badges stay on the device (`new_chapters` in
+  app_state) until the comic is opened.
 * **License: GPL-3.0-or-later** (`LICENSE`). A new dependency must be
   GPL-compatible and gets a row in `THIRD-PARTY.md`. Contributors are credited
   in `CONTRIBUTORS.md` and keep their authorship in git.

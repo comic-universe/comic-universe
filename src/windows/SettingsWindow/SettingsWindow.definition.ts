@@ -1,10 +1,10 @@
 import { WindowDefinition } from '@pablovsouza/react-window-manager'
-import { PluginsWindow, PluginsWindowProps } from './PluginsWindow'
+import { SettingsWindow, SettingsWindowProps } from './SettingsWindow'
 
-export const pluginsWindowDefinition: WindowDefinition<PluginsWindowProps> = {
-  component: PluginsWindow,
+export const settingsWindowDefinition: WindowDefinition<SettingsWindowProps> = {
+  component: SettingsWindow,
   windowProps: {
-    title: 'Plugins',
+    title: 'Settings',
     overlay: true,
     unique: true,
     closeable: false,
@@ -13,7 +13,7 @@ export const pluginsWindowDefinition: WindowDefinition<PluginsWindowProps> = {
     resizable: false,
     movable: false,
     titleBar: false,
-    contentClassName: 'h-full w-full overflow-y-auto overscroll-none'
+    contentClassName: 'h-full w-full'
   },
   initialStatus: ({ isMobile }) =>
     isMobile
@@ -26,7 +26,7 @@ export const pluginsWindowDefinition: WindowDefinition<PluginsWindowProps> = {
       : {
           startPosition: 'center',
           positionAnchor: 'startPosition',
-          width: '56%',
-          height: '78%'
+          width: '64%',
+          height: '80%'
         }
 }

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { Info, Puzzle, Power, RefreshCw, Settings2, UserRound } from 'lucide-react'
+import { Info, Power, RefreshCw, Settings2, UserRound } from 'lucide-react'
 
 export interface AppMenuItem {
   icon: ReactNode
@@ -12,36 +12,32 @@ export interface AppMenuItem {
 }
 
 export const createMenuItems = ({
-  onOpenAbout,
-  onOpenPlugins,
+  onOpenSettings,
   onSyncNow,
   syncing = false,
   onCloseApp
 }: {
-  onOpenAbout: () => void
-  onOpenPlugins: () => void
+  /** Opens Settings on a tab. */
+  onOpenSettings: (tab: 'general' | 'account' | 'about') => void
   /** Present when signed in: syncs with the account now. */
   onSyncNow?: () => void
   syncing?: boolean
   onCloseApp: () => void
 }): AppMenuItem[] => [
   {
-    icon: <Info className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.aboutApp',
-    onClick: onOpenAbout
-  },
-  {
     icon: <Settings2 className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.settings'
+    labelKey: 'topbar.menu.settings',
+    onClick: () => onOpenSettings('general')
   },
   {
     icon: <UserRound className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.userSettings'
+    labelKey: 'topbar.menu.userSettings',
+    onClick: () => onOpenSettings('account')
   },
   {
-    icon: <Puzzle className="size-5 min-w-5" />,
-    labelKey: 'topbar.menu.plugins',
-    onClick: onOpenPlugins
+    icon: <Info className="size-5 min-w-5" />,
+    labelKey: 'topbar.menu.aboutApp',
+    onClick: () => onOpenSettings('about')
   },
   ...(onSyncNow
     ? [

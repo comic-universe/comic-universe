@@ -253,9 +253,14 @@ export interface AccountComicSource {
   role: 'details' | 'chapters'
 }
 
-/** A comic on the account: its id and where it comes from, never what the plugins return. */
+/**
+ * A comic on the account: its id and where it comes from, plus its title for the account page.
+ * Never the rest of what the plugins return.
+ */
 export interface AccountComic {
   id: string
+  /** Plain text the website cleans; null when no device sent it yet. */
+  title?: string | null
   sources: AccountComicSource[]
   addedAt?: string
   updatedAt?: string
@@ -276,7 +281,11 @@ export async function saveAccountComics(token: string, comics: AccountComic[]): 
   await requestJson(`${websiteApiBaseUrl}/api/account/library`, {
     ...accountRequest(token, 'POST'),
     body: JSON.stringify({
-      comics: comics.map((comic) => ({ id: comic.id, sources: comic.sources }))
+      comics: comics.map((comic) => ({
+        id: comic.id,
+        ...(comic.title ? { title: comic.title } : {}),
+        sources: comic.sources
+      }))
     })
   })
 }

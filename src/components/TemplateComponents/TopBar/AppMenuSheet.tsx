@@ -47,8 +47,7 @@ export const AppMenuSheet: FC = () => {
   }
 
   const menuItems = createMenuItems({
-    onOpenAbout: () => openWindow({ component: 'AboutWindow' }),
-    onOpenPlugins: () => openWindow({ component: 'PluginsWindow' }),
+    onOpenSettings: (tab) => openWindow({ component: 'SettingsWindow', props: { tab } }),
     onSyncNow: account ? () => void handleSyncNow() : undefined,
     syncing,
     onCloseApp: () => void handleCloseApp()

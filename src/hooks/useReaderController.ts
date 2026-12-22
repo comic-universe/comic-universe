@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import i18n from 'i18n'
-import { useChapterPageFetchStore } from 'stores'
+import { useChapterPageFetchStore, useSettingsStore } from 'stores'
+import { flushProgress } from 'services/librarySync'
 import {
   buildComicChapterGraph,
   type CanonicalChapterData,
@@ -21,6 +22,7 @@ import {
   useDbUpsertMutation
 } from 'services'
 import { isCoarsePointer } from 'utils'
+import { useReadingDefaults } from './useReadingDefaults'
 import { type HorizontalReaderSlide } from 'components/TemplateComponents/Reader'
 
 interface ReadProgressData {
@@ -88,6 +90,9 @@ const chapterLanguageModeFromSettings = (preferences?: ComicPreferencesData | nu
   return raw.trim() ? normalizeLanguageCode(raw) : AUTO_LANGUAGE_MODE
 }
 
+/** Lets the last page of the chapter being left start saving before it is sent. */
+const LEAVE_CHAPTER_DELAY_MS = 250
+
 export const useReaderController = () => {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -131,6 +136,8 @@ export const useReaderController = () => {
   const persistDebounceRef = useRef<number | null>(null)
   const persistReadProgressRef = useRef<(next: ReadProgressData) => Promise<void>>(async () => {})
   const lastPersistedRef = useRef<{ chapterId: string; page: number } | null>(null)
+  /** The latest save of a reading, so sending them to the account can wait for it. */
+  const lastSaveRef = useRef<Promise<unknown>>(Promise.resolve())
   const verticalScrollDebounceRef = useRef<number | null>(null)
   const desktopControlsHideTimeoutRef = useRef<number | null>(null)
   const comicQuery = useLibraryComicQuery(comicId)
@@ -238,6 +245,7 @@ export const useReaderController = () => {
     [comicQuery.data]
   )
   const comicPreferences = comicPreferencesQuery.data?.[0]?.data ?? null
+  const { defaults: readingDefaults } = useReadingDefaults()
 
   const availableChapterLanguages = useMemo(() => {
     const languages = new Set<string>()
@@ -549,7 +557,11 @@ export const useReaderController = () => {
   )
 
   useEffect(() => {
-    persistReadProgressRef.current = persistReadProgress
+    persistReadProgressRef.current = (next) => {
+      const saving = persistReadProgress(next)
+      lastSaveRef.current = saving.catch(() => undefined)
+      return saving
+    }
   }, [persistReadProgress])
 
   useEffect(() => {
@@ -566,15 +578,24 @@ export const useReaderController = () => {
     navigate(`/reader/${comicId}/${currentChapter.id}`, { replace: true })
   }, [comicId, chapterId, currentChapter, navigate])
 
+  // A comic's own settings win; anything it doesn't set follows the defaults from Settings.
   useEffect(() => {
-    const savedMode = comicPreferences?.readingMode
-    const savedDirection = comicPreferences?.readingDirection
-    const savedDoublePageSpread = comicPreferences?.doublePageSpread
+    const savedMode = comicPreferences?.readingMode ?? readingDefaults.readingMode
+    const savedDirection = comicPreferences?.readingDirection ?? readingDefaults.readingDirection
+    const savedDoublePageSpread =
+      comicPreferences?.doublePageSpread ?? readingDefaults.doublePageSpread
 
     setReadingMode(savedMode === 'vertical' ? 'vertical' : 'horizontal')
     setReadingDirection(savedDirection === 'rtl' ? 'rtl' : 'ltr')
     setDoublePageSpread(savedDoublePageSpread === true)
-  }, [comicPreferences?.readingMode, comicPreferences?.readingDirection, comicPreferences?.doublePageSpread])
+  }, [
+    comicPreferences?.readingMode,
+    comicPreferences?.readingDirection,
+    comicPreferences?.doublePageSpread,
+    readingDefaults.readingMode,
+    readingDefaults.readingDirection,
+    readingDefaults.doublePageSpread
+  ])
 
   useEffect(() => {
     setReadProgress(null)
@@ -892,6 +913,18 @@ export const useReaderController = () => {
       }
     }
   }, [readProgress])
+
+  // Leaving a chapter (for another one or by closing the reader) sends its reading to the
+  // account. After the effect above, whose clean-up saves the last page first.
+  useEffect(() => {
+    if (!chapterId) return
+    return () => {
+      if (!useSettingsStore.getState().syncWhileReading) return
+      window.setTimeout(() => {
+        void lastSaveRef.current.then(() => flushProgress()).catch(() => undefined)
+      }, LEAVE_CHAPTER_DELAY_MS)
+    }
+  }, [chapterId])
 
   useEffect(() => {
     if (readingMode !== 'horizontal' || !horizontalViewportNode) return

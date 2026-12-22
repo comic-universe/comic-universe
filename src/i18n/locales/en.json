@@ -9,11 +9,17 @@
     "empty": "No comics available.",
     "remove": {
       "confirmTitle": "Remove comic",
-      "confirmDescription": "Remove \"{{title}}\" from the local database.",
+      "confirmDescription": "Remove \"{{title}}\" from your library on every device signed in to your account.",
       "buttonLabel": "Remove {{title}}",
       "cancel": "Cancel",
       "confirmAction": "Remove",
-      "removing": "Removing..."
+      "removing": "Removing...",
+      "failed": "Couldn't reach your account, so \"{{title}}\" stays. Try again in a moment."
+    },
+    "sync": {
+      "updated": "Library updated from your account",
+      "added": "Added: {{names}}.",
+      "removed": "Removed: {{names}}."
     }
   },
   "common": {

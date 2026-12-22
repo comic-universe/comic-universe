@@ -9,11 +9,17 @@
     "empty": "No hay cómics disponibles.",
     "remove": {
       "confirmTitle": "Eliminar cómic",
-      "confirmDescription": "Eliminar \"{{title}}\" de la base de datos local.",
+      "confirmDescription": "Quitar \"{{title}}\" de tu biblioteca en todos los dispositivos con tu cuenta.",
       "buttonLabel": "Eliminar {{title}}",
       "cancel": "Cancelar",
       "confirmAction": "Eliminar",
-      "removing": "Eliminando..."
+      "removing": "Eliminando...",
+      "failed": "No se pudo conectar con tu cuenta, así que \"{{title}}\" se queda. Inténtalo de nuevo en un momento."
+    },
+    "sync": {
+      "updated": "Biblioteca actualizada desde tu cuenta",
+      "added": "Añadidos: {{names}}.",
+      "removed": "Eliminados: {{names}}."
     }
   },
   "common": {

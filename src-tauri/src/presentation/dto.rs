@@ -33,6 +33,23 @@ pub struct ListQuery {
     pub offset: Option<u32>,
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct ProgressChangesBody {
+    pub changes: Vec<crate::domain::ProgressChange>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CountResponse {
+    pub count: usize,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AppliedProgressResponse {
+    /// The comics whose progress changed here.
+    pub comic_ids: Vec<String>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginComicsQuery {
@@ -127,6 +144,9 @@ pub struct ImportComicBody {
 #[serde(rename_all = "camelCase")]
 pub struct ImportComicData {
     pub target_comic_id: Option<String>,
+    /// The id for a new comic, when it comes from the account; otherwise one is made from its
+    /// source and site id.
+    pub comic_id: Option<String>,
     #[serde(default)]
     pub comic: Value,
     #[serde(default)]

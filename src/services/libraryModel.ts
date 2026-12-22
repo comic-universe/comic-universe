@@ -145,17 +145,27 @@ export const buildComicChapterGraph = (metadata: ComicMetadata): ComicChapterGra
         variant.sourceData && typeof variant.sourceData === 'object'
           ? (variant.sourceData as Record<string, unknown>)
           : {}
+      // Comics added before 3.0.0-beta.6 saved the details plugin on every chapter; the
+      // chapter's own data names the plugin it came from, which is the one to read it from.
+      const ownPlugin =
+        typeof rawSourceData.pluginId === 'string' && rawSourceData.pluginId.trim()
+          ? {
+              id: rawSourceData.pluginId,
+              tag: typeof rawSourceData.pluginTag === 'string' ? rawSourceData.pluginTag : undefined,
+              name: typeof rawSourceData.pluginName === 'string' ? rawSourceData.pluginName : undefined
+            }
+          : null
       chapterVariants.push({
         id: variant.id,
         created_at: metadata.updatedAt,
         updated_at: metadata.updatedAt,
         data: {
           workId: metadata.id,
-          pluginId: variant.pluginId ?? undefined,
-          pluginTag: variant.pluginTag ?? undefined,
-          pluginName: variant.pluginName ?? undefined,
+          pluginId: ownPlugin?.id ?? variant.pluginId ?? undefined,
+          pluginTag: ownPlugin?.tag ?? variant.pluginTag ?? undefined,
+          pluginName: ownPlugin?.name ?? variant.pluginName ?? undefined,
           sourceId: variant.chapterSiteId ?? undefined,
-          sourceName: variant.pluginName ?? undefined,
+          sourceName: ownPlugin?.name ?? variant.pluginName ?? undefined,
           siteId: variant.chapterSiteId ?? undefined,
           siteLink: variant.chapterSiteUrl ?? undefined,
           number: chapter.number,

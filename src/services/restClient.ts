@@ -99,6 +99,8 @@ export interface MarkChaptersResponse {
 export interface ImportComicPayload {
   data: {
     targetComicId?: string
+    /** The id for a new comic that comes from the account. */
+    comicId?: string
     comic: Record<string, unknown>
     chapters: Array<Record<string, unknown>>
   }
@@ -273,6 +275,48 @@ export async function listPluginComics(
   const query = new URLSearchParams({ pluginId })
   if (pluginTag) query.set('pluginTag', pluginTag)
   return requestJson<LibraryListItem[]>(`${runtimeApiBaseUrl}/library/plugin-comics?${query}`)
+}
+
+/** A reading for the account, or from it (src-tauri `ProgressChange`). */
+export interface ProgressChange {
+  comicId: string
+  chapterId: string
+  page: number
+  totalPages: number
+  cleared: boolean
+  readAt: string
+}
+
+/** Readings saved here and not yet on the account. */
+export async function pendingProgress(): Promise<ProgressChange[]> {
+  return requestJson<ProgressChange[]>(`${runtimeApiBaseUrl}/sync/progress/pending`)
+}
+
+/** The account has these readings: drop them from the queue. */
+export async function acknowledgeProgress(changes: ProgressChange[]): Promise<number> {
+  const { count } = await requestJson<{ count: number }>(
+    `${runtimeApiBaseUrl}/sync/progress/acknowledge`,
+    { method: 'POST', body: JSON.stringify({ changes }) }
+  )
+  return count
+}
+
+/** Queues every reading on this device, for its first sync with an account. */
+export async function queueAllProgress(): Promise<number> {
+  const { count } = await requestJson<{ count: number }>(
+    `${runtimeApiBaseUrl}/sync/progress/queue-all`,
+    { method: 'POST' }
+  )
+  return count
+}
+
+/** Applies readings from the account where newer; returns the comics that changed. */
+export async function applyRemoteProgress(changes: ProgressChange[]): Promise<string[]> {
+  const { comicIds } = await requestJson<{ comicIds: string[] }>(
+    `${runtimeApiBaseUrl}/sync/progress/remote`,
+    { method: 'POST', body: JSON.stringify({ changes }) }
+  )
+  return comicIds
 }
 
 export async function getLibraryComic<T>(comicId: string): Promise<T> {

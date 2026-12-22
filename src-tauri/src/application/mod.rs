@@ -1,10 +1,11 @@
 mod library;
+pub mod progress_sync;
 
 use std::sync::Arc;
 
 use serde_json::Value;
 
-use crate::domain::{AppError, DbRecord, LegacyImportReport, Table};
+use crate::domain::{AppError, DbRecord, LegacyImportReport, ProgressChange, Table};
 pub use library::{ComicLibraryStore, LibraryService};
 
 pub trait DocumentStore: Send + Sync {
@@ -55,6 +56,9 @@ impl DocumentService {
         data: Value,
     ) -> Result<DbRecord, AppError> {
         let table = Table::parse(table_name)?;
+        if matches!(table, Table::ReadProgress) {
+            return progress_sync::save_local(self.store.as_ref(), id, data);
+        }
         self.store.upsert(table, id, data)
     }
 
@@ -87,7 +91,27 @@ impl DocumentService {
 
     pub fn delete(&self, table_name: &str, id: &str) -> Result<bool, AppError> {
         let table = Table::parse(table_name)?;
+        if matches!(table, Table::ReadProgress) {
+            return progress_sync::delete_local(self.store.as_ref(), id, &progress_sync::now_iso());
+        }
         self.store.delete(table, id)
+    }
+
+    /// Readings waiting for the account (see `progress_sync`).
+    pub fn pending_progress(&self) -> Result<Vec<ProgressChange>, AppError> {
+        progress_sync::pending(self.store.as_ref())
+    }
+
+    pub fn acknowledge_progress(&self, sent: &[ProgressChange]) -> Result<usize, AppError> {
+        progress_sync::acknowledge(self.store.as_ref(), sent)
+    }
+
+    pub fn queue_all_progress(&self) -> Result<usize, AppError> {
+        progress_sync::queue_all(self.store.as_ref())
+    }
+
+    pub fn apply_remote_progress(&self, changes: &[ProgressChange]) -> Result<Vec<String>, AppError> {
+        progress_sync::apply_remote(self.store.as_ref(), changes)
     }
 
     pub fn mark_chapters_read_state(

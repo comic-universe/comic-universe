@@ -129,6 +129,18 @@ impl PluginRef<'_> {
     }
 }
 
+impl ChapterVariant {
+    /// The plugin that gave this chapter. Comics added before 3.0.0-beta.6 saved the details
+    /// plugin here for every chapter; the chapter's own data still names the right one.
+    pub fn chapter_plugin(&self) -> (Option<&str>, Option<&str>) {
+        let own = |key: &str| self.source_data.get(key).and_then(serde_json::Value::as_str);
+        match own("pluginId") {
+            Some(id) if !id.trim().is_empty() => (Some(id), own("pluginTag")),
+            _ => (self.plugin_id.as_deref(), self.plugin_tag.as_deref()),
+        }
+    }
+}
+
 impl ComicMetadata {
     /// Whether the comic can't stay without this plugin: it gives the comic's details, or it is
     /// the only source of its chapters. Removing the plugin removes such comics with it.
@@ -141,7 +153,10 @@ impl ComicMetadata {
 
         let mut variants = self.chapters.iter().flat_map(|chapter| chapter.variants.iter()).peekable();
         let only_chapter_source = variants.peek().is_some()
-            && variants.all(|variant| plugin.matches(variant.plugin_id.as_deref(), variant.plugin_tag.as_deref()));
+            && variants.all(|variant| {
+                let (id, tag) = variant.chapter_plugin();
+                plugin.matches(id, tag)
+            });
 
         gives_details || only_chapter_source
     }
@@ -218,6 +233,18 @@ mod tests {
             vec![variant(MANGADEX.id, "mangadex"), variant("plugin:other.example", "other")],
         );
         assert!(!comic.depends_on_plugin(MANGADEX));
+    }
+
+    #[test]
+    fn chapters_saved_under_the_details_plugin_count_for_their_real_plugin() {
+        // Before 3.0.0-beta.6 every chapter was saved with the details plugin's id; the
+        // chapter's own data names the plugin it came from.
+        let mut saved = variant("plugin:anilist", "anilist");
+        saved.source_data = serde_json::json!({ "pluginId": MANGADEX.id, "pluginTag": "mangadex" });
+        let comic = comic(vec![source(Some("plugin:anilist"), "anilist")], vec![saved]);
+        assert!(comic.depends_on_plugin(MANGADEX));
+        // AniList still gives the details, so the comic goes with it too.
+        assert!(comic.depends_on_plugin(PluginRef { id: "plugin:anilist", tag: Some("anilist") }));
     }
 
     #[test]

@@ -10,9 +10,11 @@ import {
   useDeleteLibraryComicMutation,
   useLibraryListQuery
 } from 'services'
+import { removeComicFromAccount } from 'services/librarySync'
 import { useAppStore } from 'stores'
 import { cn } from 'utils'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { LeftListItem } from './LeftListItem'
 
 interface LeftListProps extends ComponentProps<'div'> {
@@ -94,6 +96,7 @@ export const LeftList: FC<LeftListProps> = ({
       visibleWorks.find((work) => work.comicId !== workId)?.comicId ?? null
     setRemovingWorkId(workId)
     try {
+      await removeComicFromAccount(workId)
       await deleteLibraryComicMutation.mutateAsync(workId)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: restQueryKeys.library }),
@@ -108,8 +111,10 @@ export const LeftList: FC<LeftListProps> = ({
         onSelectWork?.(nextSelectedWorkId)
       }
     } catch (error) {
+      console.warn('[library] remove failed:', error)
+      const title = visibleWorks.find((work) => work.comicId === workId)?.title || workId
+      toast.error(t('library.remove.failed', { title }))
       await queryClient.invalidateQueries({ queryKey: restQueryKeys.library })
-      throw error
     } finally {
       setRemovingWorkId(null)
       setConfirmDeleteWorkId((current) => (current === workId ? null : current))

@@ -220,3 +220,95 @@ export function setWebsiteApiBaseUrl(value: string): void {
 export function getWebsiteApiBaseUrl(): string {
   return websiteApiBaseUrl
 }
+
+/** Raised by every change to the account's plugins, library or progress. */
+export async function getAccountRevision(token: string): Promise<number> {
+  const { revision } = await requestJson<{ revision: number }>(
+    `${websiteApiBaseUrl}/api/account/sync`,
+    accountRequest(token, 'GET')
+  )
+  return Number(revision) || 0
+}
+
+/** Where a comic comes from, on the account (the website's `AccountComicSource`). */
+export interface AccountComicSource {
+  pluginId: string
+  siteId?: string
+  siteUrl?: string
+  role: 'details' | 'chapters'
+}
+
+/** A comic on the account: its id and where it comes from, never what the plugins return. */
+export interface AccountComic {
+  id: string
+  sources: AccountComicSource[]
+  addedAt?: string
+  updatedAt?: string
+}
+
+export async function listAccountComics(
+  token: string
+): Promise<{ comics: AccountComic[]; revision: number }> {
+  const { comics, revision } = await requestJson<{ comics: AccountComic[]; revision: number }>(
+    `${websiteApiBaseUrl}/api/account/library`,
+    accountRequest(token, 'GET')
+  )
+  return { comics: Array.isArray(comics) ? comics : [], revision: Number(revision) || 0 }
+}
+
+/** Up to 200 comics per call (the website's MAX_COMICS_PER_REQUEST). */
+export async function saveAccountComics(token: string, comics: AccountComic[]): Promise<void> {
+  await requestJson(`${websiteApiBaseUrl}/api/account/library`, {
+    ...accountRequest(token, 'POST'),
+    body: JSON.stringify({
+      comics: comics.map((comic) => ({ id: comic.id, sources: comic.sources }))
+    })
+  })
+}
+
+export async function removeAccountComic(token: string, id: string): Promise<void> {
+  await requestJson(
+    `${websiteApiBaseUrl}/api/account/library?id=${encodeURIComponent(id)}`,
+    accountRequest(token, 'DELETE')
+  )
+}
+
+/** A reading on the account; `revision` comes in answers only. */
+export interface AccountProgress {
+  comicId: string
+  chapterId: string
+  page: number
+  totalPages: number
+  cleared: boolean
+  readAt: string
+  revision?: number
+}
+
+export async function listAccountProgress(
+  token: string,
+  after: number
+): Promise<{ progress: AccountProgress[]; revision: number; more: boolean }> {
+  const answer = await requestJson<{
+    progress: AccountProgress[]
+    revision: number
+    more: boolean
+  }>(`${websiteApiBaseUrl}/api/account/progress?after=${after}`, accountRequest(token, 'GET'))
+  return {
+    progress: Array.isArray(answer.progress) ? answer.progress : [],
+    revision: Number(answer.revision) || after,
+    more: Boolean(answer.more)
+  }
+}
+
+/** Up to 500 readings per call (the website's MAX_PROGRESS_PER_REQUEST). */
+export async function saveAccountProgress(
+  token: string,
+  entries: AccountProgress[]
+): Promise<void> {
+  await requestJson(`${websiteApiBaseUrl}/api/account/progress`, {
+    ...accountRequest(token, 'POST'),
+    body: JSON.stringify({
+      entries: entries.map(({ revision: _revision, ...entry }) => entry)
+    })
+  })
+}

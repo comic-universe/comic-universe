@@ -2,6 +2,11 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
+## Unreleased
+
+- **Library and reading progress sync**: comics you add or remove, and the chapters you read or mark unread, follow you to every device signed in to your account. Comics come back on another device through their plugins; comics from plugins that stay on one device stay there.
+- Fixed: chapters from a second plugin (for example MangaDex chapters on an AniList comic) were saved as the first plugin's, so the reader asked the wrong plugin for pages.
+
 ## 3.0.0
 
 Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on Android too.

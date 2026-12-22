@@ -87,7 +87,8 @@ npx tauri android build --apk --target aarch64
 * **Accounts and sync.** Signing in with a website account is required. Online
   sync is being designed: the account holds the user's plugins (by address),
   comics and reading progress, and a signed-in device follows the account.
-  Plugin sync is released; library and progress sync are "coming". Never
+  Plugin sync is released; library and progress sync are built (next release)
+  and stay "coming" in texts until that release is out. Never
   describe the app as offline-only. Sync carries references only (addresses, ids, progress), never
   what plugins return.
 * **Plugin sync** (`services/pluginSync/`, the website's `/api/account/plugins`):
@@ -100,6 +101,23 @@ npx tauri android build --apk --target aarch64
   chapters (`ComicMetadata::depends_on_plugin`, mirrored by the website's
   `dependsOnPlugin`): removing that plugin removes the comic too, downloaded
   chapters included, after a warning that lists them. Reading progress stays.
+* **Library and progress sync** (`services/librarySync/`, run by
+  `PluginSyncBridge` after the plugins; the website's `/api/account/library`,
+  `/api/account/progress`, `/api/account/sync`):
+  - the account keeps each comic as references (`accountSourcesOf`): the plugin
+    for its details and every plugin its chapters come from, with site ids.
+    Comics from plugins that stay on the device never go;
+  - comics the device saw on the account (`knownComicIds` in app_state
+    `account_sync`) and the account dropped are removed here; others are sent;
+    account comics missing here are rebuilt through their plugins
+    (`addComicFromAccount`), a few per sync. Removing a comic goes to the
+    account first (`removeComicFromAccount`);
+  - progress is local first: the Rust `progress_sync` queues every reading
+    (`progress_outbox:*`); the latest `readAt` wins; marking unread is a
+    `cleared` reading; readings from the account are applied without being
+    queued again. Devices pull with `after=<revision>`;
+  - a chapter variant's plugin is the one in its own `sourceData`
+    (`chapter_plugin()`), not the comic's details plugin.
 * **Sign-out only on refusal.** Drop the saved session only when the website
   answers and refuses the token (`isWebsiteRefusal`), never because it couldn't
   be reached.

@@ -9,11 +9,17 @@
     "empty": "Nenhum quadrinho disponível.",
     "remove": {
       "confirmTitle": "Remover quadrinho",
-      "confirmDescription": "Remover \"{{title}}\" da base de dados local.",
+      "confirmDescription": "Remover \"{{title}}\" da sua biblioteca em todos os dispositivos com a sua conta.",
       "buttonLabel": "Remover {{title}}",
       "cancel": "Cancelar",
       "confirmAction": "Remover",
-      "removing": "A remover..."
+      "removing": "A remover...",
+      "failed": "Não foi possível contactar a sua conta, por isso \"{{title}}\" continua. Tente novamente daqui a pouco."
+    },
+    "sync": {
+      "updated": "Biblioteca atualizada a partir da sua conta",
+      "added": "Adicionados: {{names}}.",
+      "removed": "Removidos: {{names}}."
     }
   },
   "common": {

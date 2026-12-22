@@ -27,3 +27,14 @@ export const endpointOf = (data: LocalPluginData): string =>
  */
 export const isSyncable = (id: string, data: LocalPluginData): boolean =>
   !BUILT_IN_PLUGIN_IDS.has(id) && endpointOf(data).startsWith('https://')
+
+/**
+ * The plugin's id on the account: built-in plugins keep theirs, others get one from their
+ * address (`plugin:host/path`), as the website makes it. Null for plugins that stay on the
+ * device.
+ */
+export const accountPluginId = (id: string, data: LocalPluginData): string | null => {
+  if (BUILT_IN_PLUGIN_IDS.has(id)) return id
+  if (!isSyncable(id, data)) return null
+  return `plugin:${endpointOf(data).replace(/^https:\/\//, '')}`
+}

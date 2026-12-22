@@ -13,6 +13,7 @@ import {
   useLibraryListQuery,
   restQueryKeys
 } from 'services'
+import { syncAccount } from 'services/librarySync'
 import {
   addSearchResultToDatabase,
   listInstalledPlugins,
@@ -226,6 +227,8 @@ export const SearchContentWindow: FC<SearchContentWindowProps> = ({ closeSelf, t
       await queryClient.invalidateQueries({ queryKey: restQueryKeys.library })
       await queryClient.invalidateQueries({ queryKey: ['rest', 'library', 'comic'] })
       await queryClient.invalidateQueries({ queryKey: ['rest', 'library', 'chapters'] })
+      // Sends the comic to the account now instead of at the next periodic sync.
+      void syncAccount().catch((error: unknown) => console.warn('[account-sync]', error))
     } finally {
       setAddingByResultId((current) => ({ ...current, [item.id]: false }))
       setAddProgressByResultId((current) => {

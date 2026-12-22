@@ -1,4 +1,5 @@
 pub mod library;
+pub mod progress;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -6,6 +7,7 @@ use std::{error::Error, fmt};
 use utoipa::ToSchema;
 
 pub use library::*;
+pub use progress::*;
 
 #[derive(Serialize, Deserialize, Clone, ToSchema)]
 pub struct DbRecord {

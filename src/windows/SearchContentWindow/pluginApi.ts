@@ -617,13 +617,21 @@ const titleRelationScore = (left: string, right: string): number => {
   return union > 0 ? overlap / union : 0
 }
 
+/** A plugin's chapters for a result, with the comic's id and page on that plugin's site. */
+interface ContentChapters {
+  chapters: NormalizedChapter[]
+  siteId: string
+  siteLink: string
+}
+
 const fetchContentChaptersForResult = async (
   plugin: InstalledPlugin,
   result: SearchResultItem
-): Promise<NormalizedChapter[]> => {
+): Promise<ContentChapters> => {
   const preferredLanguages = resolvePreferredLanguageCodes(plugin)
   let pluginComic = result.rawComic
   let siteId = result.siteId
+  let siteLink = result.siteLink
 
   if (plugin.id !== result.pluginId) {
     const mappedSiteId = result.contentSiteIdByPlugin?.[plugin.id]
@@ -632,7 +640,11 @@ const fetchContentChaptersForResult = async (
         siteId: mappedSiteId,
         languageCodes: preferredLanguages
       })
-      return normalizeChapters(plugin, { siteId: mappedSiteId }, chaptersRaw)
+      return {
+        chapters: await normalizeChapters(plugin, { siteId: mappedSiteId }, chaptersRaw),
+        siteId: mappedSiteId,
+        siteLink: ''
+      }
     }
 
     const pluginSearchResults = await postPlugin<unknown[]>(plugin.id, 'search', {
@@ -640,10 +652,11 @@ const fetchContentChaptersForResult = async (
       languageCodes: preferredLanguages
     })
     const best = pickBestSearchMatch(result.title, pluginSearchResults)
-    if (!best) return []
+    if (!best) return { chapters: [], siteId: '', siteLink: '' }
     pluginComic = best
     siteId = pickString(best, ['siteId', 'id'])
-    if (!siteId) return []
+    siteLink = pickString(best, ['siteLink', 'url', 'path'])
+    if (!siteId) return { chapters: [], siteId: '', siteLink: '' }
   }
 
   const chaptersRaw = await postPlugin<unknown[]>(plugin.id, 'getChapters', {
@@ -651,7 +664,7 @@ const fetchContentChaptersForResult = async (
     languageCodes: preferredLanguages
   })
 
-  return normalizeChapters(plugin, pluginComic, chaptersRaw)
+  return { chapters: await normalizeChapters(plugin, pluginComic, chaptersRaw), siteId, siteLink }
 }
 
 export const listInstalledPlugins = (
@@ -875,6 +888,8 @@ export const addSearchResultToDatabase = async (
   selectedPlugins: InstalledPlugin[],
   options?: {
     targetComicId?: string
+    /** The id the comic has on the account, when it is rebuilt from there. */
+    comicId?: string
     onProgress?: (progress: AddToDatabaseProgress) => void
   }
 ): Promise<void> => {
@@ -963,11 +978,24 @@ export const addSearchResultToDatabase = async (
   const prioritizedContentPlugins =
     candidateContentPlugins.length > 0 ? candidateContentPlugins : contentPlugins
 
+  // The plugins the chapters come from, recorded with the comic so another device can fetch
+  // them again.
+  const extraSources: Array<Record<string, unknown>> = []
   updateProgress(42, 'searchContent.progress.loadingContentSources')
   for (const contentPlugin of prioritizedContentPlugins) {
     let contentChapters: NormalizedChapter[] = []
     try {
-      contentChapters = await fetchContentChaptersForResult(contentPlugin, result)
+      const found = await fetchContentChaptersForResult(contentPlugin, result)
+      contentChapters = found.chapters
+      if (contentChapters.length > 0 && contentPlugin.id !== result.pluginId && found.siteId) {
+        extraSources.push({
+          pluginId: contentPlugin.id,
+          pluginTag: contentPlugin.tag,
+          pluginName: contentPlugin.name,
+          sourceSiteId: found.siteId,
+          sourceSiteLink: found.siteLink || null
+        })
+      }
     } catch {
       continue
     }
@@ -1029,13 +1057,15 @@ export const addSearchResultToDatabase = async (
     pluginId: result.pluginId,
     pluginName: result.pluginName,
     sourceSiteId: result.siteId,
-    sourceSiteLink: result.siteLink || null
+    sourceSiteLink: result.siteLink || null,
+    extraSources
   }
 
   updateProgress(82, 'searchContent.progress.savingComic')
   await importLibraryComic({
     data: {
       targetComicId: options?.targetComicId,
+      comicId: options?.targetComicId ? undefined : options?.comicId,
       comic: comicData,
       chapters: chaptersForImport
     }
@@ -1198,4 +1228,40 @@ export const loadSearchResultDetails = async (
     cover,
     chapterCount
   }
+}
+
+/** A comic's sources on the account, matched to the plugins installed here. */
+export interface AccountComicPlugins {
+  comicId: string
+  details: { plugin: InstalledPlugin; siteId: string; siteUrl?: string }
+  /** Plugins its chapters come from; an empty siteId means "find it by the comic's title". */
+  chapters: Array<{ plugin: InstalledPlugin; siteId: string }>
+}
+
+/**
+ * Adds a comic that is on the account but not on this device, through its plugins: the details
+ * from the plugin that gave them, the chapters from the plugins they came from. It keeps the
+ * account's id, so its reading progress applies.
+ */
+export const addComicFromAccount = async ({ comicId, details, chapters }: AccountComicPlugins) => {
+  const raw = asRecord(
+    await postPlugin<Record<string, unknown>>(details.plugin.id, 'getDetails', {
+      siteId: details.siteId,
+      languageCodes: resolvePreferredLanguageCodes(details.plugin)
+    })
+  )
+  const result = normalizeSearchResult(details.plugin, {
+    ...raw,
+    siteId: details.siteId,
+    ...(details.siteUrl ? { siteLink: details.siteUrl } : {})
+  })
+  if (!result) throw new Error(`${details.plugin.name} has no details for ${comicId}`)
+
+  result.contentSiteIdByPlugin = Object.fromEntries(
+    chapters.map(({ plugin, siteId }) => [plugin.id, siteId])
+  )
+  const plugins = [details.plugin, ...chapters.map(({ plugin }) => plugin)].filter(
+    (plugin, index, all) => all.findIndex((other) => other.id === plugin.id) === index
+  )
+  await addSearchResultToDatabase(result, plugins, { comicId })
 }

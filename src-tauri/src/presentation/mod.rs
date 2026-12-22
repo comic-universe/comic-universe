@@ -38,7 +38,7 @@ use dto::{
     DownloadOfflineChaptersBody, DownloadOfflineChaptersResponse,
     LibraryComicResponse, LibraryComicListResponse,
     ImportComicBody, ImportComicResponse, ListQuery, MarkChaptersBody, MarkChaptersResponse,
-    MigrateLegacyBody, MigrateLegacyResponse, PluginComicsQuery, SaveVariantPagesBody, UpsertBody,
+    MigrateLegacyBody, MigrateLegacyResponse, PluginComicsQuery, ProgressChangesBody, CountResponse, AppliedProgressResponse, SaveVariantPagesBody, UpsertBody,
 };
 
 #[derive(Clone)]
@@ -70,6 +70,10 @@ struct CbzPageEntry {
         delete_record,
         list_library_comics,
         list_plugin_comics,
+        pending_progress,
+        acknowledge_progress,
+        queue_all_progress,
+        apply_remote_progress,
         get_library_comic,
         download_library_chapters_offline,
         upsert_library_variant_pages,
@@ -83,6 +87,10 @@ struct CbzPageEntry {
     components(
         schemas(
             DbRecord,
+            crate::domain::ProgressChange,
+            ProgressChangesBody,
+            CountResponse,
+            AppliedProgressResponse,
             plugin_routes::InspectPluginBody,
             plugin_routes::PluginPreview,
             plugin_routes::CallPluginBody,
@@ -219,6 +227,10 @@ fn build_router(state: RestState) -> Router {
         .route("/api/db/{table}/find", post(find_records))
         .route("/api/library", get(list_library_comics))
         .route("/api/library/plugin-comics", get(list_plugin_comics))
+        .route("/api/sync/progress/pending", get(pending_progress))
+        .route("/api/sync/progress/acknowledge", post(acknowledge_progress))
+        .route("/api/sync/progress/queue-all", post(queue_all_progress))
+        .route("/api/sync/progress/remote", post(apply_remote_progress))
         .route("/api/library/{comic_id}", get(get_library_comic).delete(delete_library_comic))
         .route("/api/library/{comic_id}/offline", post(download_library_chapters_offline))
         .route(
@@ -413,6 +425,79 @@ async fn list_library_comics(
 ) -> Result<Json<Vec<LibraryListItem>>, (StatusCode, String)> {
     let items = state.library_service.list_comics().map_err(internal_error)?;
     Ok(Json(items))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/sync/progress/pending",
+    tag = "sync",
+    responses(
+        (status = 200, description = "Readings waiting for the account", body = [crate::domain::ProgressChange]),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn pending_progress(
+    State(state): State<RestState>,
+) -> Result<Json<Vec<crate::domain::ProgressChange>>, (StatusCode, String)> {
+    Ok(Json(state.service.pending_progress().map_err(internal_error)?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/progress/acknowledge",
+    tag = "sync",
+    request_body = ProgressChangesBody,
+    responses(
+        (status = 200, description = "Readings the account now has, dropped from the queue", body = CountResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn acknowledge_progress(
+    State(state): State<RestState>,
+    Json(payload): Json<ProgressChangesBody>,
+) -> Result<Json<CountResponse>, (StatusCode, String)> {
+    let count = state
+        .service
+        .acknowledge_progress(&payload.changes)
+        .map_err(internal_error)?;
+    Ok(Json(CountResponse { count }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/progress/queue-all",
+    tag = "sync",
+    responses(
+        (status = 200, description = "Every reading on this device queued for the account", body = CountResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn queue_all_progress(
+    State(state): State<RestState>,
+) -> Result<Json<CountResponse>, (StatusCode, String)> {
+    let count = state.service.queue_all_progress().map_err(internal_error)?;
+    Ok(Json(CountResponse { count }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/sync/progress/remote",
+    tag = "sync",
+    request_body = ProgressChangesBody,
+    responses(
+        (status = 200, description = "Readings from the account applied where newer", body = AppliedProgressResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn apply_remote_progress(
+    State(state): State<RestState>,
+    Json(payload): Json<ProgressChangesBody>,
+) -> Result<Json<AppliedProgressResponse>, (StatusCode, String)> {
+    let comic_ids = state
+        .service
+        .apply_remote_progress(&payload.changes)
+        .map_err(internal_error)?;
+    Ok(Json(AppliedProgressResponse { comic_ids }))
 }
 
 #[utoipa::path(
@@ -1185,17 +1270,32 @@ async fn import_comic(
     let comic_name = pick_string_from_map(comic_obj, &["name", "title"])
         .or_else(|| comic_site_id.clone())
         .unwrap_or_else(|| "Untitled".to_string());
-    let comic_id = stable_import_id(
-        "comic",
-        &[
-            source_tag.as_str(),
-            comic_site_id
-                .as_deref()
-                .or(comic_site_link.as_deref())
-                .or(Some(comic_name.as_str()))
-                .unwrap_or("untitled"),
-        ],
-    );
+    // A comic rebuilt from the account keeps the account's id, so every device agrees on it.
+    let requested_comic_id = match payload.data.comic_id.as_deref().map(str::trim) {
+        Some(id) if !id.is_empty() => {
+            if !is_valid_library_id(id, "comic:") {
+                return Err((StatusCode::BAD_REQUEST, "Invalid data.comicId".to_string()));
+            }
+            Some(id.to_string())
+        }
+        _ => None,
+    };
+    let comic_id = requested_comic_id.unwrap_or_else(|| {
+        stable_import_id(
+            "comic",
+            &[
+                source_tag.as_str(),
+                comic_site_id
+                    .as_deref()
+                    .or(comic_site_link.as_deref())
+                    .or(Some(comic_name.as_str()))
+                    .unwrap_or("untitled"),
+            ],
+        )
+    });
+    // Chapter ids come from the comic they belong to: the same comic and number give the same
+    // chapter id on every device, whichever source the chapter came from.
+    let chapter_id_base = target_comic_id.clone().unwrap_or_else(|| comic_id.clone());
 
     let mut chapters_imported = 0usize;
     let mut chapters_skipped = 0usize;
@@ -1242,13 +1342,21 @@ async fn import_comic(
         }
 
         let chapter_key = normalize_chapter_number_token(&chapter_number);
-        let chapter_id = stable_import_id("chapter", &[comic_id.as_str(), chapter_key.as_str()]);
+        let chapter_id = stable_import_id("chapter", &[chapter_id_base.as_str(), chapter_key.as_str()]);
+        // The plugin that gave this chapter, which may not be the one that gave the comic's
+        // details (AniList details with chapters from another plugin, for example).
+        let variant_plugin_id = pick_string_from_map(chapter_obj, &["pluginId"])
+            .or_else(|| pick_string_from_map(comic_obj, &["metadataPluginId", "pluginId"]));
+        let variant_plugin_tag = normalize_source_tag(pick_string_from_map(chapter_obj, &["pluginTag"]).as_deref())
+            .unwrap_or_else(|| source_tag.clone());
+        let variant_plugin_name = pick_string_from_map(chapter_obj, &["pluginName"])
+            .or_else(|| pick_string_from_map(comic_obj, &["metadataPluginName", "pluginName"]));
         let variant_id = stable_import_id(
             "variant",
             &[
                 chapter_id.as_str(),
                 language.as_deref().unwrap_or("unknown"),
-                source_tag.as_str(),
+                variant_plugin_tag.as_str(),
                 chapter_site_id.as_deref().unwrap_or(chapter_number.as_str()),
             ],
         );
@@ -1279,9 +1387,9 @@ async fn import_comic(
         chapter_entry.variants.push(crate::domain::ChapterVariant {
             id: variant_id,
             language,
-            plugin_id: pick_string_from_map(comic_obj, &["metadataPluginId", "pluginId"]),
-            plugin_tag: Some(source_tag.clone()),
-            plugin_name: pick_string_from_map(comic_obj, &["metadataPluginName", "pluginName"]),
+            plugin_id: variant_plugin_id,
+            plugin_tag: Some(variant_plugin_tag),
+            plugin_name: variant_plugin_name,
             chapter_site_id,
             chapter_site_url,
             pages,
@@ -1305,13 +1413,16 @@ async fn import_comic(
             remote_url: pick_string_from_map(comic_obj, &["cover"]),
             local_file: None,
         }),
-        sources: vec![crate::domain::ComicSource {
-            plugin_id: pick_string_from_map(comic_obj, &["metadataPluginId", "pluginId"]),
-            plugin_tag: Some(source_tag),
-            plugin_name: pick_string_from_map(comic_obj, &["metadataPluginName", "pluginName"]),
-            source_site_id: comic_site_id,
-            source_site_url: comic_site_link,
-        }],
+        sources: comic_sources(
+            crate::domain::ComicSource {
+                plugin_id: pick_string_from_map(comic_obj, &["metadataPluginId", "pluginId"]),
+                plugin_tag: Some(source_tag),
+                plugin_name: pick_string_from_map(comic_obj, &["metadataPluginName", "pluginName"]),
+                source_site_id: comic_site_id,
+                source_site_url: comic_site_link,
+            },
+            comic_obj.get("extraSources"),
+        ),
         languages: pick_string_array_from_map(comic_obj, &["languageCodes", "languages"]),
         chapters: chapters_by_number.into_values().collect(),
         updated_at: now_unix_string(),
@@ -1338,6 +1449,45 @@ async fn import_comic(
         chapters_imported,
         chapters_skipped,
     }))
+}
+
+/// The comic's sources: the one that gave its details first, then the plugins its chapters came
+/// from (`extraSources`: `pluginId`, `pluginTag`, `pluginName`, `sourceSiteId`, `sourceSiteLink`),
+/// so another device knows where to fetch them again.
+fn comic_sources(details: crate::domain::ComicSource, extra: Option<&Value>) -> Vec<crate::domain::ComicSource> {
+    let mut sources = vec![details];
+    let mut seen = sources.iter().map(source_identity).collect::<HashSet<_>>();
+    for entry in extra.and_then(Value::as_array).into_iter().flatten() {
+        let Some(obj) = entry.as_object() else { continue };
+        let Some(tag) = normalize_source_tag(pick_string_from_map(obj, &["pluginTag"]).as_deref()) else {
+            continue;
+        };
+        let source = crate::domain::ComicSource {
+            plugin_id: pick_string_from_map(obj, &["pluginId"]),
+            plugin_tag: Some(tag),
+            plugin_name: pick_string_from_map(obj, &["pluginName"]),
+            source_site_id: pick_string_from_map(obj, &["sourceSiteId", "siteId"]),
+            source_site_url: pick_string_from_map(obj, &["sourceSiteLink", "siteLink"]),
+        };
+        if source.source_site_id.is_none() {
+            continue;
+        }
+        if seen.insert(source_identity(&source)) {
+            sources.push(source);
+        }
+    }
+    sources
+}
+
+/// Ids the account accepts: a prefix, then letters, digits and `_ . : ~ -` only.
+fn is_valid_library_id(id: &str, prefix: &str) -> bool {
+    id.len() <= 300
+        && id.strip_prefix(prefix).is_some_and(|rest| {
+            !rest.is_empty()
+                && rest
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | ':' | '~' | '-'))
+        })
 }
 
 fn normalize_optional_string(value: Option<String>) -> Option<String> {
@@ -2477,4 +2627,46 @@ fn is_image_file(path: &str) -> bool {
             )
         })
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn details() -> crate::domain::ComicSource {
+        crate::domain::ComicSource {
+            plugin_id: Some("plugin:anilist".into()),
+            plugin_tag: Some("anilist".into()),
+            plugin_name: Some("AniList".into()),
+            source_site_id: Some("30013".into()),
+            source_site_url: None,
+        }
+    }
+
+    #[test]
+    fn chapter_plugins_are_kept_as_sources_after_the_details() {
+        let extra = json!([
+            { "pluginId": "plugin:md.example/api", "pluginTag": "mangadex", "sourceSiteId": "abc" },
+            { "pluginId": "plugin:md.example/api", "pluginTag": "mangadex", "sourceSiteId": "abc" },
+            { "pluginTag": "nosite" },
+            "not an object"
+        ]);
+        let sources = comic_sources(details(), Some(&extra));
+        assert_eq!(sources.len(), 2, "the duplicate and the source without a site id are left out");
+        assert_eq!(sources[0].plugin_tag.as_deref(), Some("anilist"));
+        assert_eq!(sources[1].source_site_id.as_deref(), Some("abc"));
+        assert_eq!(comic_sources(details(), None).len(), 1);
+    }
+
+    #[test]
+    fn only_safe_ids_are_accepted_from_the_account() {
+        assert!(is_valid_library_id("comic:anilist:30013", "comic:"));
+        assert!(is_valid_library_id("comic:hq-now:the_boys.1~a", "comic:"));
+        assert!(!is_valid_library_id("comic:", "comic:"));
+        assert!(!is_valid_library_id("chapter:x:1", "comic:"));
+        assert!(!is_valid_library_id("comic:../../etc", "comic:"));
+        assert!(!is_valid_library_id("comic:a b", "comic:"));
+        assert!(!is_valid_library_id(&format!("comic:{}", "a".repeat(300)), "comic:"));
+    }
 }

@@ -7,7 +7,7 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on Android too.
 
 - **Windows, macOS, Linux and Android** from one app, signed in with your free Comic Universe account.
-- **Sync**: your plugins, your library and your reading progress follow you to every device signed in to your account. Comics come back on another device through their plugins, chapters you read or mark unread follow, and comics from plugins that stay on one device stay there.
+- **Sync**: your plugins, your library, your reading progress and how you read each comic (mode, direction, double page, chapter language) follow you to every device signed in to your account, as does search's plugin filter. Comics come back on another device through their plugins, chapters you read or mark unread follow, and comics from plugins that stay on one device stay there. The menu shows when a sync runs and has **Sync now**.
 - **Plugins** connect the app to sources. AniList comes built in for comic and manga information; other plugins are added from a link their author shares, after the app shows what the plugin is and asks you to confirm. Removing a plugin also removes the comics that come from it, and the app lists them first.
 - **Search** across all your plugins at once, with filters that are remembered between searches.
 - **Reader** with page and vertical (webtoon) modes, left-to-right or right-to-left, double pages on wide screens, pull to go to the next chapter, and accurate progress on long strips.

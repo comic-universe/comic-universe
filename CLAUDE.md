@@ -115,6 +115,11 @@ npx tauri android build --apk --target aarch64
     (`progress_outbox:*`); the latest `readAt` wins; marking unread is a
     `cleared` reading; readings from the account are applied without being
     queued again. Devices pull with `after=<revision>`;
+  - preferences (`comic-preferences:<comic id>` and `search-preferences` in
+    app_state) sync the same way through the Rust `preferences_sync`, and a
+    save merges into the saved settings;
+  - `useAccountSync` runs a full sync (the bridge, and **Sync now** in the
+    menu); the avatar shows a spinning icon while anything syncs;
   - a chapter variant's plugin is the one in its own `sourceData`
     (`chapter_plugin()`), not the comic's details plugin.
 * **Sign-out only on refusal.** Drop the saved session only when the website

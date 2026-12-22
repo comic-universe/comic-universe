@@ -59,7 +59,10 @@ export const Home: FC = () => {
   // current one by renewing the session once: the website renames the same entry.
   const deviceNameCheckedRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!account || deviceNameCheckedRef.current === account.websiteUserId) return
+    // Only once the start-up check of this session answered: renewing replaces the token, and a
+    // check still on its way with the old one would be refused and sign the device out.
+    if (!account || !verifyTokenQuery.isSuccess) return
+    if (deviceNameCheckedRef.current === account.websiteUserId) return
     deviceNameCheckedRef.current = account.websiteUserId
     void (async () => {
       const name = await readDeviceName()
@@ -88,7 +91,7 @@ export const Home: FC = () => {
         renewingTokenRef.current = false
       }
     })()
-  }, [account, renewTokenMutation, setAccount, saveAccountSession])
+  }, [account, verifyTokenQuery.isSuccess, renewTokenMutation, setAccount, saveAccountSession])
 
   const openLoginWindow = useCallback(() => {
     loginWindowRequestedRef.current = true

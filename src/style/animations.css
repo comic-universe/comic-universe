@@ -15,3 +15,15 @@
     @apply opacity-0 transition-opacity duration-300 ease-linear;
   }
 }
+
+/* Loading shapes that only show when loading takes long enough to notice. Outside the layer, so
+   it wins over the shapes' own pulse. */
+.cu-appear-late {
+  animation: cu-appear 200ms ease-out 150ms both;
+}
+
+@keyframes cu-appear {
+  from {
+    opacity: 0;
+  }
+}

@@ -130,6 +130,9 @@ npx tauri android build --apk --target aarch64
     menu); the avatar shows a spinning icon while anything syncs;
   - a chapter variant's plugin is the one in its own `sourceData`
     (`chapter_plugin()`), not the comic's details plugin.
+* **Nothing stand-in while loading.** Until data is known a screen draws a
+  skeleton (`LibrarySkeleton`, `MainContentSkeleton`, `LeftListSkeleton`), never
+  an id, "Unknown", 0% or an "empty" text.
 * **Sign-out only on refusal.** Drop the saved session only when the user signs
   out in Settings, or the website answers and refuses the token
   (`isWebsiteRefusal`), never because it couldn't be reached. Automatic sync

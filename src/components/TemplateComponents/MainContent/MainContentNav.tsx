@@ -10,7 +10,8 @@ import {
 import { useTranslation } from 'react-i18next'
 
 interface MainContentNavProps {
-  totalProgress: number
+  /** Null while it isn't known yet. */
+  totalProgress: number | null
   availableChapterLanguages: string[]
   selectedChapterLanguage: string | null
   autoLanguageMode: string
@@ -69,7 +70,7 @@ export const MainContentNav: FC<MainContentNavProps> = ({
       <div
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-0 bg-lime-500/60 transition-[width] duration-500 ease-out"
-        style={{ width: `${Math.max(0, Math.min(100, totalProgress))}%` }}
+        style={{ width: `${Math.max(0, Math.min(100, totalProgress ?? 0))}%` }}
       />
       <div className="relative flex items-center justify-center">
         <IconTooltipButton
@@ -89,10 +90,10 @@ export const MainContentNav: FC<MainContentNavProps> = ({
         aria-label={t('mainContent.nav.progress')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={totalProgress}
+        aria-valuenow={totalProgress ?? undefined}
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <div className="text-lg font-light">{totalProgress}%</div>
+        <div className="text-lg font-light">{totalProgress === null ? null : `${totalProgress}%`}</div>
       </div>
       <div className="flex-1" />
       <div className="relative flex items-center justify-center gap-2">

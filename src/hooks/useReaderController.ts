@@ -455,14 +455,12 @@ export const useReaderController = () => {
   const chapterName =
     (typeof currentChapter?.data.name === 'string' && currentChapter.data.name) ||
     (typeof currentChapter?.data.number === 'string' && currentChapter.data.number) ||
-    chapterId ||
-    '-'
+    (comicQuery.isPending ? '' : chapterId || '-')
 
   const comicName =
     (typeof work?.data.title === 'string' && work.data.title) ||
     (typeof work?.data.name === 'string' && work.data.name) ||
-    comicId ||
-    'Reader'
+    (comicQuery.isPending ? '' : comicId || 'Reader')
   const canUseDoublePageSpread = doublePageSpread && !isMobileViewport
   const canUseCustomZoom = !isMobileViewport && !isCoarsePointer && readingMode === 'horizontal'
   const isResolvingHorizontalLayout = useMemo(() => {

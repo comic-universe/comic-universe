@@ -16,6 +16,7 @@ import { AppMenuRow } from './AppMenuRow'
 export const AppMenuSheet: FC = () => {
   const { t } = useTranslation()
   const account = useAppStore((state) => state.account)
+  const accountHydrated = useAppStore((state) => state.accountHydrated)
   const openWindow = useOpenWindow()
   const [open, setOpen] = useState(false)
   const syncing = useSyncActivity()
@@ -73,9 +74,9 @@ export const AppMenuSheet: FC = () => {
               <AvatarFallback className="bg-white/20 text-xs font-semibold text-white">
                 {syncing ? (
                   <RefreshCw aria-hidden className="size-4 animate-spin" />
-                ) : (
+                ) : accountHydrated ? (
                   avatarFallback
-                )}
+                ) : null}
               </AvatarFallback>
             </Avatar>
           </button>

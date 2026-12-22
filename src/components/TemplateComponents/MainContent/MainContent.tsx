@@ -1,4 +1,4 @@
-import { ComponentProps, FC, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { ComponentProps, FC, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOpenWindow } from '@pablovsouza/react-window-manager'
 import { useNavigate } from 'react-router-dom'
@@ -24,6 +24,7 @@ import {
   useDbUpsertMutation,
   useDbFindQuery,
   useDbListQuery,
+  useLibraryListQuery,
   useLibraryComicQuery
 } from 'services'
 import { cn } from 'utils'
@@ -31,6 +32,8 @@ import { listInstalledPlugins, refreshComicChaptersFromSources, type PluginRecor
 import { MainContentHeader } from './MainContentHeader'
 import { MainContentNav } from './MainContentNav'
 import { MainContentChapterTable } from './MainContentChapterTable'
+import { ChapterRowsSkeleton } from './ChapterRowsSkeleton'
+import { MainContentSkeleton } from './MainContentSkeleton'
 
 interface MainContentProps extends ComponentProps<'div'> {
   selectedWorkId?: string | null
@@ -99,6 +102,7 @@ export const MainContent: FC<MainContentProps> = ({
   const queryClient = useQueryClient()
   const openWindow = useOpenWindow()
   const navigate = useNavigate()
+  const libraryQuery = useLibraryListQuery()
   const comicQuery = useLibraryComicQuery(selectedWorkId)
   const comicPreferencesQuery = useDbFindQuery<ComicPreferencesData>(
     'app_state',
@@ -278,7 +282,27 @@ export const MainContent: FC<MainContentProps> = ({
       }
     })
   }, [chapterCountHint, chapterGraph.chapterVariants.length, chapters, selectedWorkId, t])
-  const deferredChapters = useDeferredValue(chaptersWithFallback)
+  const loadedWorkId = comicQuery.data?.id ?? null
+  const chapterView = useMemo(
+    () => ({ workId: loadedWorkId, chapters: chaptersWithFallback }),
+    [loadedWorkId, chaptersWithFallback]
+  )
+  const deferredView = useDeferredValue(chapterView)
+  const deferredChapters = deferredView.chapters
+  // Until everything a comic's page shows is known, it draws shapes, never stand-in values.
+  const loading =
+    Boolean(selectedWorkId) &&
+    (comicQuery.isPending || comicPreferencesQuery.isPending || readProgressQuery.isPending)
+  // The deferred chapters may still be the previous comic's.
+  const loadingChapters = loading || deferredView.workId !== loadedWorkId
+  // At launch the list picks a comic once it has loaded; later, no comic selected means none.
+  const hadSelectionRef = useRef(false)
+  // After the first comic, shapes wait a moment: most comics load faster than they'd flash.
+  const shownComicRef = useRef(false)
+  useEffect(() => {
+    if (selectedWorkId) hadSelectionRef.current = true
+    if (selectedWorkId && !loadingChapters) shownComicRef.current = true
+  }, [selectedWorkId, loadingChapters])
   const hasSelectedChapters = selectedChapterIds.size > 0
 
   const readProgressByChapterId = useMemo(() => {
@@ -342,6 +366,15 @@ export const MainContent: FC<MainContentProps> = ({
   }, [selectedWorkId])
 
   if (!selectedWorkId) {
+    const choosing =
+      !hadSelectionRef.current && (libraryQuery.isPending || Boolean(libraryQuery.data?.length))
+    if (choosing) {
+      return (
+        <BgBox className={cn('relative min-h-0 overflow-hidden', className)} {...props}>
+          <MainContentSkeleton />
+        </BgBox>
+      )
+    }
     return (
       <BgBox className={cn('relative min-h-0 overflow-auto p-4', className)} {...props}>
         <div className="rounded-md border border-border/50 bg-background p-3 text-sm text-muted-foreground">
@@ -352,7 +385,13 @@ export const MainContent: FC<MainContentProps> = ({
   }
 
   const workData = (selectedWork?.data ?? {}) as WorkData
-  const title = normalizeText(workData.title) || normalizeText(workData.name) || selectedWorkId
+  const listTitle = libraryQuery.data?.find((item) => item.comicId === selectedWorkId)?.title
+  const title =
+    normalizeText(workData.title) ||
+    normalizeText(workData.name) ||
+    normalizeText(listTitle) ||
+    (loading ? undefined : selectedWorkId)
+  const skeletonClassName = shownComicRef.current ? 'cu-appear-late' : undefined
   const publisher = normalizeText(workData.publisher)
   const status = normalizeText(workData.status) || t('mainContent.unknownStatus')
   const synopsis = normalizeText(workData.description) || normalizeText(workData.synopsis)
@@ -529,9 +568,11 @@ export const MainContent: FC<MainContentProps> = ({
           status={status}
           synopsis={synopsis}
           coverUrl={coverUrl}
+          loading={loading}
+          skeletonClassName={skeletonClassName}
         />
         <MainContentNav
-          totalProgress={totalProgress}
+          totalProgress={loadingChapters ? null : totalProgress}
           availableChapterLanguages={availableChapterLanguages}
           selectedChapterLanguage={selectedChapterLanguage}
           autoLanguageMode={AUTO_LANGUAGE_MODE}
@@ -560,20 +601,24 @@ export const MainContent: FC<MainContentProps> = ({
               props: { targetComicId: selectedWorkId }
             })
           }}
-          readDisabled={!preferredReaderChapterId}
+          readDisabled={loadingChapters || !preferredReaderChapterId}
         />
-        <MainContentChapterTable
-          entityId={selectedWorkId}
-          chapters={deferredChapters}
-          progressByChapterId={readProgressByChapterId}
-          pendingOfflineChapterIds={pendingOfflineChapterIds}
-          selectedIds={selectedChapterIds}
-          setSelectedIds={setSelectedChapterIds}
-          isSelectionMode={showSelectionMode}
-          onExitSelectionMode={() => setIsSelectionMode(false)}
-          onOpenChapter={(chapterId) => navigate(`/reader/${selectedWorkId}/${chapterId}`)}
-          onMakeSelectedOffline={handleMakeSelectedOffline}
-        />
+        {loadingChapters ? (
+          <ChapterRowsSkeleton className={skeletonClassName} />
+        ) : (
+          <MainContentChapterTable
+            entityId={selectedWorkId}
+            chapters={deferredChapters}
+            progressByChapterId={readProgressByChapterId}
+            pendingOfflineChapterIds={pendingOfflineChapterIds}
+            selectedIds={selectedChapterIds}
+            setSelectedIds={setSelectedChapterIds}
+            isSelectionMode={showSelectionMode}
+            onExitSelectionMode={() => setIsSelectionMode(false)}
+            onOpenChapter={(chapterId) => navigate(`/reader/${selectedWorkId}/${chapterId}`)}
+            onMakeSelectedOffline={handleMakeSelectedOffline}
+          />
+        )}
       </div>
     </BgBox>
   )

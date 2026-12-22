@@ -1,6 +1,5 @@
 import { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { useOpenWindow } from '@pablovsouza/react-window-manager'
-import { useTranslation } from 'react-i18next'
 import { useAccountSyncStore, useAppStore } from 'stores'
 import {
   isWebsiteRefusal,
@@ -15,11 +14,11 @@ import {
 import { LeftList, LeftNav, MainContent, TopBar, UpdateNotice } from 'components'
 import { MobileLibraryDrawer } from './MobileLibraryDrawer'
 import { OpeningSkeleton } from './OpeningSkeleton'
+import { StartingSkeleton } from './StartingSkeleton'
 import { useOpeningGate } from './useOpeningGate'
 import { onPluginInstalled } from 'services/deepLink'
 
 export const Home: FC = () => {
-  const { t } = useTranslation()
   // Only mount the list for the current layout (each one loads covers and runs its effects).
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     () => window.matchMedia('(min-width: 768px)').matches
@@ -350,14 +349,7 @@ export const Home: FC = () => {
   //   }, 10000)
   // }, [wallpaper])
 
-  if (!accountHydrated) {
-    return (
-      <div className="grid size-full place-items-center bg-background px-4 text-center text-sm text-foreground/70">
-        {t('app.connectingBackend')}
-      </div>
-    )
-  }
-
+  if (!accountHydrated) return <StartingSkeleton />
   if (waitingForSync) return <OpeningSkeleton />
 
   return (

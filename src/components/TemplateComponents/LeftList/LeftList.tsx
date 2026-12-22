@@ -16,6 +16,7 @@ import { cn } from 'utils'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { LeftListItem } from './LeftListItem'
+import { LeftListSkeleton } from './LeftListSkeleton'
 
 interface LeftListProps extends ComponentProps<'div'> {
   selectedWorkId?: string | null
@@ -154,9 +155,11 @@ export const LeftList: FC<LeftListProps> = ({
             />
           )
         })}
-        {!visibleWorks.length && (
+        {libraryQuery.isPending ? (
+          <LeftListSkeleton />
+        ) : !visibleWorks.length ? (
           <div className="p-3 text-sm text-muted-foreground">{t('library.empty')}</div>
-        )}
+        ) : null}
       </div>
       <Sheet
         open={Boolean(confirmDeleteWorkId)}

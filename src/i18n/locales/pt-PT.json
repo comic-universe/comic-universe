@@ -203,6 +203,8 @@
     "nextPage": "Página seguinte",
     "loadingPages": "A carregar páginas...",
     "failedToLoadPages": "Falha ao carregar as páginas do capítulo.",
+    "pageFailed": "Esta página não carregou.",
+    "tryAgain": "Tentar novamente",
     "noPages": "Não existem páginas disponíveis para este capítulo.",
     "externalChapter": "Este capítulo está disponível apenas externamente.",
     "openExternalChapter": "Abrir capítulo externo",

@@ -34,6 +34,12 @@ interface HorizontalReaderProps {
   previousPageLabel: string
   nextPageLabel: string
   noPagesLabel: string
+  pageFailedLabel: string
+  retryLabel: string
+  /** A page image loaded: its place in the chapter and its size. */
+  onPageLoaded?: (index: number, width: number, height: number) => void
+  /** A page image failed, or failed again when retried. */
+  onPageFailed?: (src: string) => void
 }
 
 export const HorizontalReader: FC<HorizontalReaderProps> = ({
@@ -47,7 +53,11 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
   onToggleControls,
   previousPageLabel,
   nextPageLabel,
-  noPagesLabel
+  noPagesLabel,
+  pageFailedLabel,
+  retryLabel,
+  onPageLoaded,
+  onPageFailed
 }) => {
   const renderedSlides = readingDirection === 'rtl' ? [...slides].reverse() : slides
   const displaySlideIndex =
@@ -158,6 +168,12 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
                       src={page.src}
                       alt={page.alt}
                       data-reader-zoom-source="true"
+                      onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>
+                        onPageLoaded?.(page.originalIndex, naturalWidth, naturalHeight)
+                      }
+                      onFailed={onPageFailed}
+                      failedMessage={pageFailedLabel}
+                      retryLabel={retryLabel}
                       wrapperClassName={
                         slideIsDouble ? 'flex h-full min-w-[8rem]' : 'flex h-full w-full justify-center'
                       }

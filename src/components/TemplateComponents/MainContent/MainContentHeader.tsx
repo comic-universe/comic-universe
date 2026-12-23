@@ -1,5 +1,5 @@
 import { logoIcon } from 'assets'
-import { FC, useEffect, useState } from 'react'
+import { FC, useState } from 'react'
 import { LoadingImage } from 'components/Common/LoadingImage'
 import { Skeleton } from 'components/ui/skeleton'
 import { cn } from 'utils'
@@ -32,14 +32,9 @@ export const MainContentHeader: FC<MainContentHeaderProps> = ({
   loading = false,
   skeletonClassName
 }) => {
-  const [coverFailed, setCoverFailed] = useState(false)
   const [loadedCover, setLoadedCover] = useState<{ url: string; ratio: number } | null>(null)
 
-  useEffect(() => {
-    setCoverFailed(false)
-  }, [coverUrl])
-
-  const resolvedCoverUrl = !coverFailed && coverUrl ? coverUrl : logoIcon
+  const resolvedCoverUrl = coverUrl || logoIcon
   const ratio =
     resolvedCoverUrl === logoIcon
       ? USUAL_COVER_RATIO
@@ -79,6 +74,7 @@ export const MainContentHeader: FC<MainContentHeaderProps> = ({
       <div className="w-44 bg-background p-1">
         <LoadingImage
           src={resolvedCoverUrl}
+          fallbackSrc={logoIcon}
           alt={title ?? ''}
           // Very wide or very tall pictures stop at the limits and keep their shape inside them.
           wrapperClassName="max-h-96 min-h-44 w-full transition-[aspect-ratio] duration-200 motion-reduce:transition-none"
@@ -89,7 +85,6 @@ export const MainContentHeader: FC<MainContentHeaderProps> = ({
               setLoadedCover({ url: resolvedCoverUrl, ratio: naturalWidth / naturalHeight })
             }
           }}
-          onError={() => setCoverFailed(true)}
         />
       </div>
     </div>

@@ -19,12 +19,16 @@ interface VerticalReaderProps {
   onToggleControls?: () => void
   /** A page image finished loading (or failed), so the layout changed. */
   onPageLayout?: () => void
+  /** A page image failed, or failed again when retried. */
+  onPageFailed?: (src: string) => void
   /** Pulling past the end of the chapter. */
   onPullToNextChapter?: () => void
   hasNextChapter?: boolean
   previousPageLabel: string
   nextPageLabel: string
   noPagesLabel: string
+  pageFailedLabel: string
+  retryLabel: string
   pullToNextChapterLabel: string
   releaseToNextChapterLabel: string
   lastChapterLabel: string
@@ -49,11 +53,14 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
   onNextPage,
   onToggleControls,
   onPageLayout,
+  onPageFailed,
   onPullToNextChapter,
   hasNextChapter = false,
   previousPageLabel,
   nextPageLabel,
   noPagesLabel,
+  pageFailedLabel,
+  retryLabel,
   pullToNextChapterLabel,
   releaseToNextChapterLabel,
   lastChapterLabel
@@ -197,6 +204,9 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
                     className="block h-auto w-full object-contain"
                     onLoad={onPageLayout}
                     onError={onPageLayout}
+                    onFailed={onPageFailed}
+                    failedMessage={pageFailedLabel}
+                    retryLabel={retryLabel}
                   />
                 ) : (
                   <div className="grid h-full w-full place-items-center text-xs text-foreground/60">

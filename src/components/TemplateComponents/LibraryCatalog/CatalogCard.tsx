@@ -1,4 +1,4 @@
-import { FC, useState } from 'react'
+import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Trash2 } from 'lucide-react'
 import { logoIcon } from 'assets'
@@ -29,7 +29,6 @@ export const CatalogCard: FC<CatalogCardProps> = ({
   onRemove
 }) => {
   const { t } = useTranslation()
-  const [noCover, setNoCover] = useState(false)
   return (
     <li
       className={cn(
@@ -56,10 +55,10 @@ export const CatalogCard: FC<CatalogCardProps> = ({
             'group-hover:ring-2 group-hover:ring-yellow-400/70 group-focus-visible:ring-2 group-focus-visible:ring-yellow-400',
             active && 'ring-2 ring-primary'
           )}
-          onError={() => setNoCover(true)}
           // Covers stretch to the card: whole and without empty space. The logo that stands in
           // for a missing one keeps its shape.
-          className={cn('size-full', noCover ? 'object-contain p-3' : 'object-fill')}
+          className="size-full object-fill"
+          fallbackClassName="object-contain p-3"
         />
         {newChapters ? (
           <span

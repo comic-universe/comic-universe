@@ -16,6 +16,7 @@ Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on A
 - **Reader** with page and vertical (webtoon) modes, left-to-right or right-to-left, double pages on wide screens, pull to go to the next chapter, and accurate progress on long strips.
 - **Touch friendly**: larger controls, the Android back button and gesture leave the reader, and pages stay clear of the system bars.
 - **Update notices**: the app tells you when a new version is out and downloads the right file for your system.
+- **Recovers from a lost connection**: pages, covers and chapters that didn't load come back on their own when the connection does, and a page that failed has a **Try again** button.
 - **Stays signed in** when the website can't be reached, for example offline.
 - **License:** Comic Universe is now GPL-3.0-or-later (2.x stays MIT). The name and logo are covered by the [content policy](docs/POLICY.md).
 

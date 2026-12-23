@@ -53,6 +53,9 @@ export const Reader: FC = () => {
     setVerticalScrollContainerRef,
     verticalPageRefs,
     onVerticalPageLayout,
+    onHorizontalPageLoaded,
+    onPageFailed,
+    retryPages,
     safePage,
     totalPages,
     goToPreviousChapter,
@@ -131,8 +134,11 @@ export const Reader: FC = () => {
         ) : null}
 
         {chapterPagesQuery.isError && !externalChapterUrl ? (
-          <div className="grid h-full place-items-center px-4 text-center text-sm text-destructive/90">
-            {t('reader.failedToLoadPages')}
+          <div className="grid h-full place-content-center justify-items-center gap-3 px-4 text-center">
+            <p className="text-sm text-destructive/90">{t('reader.failedToLoadPages')}</p>
+            <Button type="button" variant="outline" onClick={retryPages}>
+              {t('reader.tryAgain')}
+            </Button>
           </div>
         ) : null}
 
@@ -162,9 +168,13 @@ export const Reader: FC = () => {
               onPreviousPage={goToPreviousPage}
               onNextPage={goToNextPage}
               onToggleControls={toggleControls}
+              onPageLoaded={onHorizontalPageLoaded}
               previousPageLabel={t('reader.previousPage')}
               nextPageLabel={t('reader.nextPage')}
               noPagesLabel={t('reader.noPages')}
+              pageFailedLabel={t('reader.pageFailed')}
+              retryLabel={t('reader.tryAgain')}
+              onPageFailed={onPageFailed}
             />
           ) : (
             <VerticalReader
@@ -180,6 +190,9 @@ export const Reader: FC = () => {
               previousPageLabel={t('reader.previousPage')}
               nextPageLabel={t('reader.nextPage')}
               noPagesLabel={t('reader.noPages')}
+              pageFailedLabel={t('reader.pageFailed')}
+              retryLabel={t('reader.tryAgain')}
+              onPageFailed={onPageFailed}
               pullToNextChapterLabel={t('reader.pullToNextChapter')}
               releaseToNextChapterLabel={t('reader.releaseToNextChapter')}
               lastChapterLabel={t('reader.lastChapter')}

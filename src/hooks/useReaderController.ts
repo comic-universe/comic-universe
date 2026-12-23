@@ -23,6 +23,7 @@ import {
 } from 'services'
 import { isCoarsePointer } from 'utils'
 import { useReadingDefaults } from './useReadingDefaults'
+import { useRecoveryRetry } from './useRecoveryRetry'
 import { type HorizontalReaderSlide } from 'components/TemplateComponents/Reader'
 
 interface ReadProgressData {
@@ -90,6 +91,9 @@ const chapterLanguageModeFromSettings = (preferences?: ComicPreferencesData | nu
   return raw.trim() ? normalizeLanguageCode(raw) : AUTO_LANGUAGE_MODE
 }
 
+/** `unknown`: the page didn't load. It's shown alone until it does. */
+type PageAspect = 'portrait' | 'landscape' | 'unknown'
+
 /** Lets the last page of the chapter being left start saving before it is sent. */
 const LEAVE_CHAPTER_DELAY_MS = 250
 
@@ -124,7 +128,7 @@ export const useReaderController = () => {
   const [horizontalViewportNode, setHorizontalViewportNode] = useState<HTMLDivElement | null>(null)
   const [verticalScrollContainerNode, setVerticalScrollContainerNode] =
     useState<HTMLDivElement | null>(null)
-  const [pageAspectMap, setPageAspectMap] = useState<Record<number, 'portrait' | 'landscape'>>({})
+  const [pageAspectMap, setPageAspectMap] = useState<Record<number, PageAspect>>({})
   const mainContainerRef = useRef<HTMLDivElement>(null)
   const verticalPageRefs = useRef<Array<HTMLDivElement | null>>([])
   const pendingVerticalSyncRef = useRef(false)
@@ -406,7 +410,7 @@ export const useReaderController = () => {
   useEffect(() => {
     if (!pageFetchRequestKey || metadataPages.length > 0 || libraryResolvedPages.length > 0) return
     if (!currentChapterPluginId || !currentChapterSiteId) return
-    // Only fetch once per chapter: retrying on 'error' here loops forever.
+    // Retrying on 'error' here loops forever: `retryPages` does, when it's worth it.
     if (runtimePageEntry && runtimePageEntry.status !== 'idle') return
 
     void fetchPagesForChapter({
@@ -423,6 +427,50 @@ export const useReaderController = () => {
     runtimePageEntry?.status,
     fetchPagesForChapter
   ])
+
+  const pageFetchRequest = useMemo(
+    () => ({
+      requestKey: pageFetchRequestKey,
+      pluginId: currentChapterPluginId,
+      chapterSiteId: currentChapterSiteId
+    }),
+    [pageFetchRequestKey, currentChapterPluginId, currentChapterSiteId]
+  )
+
+  const retryPages = useCallback(() => {
+    if (comicQuery.isError) void comicQuery.refetch()
+    if (libraryChapterPagesQuery.isError) void libraryChapterPagesQuery.refetch()
+    // Cleared: the effect above asks for them again.
+    if (runtimePageEntry?.status === 'error') {
+      useChapterPageFetchStore.getState().clearPagesForChapter(pageFetchRequestKey)
+    }
+  }, [comicQuery, libraryChapterPagesQuery, runtimePageEntry?.status, pageFetchRequestKey])
+  useRecoveryRetry(
+    comicQuery.isError || libraryChapterPagesQuery.isError || runtimePageEntry?.status === 'error',
+    retryPages
+  )
+
+  /** Some sources' page addresses stop working after a while: ask the plugin for new ones. */
+  const onPageFailed = useCallback(
+    (src: string) => {
+      if (!pageFetchRequest.requestKey) return
+      const { entries, renewPage } = useChapterPageFetchStore.getState()
+      const page = entries[pageFetchRequest.requestKey]?.pages.find(
+        ({ url }) => normalizeImageSrc(url) === src
+      )
+      if (page) void renewPage(pageFetchRequest, page.url)
+    },
+    [pageFetchRequest]
+  )
+
+  /** A page that failed at first can be paired once it loads. */
+  const onHorizontalPageLoaded = useCallback((index: number, width: number, height: number) => {
+    setPageAspectMap((current) =>
+      current[index] === 'unknown'
+        ? { ...current, [index]: height >= width ? 'portrait' : 'landscape' }
+        : current
+    )
+  }, [])
 
   const chapterPagesQuery = useMemo(
     () => ({
@@ -952,7 +1000,7 @@ export const useReaderController = () => {
 
     let cancelled = false
 
-    const resolveAspect = (index: number, url: string): Promise<{ index: number; aspect: 'portrait' | 'landscape' } | null> =>
+    const resolveAspect = (index: number, url: string): Promise<{ index: number; aspect: PageAspect }> =>
       new Promise((resolve) => {
         const img = new Image()
         img.onload = () => {
@@ -961,7 +1009,7 @@ export const useReaderController = () => {
             aspect: img.naturalHeight >= img.naturalWidth ? 'portrait' : 'landscape'
           })
         }
-        img.onerror = () => resolve(null)
+        img.onerror = () => resolve({ index, aspect: 'unknown' })
         img.src = url
       })
 
@@ -971,7 +1019,7 @@ export const useReaderController = () => {
         let changed = false
         const next = { ...current }
         for (const entry of resolved) {
-          if (!entry || next[entry.index]) continue
+          if (next[entry.index]) continue
           next[entry.index] = entry.aspect
           changed = true
         }
@@ -1249,6 +1297,9 @@ export const useReaderController = () => {
     setVerticalScrollContainerRef,
     verticalPageRefs,
     onVerticalPageLayout,
+    onHorizontalPageLoaded,
+    onPageFailed,
+    retryPages,
     safePage,
     totalPages,
     goToPreviousChapter: () => goToChapter(chapterIndex - 1),

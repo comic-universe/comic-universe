@@ -77,8 +77,13 @@ const queryClient = new QueryClient({
       staleTime: 60_000,
       gcTime: 5 * 60_000,
       refetchOnWindowFocus: false,
-      retry: 1
-    }
+      retry: 1,
+      // The local API answers without internet: never pause a request because the system says
+      // the device is offline. What needs the internet fails, and is asked again when it returns.
+      networkMode: 'always',
+      refetchOnReconnect: true
+    },
+    mutations: { networkMode: 'always' }
   }
 })
 

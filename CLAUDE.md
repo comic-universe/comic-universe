@@ -155,6 +155,12 @@ npx tauri android build --apk --target aarch64
   be over 10 MB. In the catalog they stretch to
   the card, never cropped; on the comic's page the cover keeps its shape and sets the
   section's height.
+* **What fails offline comes back by itself**, never only after a restart. `services/recovery`
+  says when to try again (the connection returned, the app came to the front, or a timer while
+  something is failed); use it through `LoadingImage` or `useRecoveryRetry`, not
+  `navigator.onLine` alone. Never keep a failure or a finished request for the whole session.
+  Page addresses can expire: `renewPage` asks the plugin for new ones. Queries use
+  `networkMode: 'always'`, since the local API answers without internet.
 * **New chapters** (`services/newChapters`, `NewChaptersBridge`): the library is
   checked one comic at a time; badges stay on the device (`new_chapters` in
   app_state) until the comic is opened.

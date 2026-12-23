@@ -5,6 +5,7 @@ mod domain;
 mod infrastructure;
 mod plugins;
 mod presentation;
+mod transfers;
 mod updates;
 
 pub fn run() {

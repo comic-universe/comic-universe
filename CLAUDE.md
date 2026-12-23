@@ -186,6 +186,14 @@ npx tauri android build --apk --target aarch64
 
 ## Releases
 
+Branches: `main` is what's released, `staging` holds the next release, and
+`v2` is the legacy 2.0 app (kept, never merged). New work goes on a feature
+branch from `staging` and merges into `staging`; betas
+(`vX.Y.Z-beta.N`) are tagged on `staging`. A release merges `staging` into
+`main` (or cherry-picks from it) and tags `vX.Y.Z` on `main`; then `main` is
+merged back into `staging`. Delete feature branches once merged. Only the
+maintainer merges into `main`, tags and pushes.
+
 One version everywhere: `tools/version.sh set X.Y.Z` (`tools/version.sh`
 checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
 `## X.Y.Z` section becomes the release notes. A `vX.Y.Z` tag is a stable

@@ -1,10 +1,10 @@
-# Checks every push to main and every pull request: the frontend type-checks and builds, the Rust
+# Checks every push to main and staging and every pull request: the frontend type-checks and builds, the Rust
 # backend's tests pass, and the version is the same in every file. Releases are release.yml.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
   workflow_dispatch:
 

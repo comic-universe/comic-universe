@@ -1,0 +1,7 @@
+[advisories]
+ignore = [
+    # ringbuf 0.4.8, through librqbit-utp: a double free when an element's `Drop` panics.
+    # librqbit-utp only buffers bytes (`SharedRb<Heap<u8>>`), which have no `Drop`, so it can't
+    # happen here. Remove this once librqbit uses ringbuf 0.5.2 or later.
+    "RUSTSEC-2026-0293",
+]

@@ -1,6 +1,7 @@
 mod about;
 mod application;
 mod bootstrap;
+mod comic_files;
 mod domain;
 mod infrastructure;
 mod plugins;

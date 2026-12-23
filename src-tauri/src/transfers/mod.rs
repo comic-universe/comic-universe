@@ -10,5 +10,5 @@ mod source;
 mod torrent;
 
 pub use http::{check_download_url, HttpSource, HttpSourceOptions};
-pub use source::{ByteSource, Progress, SourceReader, TransferError};
+pub use source::{ByteSource, FileSource, Progress, SourceReader, TransferError};
 pub use torrent::{TorrentEngine, TorrentFileInfo, TorrentFileSource, TorrentLocation, TorrentOptions, TorrentTransfer};

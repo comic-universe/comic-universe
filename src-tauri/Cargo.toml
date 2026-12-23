@@ -41,8 +41,16 @@ semver = "1"
 # Torrents: rustls like the rest of the app, no OpenSSL.
 librqbit = { version = "9.1", default-features = false, features = ["rust-tls"] }
 url = "2"
+# Comic files: 7z (no encryption) and PDF, both pure Rust; tar for CBT.
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "deflate", "ppmd", "util"] }
+hayro = "0.10"
+tar = { version = "0.4", default-features = false }
 anyhow = "1"
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+
+[dev-dependencies]
+# Tests write 7z files.
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["compress", "util"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

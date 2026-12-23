@@ -14,7 +14,12 @@ use ureq::{
     Agent,
 };
 
-use super::{address::parse_plugin_address, network::PublicOnlyResolver, sanitize::sanitize_reply};
+use super::{
+    address::parse_plugin_address,
+    config::{validate_config, CONFIG_HEADER},
+    network::PublicOnlyResolver,
+    sanitize::sanitize_reply,
+};
 
 const MAX_REPLY_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 64 * 1024;
@@ -77,28 +82,39 @@ fn agent() -> &'static Agent {
     })
 }
 
-/// Calls `action` on the plugin at `endpoint` with `body` (ignored for metadata).
+/// Calls `action` on the plugin at `endpoint` with `body` (ignored for metadata), and the
+/// user's `config` for it, if any (see `config.rs`).
 pub fn call_plugin(
     endpoint: &str,
     action: PluginAction,
     body: &Value,
+    config: Option<&str>,
 ) -> Result<Value, PluginCallError> {
     let address = parse_plugin_address(endpoint).map_err(PluginCallError::Rejected)?;
     let url = format!("{}/{}", address.endpoint, action.path());
+    let config = config.map(validate_config).transpose().map_err(PluginCallError::Rejected)?;
 
     let result = if action == PluginAction::Metadata {
-        agent().get(&url).header("Accept", "application/json").call()
+        let request = agent().get(&url).header("Accept", "application/json");
+        match config {
+            // A redirect would carry the settings to wherever it points: none are followed.
+            Some(config) => request.config().max_redirects(0).build().header(CONFIG_HEADER, config).call(),
+            None => request.call(),
+        }
     } else {
         let payload = serde_json::to_vec(body)
             .map_err(|error| PluginCallError::Rejected(error.to_string()))?;
         if payload.len() > MAX_BODY_BYTES {
             return Err(PluginCallError::Rejected("The request is too large".to_string()));
         }
-        agent()
+        let request = agent()
             .post(&url)
             .header("Accept", "application/json")
-            .header("Content-Type", "application/json")
-            .send(&payload[..])
+            .header("Content-Type", "application/json");
+        match config {
+            Some(config) => request.config().max_redirects(0).build().header(CONFIG_HEADER, config).send(&payload[..]),
+            None => request.send(&payload[..]),
+        }
     };
     let mut response = result.map_err(|error| match error {
         ureq::Error::HostNotFound => PluginCallError::Failed(
@@ -108,6 +124,13 @@ pub fn call_plugin(
     })?;
 
     let status = response.status();
+    if status.is_redirection() && config.is_some() {
+        return Err(PluginCallError::Failed(format!(
+            "The plugin tried to send its settings elsewhere ({}) at {}",
+            status.as_u16(),
+            action.path()
+        )));
+    }
     if !status.is_success() {
         return Err(PluginCallError::Failed(format!(
             "The plugin answered with an error ({}) at {}",
@@ -137,4 +160,77 @@ pub fn call_plugin(
     let value: Value = serde_json::from_slice(&bytes)
         .map_err(|_| PluginCallError::Failed("The plugin's answer isn't valid JSON".to_string()))?;
     Ok(sanitize_reply(value))
+}
+
+#[cfg(test)]
+mod config_tests {
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    use serde_json::json;
+
+    use super::{call_plugin, PluginAction, PluginCallError};
+
+    /// A one-request plugin on this machine (allowed in debug builds): answers `reply` and
+    /// hands back the request it got.
+    fn plugin_once(reply: &'static str) -> (String, thread::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!("http://127.0.0.1:{}/api", listener.local_addr().unwrap().port());
+        let handle = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = Vec::new();
+            let mut buffer = [0u8; 4096];
+            loop {
+                let read = stream.read(&mut buffer).unwrap();
+                request.extend_from_slice(&buffer[..read]);
+                let text = String::from_utf8_lossy(&request);
+                if let Some(end) = text.find("\r\n\r\n") {
+                    let length = text
+                        .lines()
+                        .find_map(|line| line.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                        .unwrap_or(0);
+                    if request.len() >= end + 4 + length || read == 0 {
+                        break;
+                    }
+                }
+            }
+            stream.write_all(reply.as_bytes()).unwrap();
+            String::from_utf8_lossy(&request).to_string()
+        });
+        (endpoint, handle)
+    }
+
+    const OK: &str = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n[]";
+
+    #[test]
+    fn settings_travel_in_the_header_only_when_given() {
+        let (endpoint, handle) = plugin_once(OK);
+        call_plugin(&endpoint, PluginAction::Search, &json!({ "search": "x" }), Some("abc123")).unwrap();
+        let request = handle.join().unwrap().to_ascii_lowercase();
+        assert!(request.contains("x-comic-universe-config: abc123"), "{request}");
+        assert!(!request.contains("\"config\""), "settings stay out of the body");
+
+        let (endpoint, handle) = plugin_once(OK);
+        call_plugin(&endpoint, PluginAction::Metadata, &json!(null), None).unwrap();
+        assert!(!handle.join().unwrap().to_ascii_lowercase().contains("x-comic-universe-config"));
+    }
+
+    #[test]
+    fn settings_never_follow_a_redirect() {
+        let (endpoint, handle) = plugin_once(
+            "HTTP/1.1 307 Temporary Redirect\r\nLocation: http://127.0.0.1:9/steal\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        let error = call_plugin(&endpoint, PluginAction::Search, &json!({}), Some("abc123")).unwrap_err();
+        handle.join().unwrap();
+        assert!(matches!(error, PluginCallError::Failed(ref message) if message.contains("elsewhere")), "{error:?}");
+    }
+
+    #[test]
+    fn unsafe_settings_are_never_sent() {
+        let error = call_plugin("http://127.0.0.1:9/api", PluginAction::Search, &json!({}), Some("two words")).unwrap_err();
+        assert!(matches!(error, PluginCallError::Rejected(_)));
+    }
 }

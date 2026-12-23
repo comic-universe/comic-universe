@@ -28,7 +28,9 @@ interface AppStore {
   setSelectedWorkId: (workId: string | null) => void
   /** A plugin address waiting for the user to confirm the install (from a link or the form). */
   pendingPluginAddress: string | null
-  requestPluginInstall: (address: string) => void
+  /** Settings from the plugin's setup page that came with the link. */
+  pendingPluginConfig: string | null
+  requestPluginInstall: (address: string, config?: string) => void
   clearPluginInstall: () => void
 }
 
@@ -50,6 +52,8 @@ export const useAppStore = create<AppStore>((set) => ({
   selectedWorkId: null,
   setSelectedWorkId: (selectedWorkId: string | null) => set({ selectedWorkId }),
   pendingPluginAddress: null,
-  requestPluginInstall: (address: string) => set({ pendingPluginAddress: address }),
-  clearPluginInstall: () => set({ pendingPluginAddress: null })
+  pendingPluginConfig: null,
+  requestPluginInstall: (address: string, config?: string) =>
+    set({ pendingPluginAddress: address, pendingPluginConfig: config ?? null }),
+  clearPluginInstall: () => set({ pendingPluginAddress: null, pendingPluginConfig: null })
 }))

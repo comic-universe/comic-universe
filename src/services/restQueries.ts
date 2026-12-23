@@ -7,6 +7,7 @@ import {
   dbList,
   dbUpsert,
   getChapterPages,
+  getPluginConfigStatus,
   getLibraryChapterPages,
   getLibraryComic,
   listChaptersByComicId,
@@ -41,7 +42,8 @@ export const restQueryKeys = {
   chaptersByComicId: (comicId: string) => ['rest', 'chapters', 'comic', comicId] as const,
   chapterPages: (chapterId: string) => ['rest', 'chapters', chapterId, 'pages'] as const,
   libraryChapterPages: (comicId: string, chapterId: string) =>
-    ['rest', 'library', 'chapters', comicId, chapterId, 'pages'] as const
+    ['rest', 'library', 'chapters', comicId, chapterId, 'pages'] as const,
+  pluginConfig: ['rest', 'plugins', 'config'] as const
 }
 
 export function useApiHealthQuery() {
@@ -155,5 +157,14 @@ export function useDownloadLibraryChaptersOfflineMutation() {
     { comicId: string; payload: DownloadOfflineChaptersPayload }
   >({
     mutationFn: ({ comicId, payload }) => downloadLibraryChaptersOffline(comicId, payload)
+  })
+}
+
+/** Which installed plugins have settings on this device (never the settings themselves). */
+export function usePluginConfigStatusQuery() {
+  return useQuery({
+    queryKey: restQueryKeys.pluginConfig,
+    queryFn: getPluginConfigStatus,
+    select: (status) => new Set(status.configured)
   })
 }

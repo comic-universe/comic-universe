@@ -2,9 +2,11 @@
 
 mod address;
 mod client;
+mod config;
 mod network;
 mod sanitize;
 
-pub use address::parse_plugin_address;
+pub use address::{parse_plugin_address, plugin_setup_page};
 pub use client::{call_plugin, PluginAction, PluginCallError};
+pub use config::PluginConfigStore;
 pub use network::PublicOnlyResolver;

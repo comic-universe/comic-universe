@@ -306,7 +306,12 @@
       "cancel": "Cancelar",
       "add": "Adicionar plugin",
       "update": "Atualizar plugin",
-      "failed": "Não foi possível adicionar o plugin"
+      "failed": "Não foi possível adicionar o plugin",
+      "withConfig": "Vem com as suas definições da página do plugin. Ficam neste dispositivo e só são enviadas a este plugin, por isso quem o gere recebe-as.",
+      "replacesConfig": "Substituem as definições que tem neste dispositivo.",
+      "badConfig": "As definições desta ligação não podem ser usadas. Abra novamente a página de configuração do plugin.",
+      "needsSetup": "Este plugin precisa das suas definições, uma chave de API, por exemplo. Depois de o adicionar, configure-o em Definições → Plugins.",
+      "configSaveFailed": "O plugin foi adicionado, mas não foi possível guardar as definições."
     },
     "sync": {
       "synced": "Sincronizado com a sua conta",
@@ -321,6 +326,15 @@
       "accountRefused": "A sua conta não aceitou esta alteração.",
       "comicsRemoved_one": "{{count}} banda desenhada removida com eles.",
       "comicsRemoved_other": "{{count}} bandas desenhadas removidas com eles."
+    },
+    "setup": {
+      "open": "Configurar",
+      "change": "Alterar definições",
+      "forget": "Esquecer definições",
+      "forgotten": "Definições de {{name}} esquecidas.",
+      "needed": "Precisa de configuração",
+      "neededHint": "Dê-lhe as suas definições na página dele antes de o usar. As definições ficam em cada dispositivo.",
+      "saved": "Definições guardadas neste dispositivo"
     }
   },
   "updates": {

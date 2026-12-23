@@ -88,9 +88,53 @@ pub fn parse_plugin_address(raw: &str) -> Result<PluginAddress, String> {
     })
 }
 
+/// The plugin's setup page, where people give it their settings: opened in the browser, so it
+/// must be on the plugin's own site (same scheme, host and port), never anywhere a plugin likes.
+pub fn plugin_setup_page(endpoint: &str, raw: &str) -> Result<String, String> {
+    let plugin = parse_plugin_address(endpoint)?;
+    let raw = raw.trim();
+    if raw.is_empty() || raw.len() > 500 || raw.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("The plugin's setup page isn't a valid address".to_string());
+    }
+    let page: Uri = raw.parse().map_err(|_| "The plugin's setup page isn't a valid address".to_string())?;
+    let plugin_uri: Uri = plugin.endpoint.parse().map_err(|_| "The plugin address is invalid".to_string())?;
+    let same_site = page.scheme_str() == plugin_uri.scheme_str()
+        && page.authority().is_some_and(|authority| {
+            !authority.as_str().contains('@')
+                && authority.host().eq_ignore_ascii_case(plugin_uri.host().unwrap_or_default())
+                && authority.port_u16() == plugin_uri.port_u16()
+        });
+    if !same_site {
+        return Err("The plugin's setup page must be on the plugin's own site".to_string());
+    }
+    Ok(page.to_string())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::parse_plugin_address;
+    use super::{parse_plugin_address, plugin_setup_page};
+
+    #[test]
+    fn setup_pages_stay_on_the_plugin_site() {
+        let endpoint = "https://plugin.example.com/api";
+        for page in ["https://plugin.example.com/setup", "https://PLUGIN.example.com/en/setup?from=app#keys"] {
+            assert!(plugin_setup_page(endpoint, page).is_ok(), "{page}");
+        }
+        for page in [
+            "",
+            "https://evil.example.com/setup",
+            "https://plugin.example.com.evil.example/setup",
+            "http://plugin.example.com/setup",
+            "https://plugin.example.com:8443/setup",
+            "https://user@plugin.example.com/setup",
+            "javascript:alert(1)",
+            "/setup",
+            "https://plugin.example.com/a b",
+        ] {
+            assert!(plugin_setup_page(endpoint, page).is_err(), "{page}");
+        }
+        assert!(plugin_setup_page("https://93.184.216.34/api", "https://93.184.216.34/setup").is_err());
+    }
 
     #[test]
     fn accepts_public_https_and_normalizes() {

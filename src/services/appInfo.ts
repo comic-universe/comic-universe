@@ -25,6 +25,9 @@ export type AppLink =
   | 'privacy'
 
 export const openAppLink = (link: AppLink) => invoke<void>('open_app_link', { link })
+/** A plugin's setup page, in the browser. Rust opens it only on the plugin's own site. */
+export const openPluginSetup = (endpoint: string, url: string) =>
+  invoke<void>('open_plugin_setup', { endpoint, url })
 
 export const useAppInfoQuery = () =>
   useQuery({

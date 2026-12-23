@@ -112,7 +112,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     sync_chapters_offline_status(&service, &paths.comics)
         .map_err(|error| boxed_error(format!("Failed to sync offline chapter status: {error}")))?;
 
-    match start_rest_api(service, admin_service, library_service, paths.comics.clone()) {
+    match start_rest_api(service, admin_service, library_service, paths.comics.clone(), paths.settings.clone()) {
         Ok(api) => {
             let endpoint = api.endpoint();
             println!(
@@ -457,7 +457,8 @@ pub fn run() {
             crate::about::get_app_info,
             crate::about::open_app_link,
             crate::updates::open_account_page,
-            crate::updates::get_app_version
+            crate::updates::get_app_version,
+            crate::presentation::open_plugin_setup
         ])
         .setup(setup_app)
         .on_page_load(|window, _| emit_endpoint_on_page_load(window))

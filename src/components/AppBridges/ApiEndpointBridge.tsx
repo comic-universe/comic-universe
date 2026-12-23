@@ -55,7 +55,7 @@ export const ApiEndpointBridge: FC = () => {
             // A link only opens the install sheet; nothing is saved until the user confirms.
             const result = processDeepLinkUrl(raw)
             if (result?.kind === 'plugin-install') {
-              useAppStore.getState().requestPluginInstall(result.address)
+              useAppStore.getState().requestPluginInstall(result.address, result.config)
             }
           }
         }

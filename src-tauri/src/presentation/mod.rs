@@ -18,7 +18,7 @@ use axum::{
     extract::{Path, Query, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use mime_guess::from_path;
@@ -34,6 +34,14 @@ use crate::{
     infrastructure::{build_variant_cbz_relative_path_from_parts, resolve_variant_cbz_path},
 };
 pub use dto::ApiEndpointPayload;
+
+/// Opens an installed plugin's setup page in the browser, if it's on the plugin's own site.
+#[tauri::command]
+pub fn open_plugin_setup(app: tauri::AppHandle, endpoint: String, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let page = crate::plugins::plugin_setup_page(&endpoint, &url)?;
+    app.opener().open_url(page, None::<&str>).map_err(|error| error.to_string())
+}
 use dto::{
     ChapterPage, ChapterPagesResponse, DeleteResponse, ErrorResponse, FindBody, HealthResponse,
     DownloadOfflineChaptersBody, DownloadOfflineChaptersResponse,
@@ -49,6 +57,8 @@ struct RestState {
     library_service: LibraryService,
     admin_enabled: bool,
     comics_dir: PathBuf,
+    /// What users gave plugins on their setup pages: never through the `/api/db` routes.
+    plugin_config: std::sync::Arc<crate::plugins::PluginConfigStore>,
 }
 
 #[derive(Clone)]
@@ -64,6 +74,9 @@ struct CbzPageEntry {
         image_proxy::proxy_image,
         plugin_routes::inspect_plugin,
         plugin_routes::call_installed_plugin,
+        plugin_routes::save_plugin_config,
+        plugin_routes::forget_plugin_config,
+        plugin_routes::plugin_config_status,
         upsert_record,
         get_record,
         list_records,
@@ -103,6 +116,8 @@ struct CbzPageEntry {
             plugin_routes::InspectPluginBody,
             plugin_routes::PluginPreview,
             plugin_routes::CallPluginBody,
+            plugin_routes::SavePluginConfigBody,
+            plugin_routes::PluginConfigStatus,
             UpsertBody,
             FindBody,
             HealthResponse,
@@ -155,6 +170,7 @@ pub fn start_rest_api(
     admin_service: AdminService,
     library_service: LibraryService,
     comics_dir: PathBuf,
+    settings_dir: PathBuf,
 ) -> Result<RestApiState, String> {
     let preferred_port = std::env::var("REST_API_PORT")
         .ok()
@@ -180,6 +196,9 @@ pub fn start_rest_api(
         library_service,
         admin_enabled: admin_endpoints_enabled(),
         comics_dir,
+        plugin_config: std::sync::Arc::new(crate::plugins::PluginConfigStore::new(
+            settings_dir.join("plugin-config.json"),
+        )),
     });
 
     async_runtime::spawn(async move {
@@ -268,6 +287,11 @@ fn build_router(state: RestState) -> Router {
         .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/plugins/inspect", post(plugin_routes::inspect_plugin))
         .route("/api/plugins/call", post(plugin_routes::call_installed_plugin))
+        .route(
+            "/api/plugins/config",
+            get(plugin_routes::plugin_config_status).post(plugin_routes::save_plugin_config),
+        )
+        .route("/api/plugins/config/{plugin_id}", delete(plugin_routes::forget_plugin_config))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
         .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()));
@@ -422,6 +446,13 @@ async fn delete_record(
     Path((table, id)): Path<(String, String)>,
 ) -> Result<Json<DeleteResponse>, (StatusCode, String)> {
     let deleted = state.service.delete(&table, &id).map_err(internal_error)?;
+    // A removed plugin's settings go with it.
+    if table == "plugins" {
+        state
+            .plugin_config
+            .remove(&id)
+            .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error))?;
+    }
     Ok(Json(DeleteResponse { deleted }))
 }
 

@@ -515,6 +515,29 @@ export function callPlugin<T>(
   return postLocal<T>("/plugins/call", { pluginId, action, body }, 60_000);
 }
 
+/**
+ * A plugin's settings from its setup page, kept by Rust on this device only and sent only to
+ * that plugin. Nothing can read them back: the app only learns which plugins have some.
+ */
+export interface PluginConfigStatus {
+  configured: string[];
+}
+
+export function savePluginConfig(pluginId: string, config: string): Promise<PluginConfigStatus> {
+  return postLocal<PluginConfigStatus>("/plugins/config", { pluginId, config }, 10_000);
+}
+
+export async function forgetPluginConfig(pluginId: string): Promise<PluginConfigStatus> {
+  return requestJson<PluginConfigStatus>(
+    `${runtimeApiBaseUrl}/plugins/config/${encodeURIComponent(pluginId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function getPluginConfigStatus(): Promise<PluginConfigStatus> {
+  return requestJson<PluginConfigStatus>(`${runtimeApiBaseUrl}/plugins/config`);
+}
+
 /** Looks up a plugin address without installing anything. */
 export function inspectPlugin(address: string): Promise<PluginPreview> {
   return postLocal<PluginPreview>("/plugins/inspect", { address }, 30_000);

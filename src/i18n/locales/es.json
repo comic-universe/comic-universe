@@ -306,7 +306,12 @@
       "cancel": "Cancelar",
       "add": "Añadir plugin",
       "update": "Actualizar plugin",
-      "failed": "No se pudo añadir el plugin"
+      "failed": "No se pudo añadir el plugin",
+      "withConfig": "Trae tus ajustes de la página del plugin. Se quedan en este dispositivo y solo se envían a este plugin, así que quien lo gestiona los recibe.",
+      "replacesConfig": "Sustituyen los ajustes que tiene en este dispositivo.",
+      "badConfig": "Los ajustes de este enlace no se pueden usar. Vuelve a abrir la página de configuración del plugin.",
+      "needsSetup": "Este plugin necesita tus ajustes, por ejemplo una clave de API. Después de añadirlo, configúralo en Ajustes → Plugins.",
+      "configSaveFailed": "El plugin se añadió, pero no se pudieron guardar sus ajustes."
     },
     "sync": {
       "synced": "Sincronizado con tu cuenta",
@@ -321,6 +326,15 @@
       "accountRefused": "Tu cuenta no aceptó este cambio.",
       "comicsRemoved_one": "{{count}} cómic quitado con ellos.",
       "comicsRemoved_other": "{{count}} cómics quitados con ellos."
+    },
+    "setup": {
+      "open": "Configurar",
+      "change": "Cambiar ajustes",
+      "forget": "Olvidar ajustes",
+      "forgotten": "Ajustes de {{name}} olvidados.",
+      "needed": "Necesita configuración",
+      "neededHint": "Dale tus ajustes en su página antes de usarlo. Los ajustes se quedan en cada dispositivo.",
+      "saved": "Ajustes guardados en este dispositivo"
     }
   },
   "updates": {

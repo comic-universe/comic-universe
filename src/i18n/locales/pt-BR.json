@@ -306,7 +306,12 @@
       "cancel": "Cancelar",
       "add": "Adicionar plugin",
       "update": "Atualizar plugin",
-      "failed": "Não foi possível adicionar o plugin"
+      "failed": "Não foi possível adicionar o plugin",
+      "withConfig": "Ele vem com suas configurações da página do plugin. Elas ficam neste aparelho e só são enviadas a este plugin, então quem o mantém as recebe.",
+      "replacesConfig": "Elas substituem as configurações que ele tem neste aparelho.",
+      "badConfig": "As configurações deste link não podem ser usadas. Abra de novo a página de configuração do plugin.",
+      "needsSetup": "Este plugin precisa das suas configurações, uma chave de API, por exemplo. Depois de adicioná-lo, configure-o em Configurações → Plugins.",
+      "configSaveFailed": "O plugin foi adicionado, mas as configurações dele não puderam ser salvas."
     },
     "sync": {
       "synced": "Sincronizado com sua conta",
@@ -321,6 +326,15 @@
       "accountRefused": "Sua conta não aceitou essa alteração.",
       "comicsRemoved_one": "{{count}} quadrinho removido junto.",
       "comicsRemoved_other": "{{count}} quadrinhos removidos junto."
+    },
+    "setup": {
+      "open": "Configurar",
+      "change": "Alterar configurações",
+      "forget": "Esquecer configurações",
+      "forgotten": "Configurações de {{name}} esquecidas.",
+      "needed": "Precisa ser configurado",
+      "neededHint": "Dê suas configurações na página dele antes de usar. As configurações ficam em cada aparelho.",
+      "saved": "Configurações salvas neste aparelho"
     }
   },
   "updates": {

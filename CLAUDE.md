@@ -74,6 +74,17 @@ npx tauri android build --apk --target aarch64
     only in debug builds (`cfg!(debug_assertions)`), for plugin development.
   * Built-in AniList (`plugin:anilist`) can't be replaced and is restored at
     startup.
+  * **Plugin settings** (API keys, logins) come only in the install link
+    (`&config=`, from the plugin's own setup page) and are confirmed in the
+    install sheet. Rust keeps them in `plugin-config.json` in the settings
+    folder (`plugins/config.rs`, mode 0600), outside `/api/db`, tied to the
+    plugin's id and address, and sends them only to that address, in
+    `X-Comic-Universe-Config`, never following a redirect with them. They never
+    sync, never go to the website and are never shown or logged; the interface
+    only learns which plugins have them (`GET /api/plugins/config`). A
+    metadata `setup: { url, required }` opens only a page on the plugin's own
+    site (`plugin_setup_page`). Apps before 3.1 ignore `config`, so a plugin
+    must still install without it ("Needs setup").
 * **Keep the content security policy tight** (`tauri.conf.json`). Images from
   new hosts go through the image proxy (`/api/proxy/image`), which also
   refuses local and private addresses.

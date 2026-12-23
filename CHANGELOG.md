@@ -2,6 +2,10 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
+## 3.1.0
+
+- **Plugin settings**: a plugin that needs an API key or a login asks for it on its own page, and its "Add to Comic Universe" link brings it to the app. The app shows it comes with settings before adding the plugin, keeps them on this device only (they never sync and never reach the Comic Universe website) and sends them only to that plugin. On another device the plugin shows **Needs setup** with a button to its page; Settings → Plugins can change or forget them.
+
 ## 3.0.0
 
 Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on Android too.

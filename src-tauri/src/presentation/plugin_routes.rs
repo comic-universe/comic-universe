@@ -1,7 +1,11 @@
 //! Plugin installs and calls. The webview never talks to a plugin directly: it names an
 //! installed plugin and an action, and Rust makes the request (see `crate::plugins`).
 
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    Json,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -46,6 +50,21 @@ pub struct CallPluginBody {
     pub body: Value,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SavePluginConfigBody {
+    pub plugin_id: String,
+    /// What the plugin's setup page put in the install link, unchanged.
+    pub config: String,
+}
+
+/// Which installed plugins have settings on this device. The settings themselves never leave Rust.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginConfigStatus {
+    pub configured: Vec<String>,
+}
+
 fn rejected(message: impl Into<String>) -> (StatusCode, String) {
     (StatusCode::BAD_REQUEST, message.into())
 }
@@ -57,8 +76,13 @@ fn call_error(error: PluginCallError) -> (StatusCode, String) {
     }
 }
 
-async fn run_call(endpoint: String, action: PluginAction, body: Value) -> Result<Value, (StatusCode, String)> {
-    tokio::task::spawn_blocking(move || call_plugin(&endpoint, action, &body))
+async fn run_call(
+    endpoint: String,
+    action: PluginAction,
+    body: Value,
+    config: Option<String>,
+) -> Result<Value, (StatusCode, String)> {
+    tokio::task::spawn_blocking(move || call_plugin(&endpoint, action, &body, config.as_deref()))
         .await
         .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?
         .map_err(call_error)
@@ -102,7 +126,7 @@ pub async fn inspect_plugin(
 
     let mut last_error = None;
     for candidate in candidates {
-        match run_call(candidate.endpoint.clone(), PluginAction::Metadata, Value::Null).await {
+        match run_call(candidate.endpoint.clone(), PluginAction::Metadata, Value::Null, None).await {
             Ok(metadata) if metadata.is_object() => {
                 let installed = state
                     .service
@@ -153,5 +177,81 @@ pub async fn call_installed_plugin(
         .map_err(super::internal_error)?
         .ok_or_else(|| rejected("That plugin isn't installed"))?;
     let endpoint = stored_endpoint(&record.data).ok_or_else(|| rejected("The plugin has no address"))?;
-    Ok(Json(run_call(endpoint, payload.action, payload.body).await?))
+    let config = state.plugin_config.get(&record.id, &endpoint);
+    Ok(Json(run_call(endpoint, payload.action, payload.body, config).await?))
+}
+
+fn installed_endpoint(state: &RestState, plugin_id: &str) -> Result<String, (StatusCode, String)> {
+    let record = state
+        .service
+        .get("plugins", plugin_id)
+        .map_err(super::internal_error)?
+        .ok_or_else(|| rejected("That plugin isn't installed"))?;
+    stored_endpoint(&record.data).ok_or_else(|| rejected("The plugin has no address"))
+}
+
+/// Keeps the settings a plugin's setup page gave it, on this device only.
+#[utoipa::path(
+    post,
+    path = "/api/plugins/config",
+    tag = "plugins",
+    request_body = SavePluginConfigBody,
+    responses(
+        (status = 200, description = "Saved", body = PluginConfigStatus),
+        (status = 400, description = "Unknown plugin or settings not allowed")
+    )
+)]
+pub async fn save_plugin_config(
+    State(state): State<RestState>,
+    Json(payload): Json<SavePluginConfigBody>,
+) -> Result<Json<PluginConfigStatus>, (StatusCode, String)> {
+    let endpoint = installed_endpoint(&state, &payload.plugin_id)?;
+    state
+        .plugin_config
+        .set(&payload.plugin_id, &endpoint, &payload.config)
+        .map_err(rejected)?;
+    Ok(Json(configured_plugins(&state)?))
+}
+
+/// Forgets a plugin's settings on this device.
+#[utoipa::path(
+    delete,
+    path = "/api/plugins/config/{plugin_id}",
+    tag = "plugins",
+    params(("plugin_id" = String, Path, description = "Installed plugin id")),
+    responses((status = 200, description = "Forgotten", body = PluginConfigStatus))
+)]
+pub async fn forget_plugin_config(
+    State(state): State<RestState>,
+    Path(plugin_id): Path<String>,
+) -> Result<Json<PluginConfigStatus>, (StatusCode, String)> {
+    state
+        .plugin_config
+        .remove(&plugin_id)
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error))?;
+    Ok(Json(configured_plugins(&state)?))
+}
+
+/// Which installed plugins have settings here.
+#[utoipa::path(
+    get,
+    path = "/api/plugins/config",
+    tag = "plugins",
+    responses((status = 200, description = "Plugins with settings", body = PluginConfigStatus))
+)]
+pub async fn plugin_config_status(
+    State(state): State<RestState>,
+) -> Result<Json<PluginConfigStatus>, (StatusCode, String)> {
+    Ok(Json(configured_plugins(&state)?))
+}
+
+fn configured_plugins(state: &RestState) -> Result<PluginConfigStatus, (StatusCode, String)> {
+    let installed: Vec<(String, String)> = state
+        .service
+        .list("plugins", Some(1000), None)
+        .map_err(super::internal_error)?
+        .into_iter()
+        .filter_map(|record| stored_endpoint(&record.data).map(|endpoint| (record.id, endpoint)))
+        .collect();
+    Ok(PluginConfigStatus { configured: state.plugin_config.configured(&installed) })
 }

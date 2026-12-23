@@ -306,7 +306,12 @@
       "cancel": "Cancel",
       "add": "Add plugin",
       "update": "Update plugin",
-      "failed": "Couldn't add the plugin"
+      "failed": "Couldn't add the plugin",
+      "withConfig": "It comes with your settings from the plugin's page. They stay on this device and are sent only to this plugin, so whoever runs it receives them.",
+      "replacesConfig": "They replace the settings it has on this device.",
+      "badConfig": "The settings in this link can't be used. Open the plugin's setup page again.",
+      "needsSetup": "This plugin needs your settings, an API key for example. After adding it, set it up from Settings → Plugins.",
+      "configSaveFailed": "The plugin was added, but its settings couldn't be saved."
     },
     "sync": {
       "synced": "Synced with your account",
@@ -321,6 +326,15 @@
       "accountRefused": "Your account didn't accept this change.",
       "comicsRemoved_one": "{{count}} comic removed with them.",
       "comicsRemoved_other": "{{count}} comics removed with them."
+    },
+    "setup": {
+      "open": "Set up",
+      "change": "Change settings",
+      "forget": "Forget settings",
+      "forgotten": "Settings for {{name}} forgotten.",
+      "needed": "Needs setup",
+      "neededHint": "Give it your settings on its page before using it. Settings stay on each device.",
+      "saved": "Settings saved on this device"
     }
   },
   "updates": {

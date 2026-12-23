@@ -18,6 +18,9 @@ export interface PluginMetadataResponse {
   capabilities?: string[] | { metadata?: boolean; content?: boolean }
   features?: PluginFeatureFlags
   sources?: PluginSourceMetadata[]
+  /** The plugin's page where people give it their settings (API keys, logins…). */
+  setup?: { url?: string; required?: boolean }
 }
 
-export type DeepLinkProcessResult = { kind: 'plugin-install'; address: string }
+/** `config`: settings the plugin's setup page put in the link, kept on this device only. */
+export type DeepLinkProcessResult = { kind: 'plugin-install'; address: string; config?: string }

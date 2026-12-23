@@ -1,13 +1,17 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { CloudOff, Loader2, RefreshCw, Trash2, X } from 'lucide-react'
+import { CloudOff, KeyRound, Loader2, RefreshCw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
 import {
+  forgetPluginConfig,
   isWebsiteRefusal,
+  openPluginSetup,
+  restQueryKeys,
   useDbListQuery,
+  usePluginConfigStatusQuery,
   WebsiteRequestError,
   type DbRecord,
   type LibraryListItem
@@ -25,6 +29,13 @@ import { useAppStore, usePluginSyncStore } from 'stores'
 import { cn } from 'utils'
 import { listInstalledPlugins, type PluginRecordData } from '../SearchContentWindow/pluginApi'
 
+/** The setup page saved with the plugin (`describePlugin` kept it only on the plugin's own site). */
+const setupOf = (value: unknown): { url: string; required: boolean } | null => {
+  if (!value || typeof value !== 'object') return null
+  const { url, required } = value as { url?: unknown; required?: unknown }
+  return typeof url === 'string' && url ? { url, required: required === true } : null
+}
+
 export interface PluginsWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
   /** Endpoint of a plugin to scroll to and highlight, e.g. right after a deep-link install. */
@@ -41,6 +52,7 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const pluginsQuery = useDbListQuery<PluginRecordData>('plugins', 500, 0)
+  const configured = usePluginConfigStatusQuery().data
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
   // The plugin being removed and the comics that go with it (null while they're looked up).
   const [removal, setRemoval] = useState<{ id: string; comics: LibraryListItem[] | null } | null>(
@@ -124,6 +136,19 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
       await afterComicsRemoved(queryClient, await removePluginEverywhere(record))
     })
   }
+
+  const openSetup = (endpoint: string, url: string) =>
+    void openPluginSetup(endpoint, url).catch((error) =>
+      toast.error(t('plugins.errors.actionFailed'), {
+        description: error instanceof Error ? error.message : String(error)
+      })
+    )
+
+  const forgetSettings = (id: string, name: string) =>
+    withBusy(id, async () => {
+      queryClient.setQueryData(restQueryKeys.pluginConfig, await forgetPluginConfig(id))
+      toast.success(t('plugins.setup.forgotten', { name }))
+    })
 
   const syncStatus = usePluginSyncStore((state) => state.status)
   const signedIn = useAppStore((state) => Boolean(state.account?.token))
@@ -213,6 +238,9 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
             const isBusy = busyIds.has(plugin.id)
             const removing = removal?.id === plugin.id ? removal : null
             const comicsToRemove = removing?.comics ?? []
+            const setup = setupOf(record?.data.setup)
+            const hasSettings = Boolean(configured?.has(plugin.id))
+            const needsSetup = Boolean(setup?.required && configured && !hasSettings)
             const isHighlighted =
               highlighted !== null && normalizeBaseUrl(plugin.endpoint) === highlighted
             return (
@@ -257,7 +285,44 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
                         {t('plugins.languages', { count: plugin.languageCodes.length })}
                       </Badge>
                     ) : null}
+                    {needsSetup ? (
+                      <Badge className="bg-yellow-400 px-1.5 py-0 text-[10px] text-black">
+                        {t('plugins.setup.needed')}
+                      </Badge>
+                    ) : null}
                   </div>
+                  {setup || hasSettings ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      {setup ? (
+                        <Button
+                          type="button"
+                          variant={needsSetup ? 'default' : 'outline'}
+                          size="sm"
+                          className="h-8 pointer-coarse:h-10"
+                          onClick={() => openSetup(plugin.endpoint, setup.url)}
+                        >
+                          <KeyRound className="size-3.5" />
+                          {hasSettings ? t('plugins.setup.change') : t('plugins.setup.open')}
+                        </Button>
+                      ) : null}
+                      {hasSettings ? (
+                        <>
+                          <span className="text-xs text-muted-foreground">{t('plugins.setup.saved')}</span>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline disabled:opacity-50 pointer-coarse:min-h-10"
+                            onClick={() => void forgetSettings(plugin.id, plugin.name)}
+                          >
+                            {t('plugins.setup.forget')}
+                          </button>
+                        </>
+                      ) : null}
+                      {needsSetup ? (
+                        <p className="w-full text-xs text-muted-foreground">{t('plugins.setup.neededHint')}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {comicsToRemove.length ? (
                     <div
                       role="alert"

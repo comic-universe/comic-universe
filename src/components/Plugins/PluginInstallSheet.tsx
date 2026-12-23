@@ -1,7 +1,7 @@
 import { FC, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from 'components/ui/badge'
 import { Button } from 'components/ui/button'
@@ -13,8 +13,8 @@ import {
   SheetHeader,
   SheetTitle
 } from 'components/ui/sheet'
-import { dbList, inspectPlugin, type PluginPreview } from 'services'
-import { describePlugin, notifyPluginInstalled, savePlugin } from 'services/deepLink'
+import { dbList, inspectPlugin, restQueryKeys, savePluginConfig, type PluginPreview } from 'services'
+import { describePlugin, isValidPluginConfig, notifyPluginInstalled, savePlugin } from 'services/deepLink'
 import { addPluginToAccount } from 'services/pluginSync'
 import { useAppStore } from 'stores'
 
@@ -31,11 +31,14 @@ const findTagOwner = async (preview: PluginPreview, tag: string | null): Promise
 /**
  * Every plugin install ends here, from a link on the plugin's page: the app looks the
  * address up (through Rust), shows what it found, and saves nothing until the user confirms.
+ * Settings from the plugin's setup page, if the link has them, are saved with it: on this
+ * device only, through Rust, which sends them only to this plugin.
  */
 export const PluginInstallSheet: FC = () => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const address = useAppStore((state) => state.pendingPluginAddress)
+  const config = useAppStore((state) => state.pendingPluginConfig)
   const close = useAppStore((state) => state.clearPluginInstall)
   const [saving, setSaving] = useState(false)
 
@@ -52,7 +55,8 @@ export const PluginInstallSheet: FC = () => {
   })
 
   const found = lookup.data
-  const blocked = Boolean(found?.preview.builtIn || found?.tagOwner)
+  const badConfig = Boolean(config && !isValidPluginConfig(config))
+  const blocked = Boolean(found?.preview.builtIn || found?.tagOwner || badConfig)
 
   const confirm = async () => {
     if (!found || blocked) return
@@ -73,6 +77,18 @@ export const PluginInstallSheet: FC = () => {
       }
       const saved = await savePlugin(found.preview)
       await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
+      if (config) {
+        try {
+          queryClient.setQueryData(
+            restQueryKeys.pluginConfig,
+            await savePluginConfig(found.preview.installedId ?? found.preview.id, config)
+          )
+        } catch (error) {
+          toast.error(t('plugins.install.configSaveFailed'), {
+            description: error instanceof Error ? error.message : undefined
+          })
+        }
+      }
       toast.success(t('plugins.add.success', { name: saved.name }))
       notifyPluginInstalled(found.preview.endpoint)
       close()
@@ -159,6 +175,22 @@ export const PluginInstallSheet: FC = () => {
           )}
           {found?.preview.installedId && !blocked && (
             <p className="text-sm text-muted-foreground">{t('plugins.install.alreadyInstalled')}</p>
+          )}
+          {found && config && !badConfig && (
+            <p className="flex items-start gap-2 text-sm text-muted-foreground">
+              <KeyRound className="mt-0.5 size-4 shrink-0 text-yellow-400" />
+              <span>
+                {t('plugins.install.withConfig')}
+                {found.preview.installedId ? ` ${t('plugins.install.replacesConfig')}` : null}
+              </span>
+            </p>
+          )}
+          {found && badConfig && <p className="text-sm text-destructive">{t('plugins.install.badConfig')}</p>}
+          {found && !config && found.description.setup?.required && !found.preview.installedId && (
+            <p className="flex items-start gap-2 text-sm text-muted-foreground">
+              <KeyRound className="mt-0.5 size-4 shrink-0" />
+              <span>{t('plugins.install.needsSetup')}</span>
+            </p>
           )}
         </div>
 

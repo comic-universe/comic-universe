@@ -2,10 +2,24 @@ import { dbUpsert, normalizePluginFeatures, type PluginPreview } from 'services'
 import type { PluginSourceMetadata } from './types'
 import { normalizePluginTag, SUPPORTED_DEEP_LINK_PROTOCOLS } from './utils'
 
+/** What the app keeps of a link's settings: one header-safe value (Rust checks it again). */
+export const MAX_PLUGIN_CONFIG_CHARS = 4096
+export const isValidPluginConfig = (value: string): boolean =>
+  value.length > 0 && value.length <= MAX_PLUGIN_CONFIG_CHARS && /^[\x21-\x7e]+$/.test(value)
+
 /**
- * The address in `comic-universe://plugin/install?url=…`. Everything else a link carries
- * (name, tag, metadata address) is ignored: the plugin describes itself, through the app.
+ * `comic-universe://plugin/install?url=…[&config=…]`: the plugin's address and, from its setup
+ * page, the user's settings for it. Everything else a link carries (name, tag, metadata
+ * address) is ignored: the plugin describes itself, through the app. Apps before 3.1 read only
+ * `url`, so such a link still installs the plugin there, without settings.
  */
+export const parsePluginInstallLink = (raw: string): { address: string; config?: string } | null => {
+  const address = parsePluginInstallDeepLink(raw)
+  if (!address) return null
+  const config = new URL(raw).searchParams.get('config')?.trim()
+  return config ? { address, config } : { address }
+}
+
 export const parsePluginInstallDeepLink = (raw: string): string | null => {
   let url: URL
   try {
@@ -61,6 +75,22 @@ const sourcesOf = (value: unknown): PluginSourceMetadata[] =>
         .slice(0, 50)
     : []
 
+/** The setup page, only on the plugin's own site (Rust checks it again before opening it). */
+const setupOf = (value: unknown, endpoint: string): { url: string; required: boolean } | null => {
+  if (!value || typeof value !== 'object') return null
+  const record = value as { url?: unknown; required?: unknown }
+  const raw = text(record.url, 500)
+  if (!raw) return null
+  try {
+    const page = new URL(raw)
+    const plugin = new URL(endpoint)
+    if (page.protocol !== plugin.protocol || page.host !== plugin.host || page.username || page.password) return null
+    return { url: page.toString(), required: record.required === true }
+  } catch {
+    return null
+  }
+}
+
 /** The plugin as it will be saved, built only from known, size-limited fields. */
 export const describePlugin = (preview: PluginPreview) => {
   const metadata = preview.metadata
@@ -73,7 +103,8 @@ export const describePlugin = (preview: PluginPreview) => {
     languageCodes: textList(metadata.languageCodes, 50, 20),
     capabilities: capabilitiesOf(metadata.capabilities),
     features: normalizePluginFeatures(metadata.features),
-    sources: sourcesOf(metadata.sources)
+    sources: sourcesOf(metadata.sources),
+    setup: setupOf(metadata.setup, preview.endpoint)
   }
 }
 

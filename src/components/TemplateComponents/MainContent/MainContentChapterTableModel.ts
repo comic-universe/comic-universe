@@ -70,7 +70,8 @@ const getChapterLanguages = (chapter: ResolvedChapterRecord): string[] => {
 export const mapChapterToRow = (
   chapter: ResolvedChapterRecord,
   progressByChapterId?: Map<string, number>,
-  pendingOfflineChapterIds?: Set<string>
+  pendingOfflineChapterIds?: Set<string>,
+  keptChapterIds?: Set<string>
 ): ChapterRowModel => {
   const variantChapterId =
     typeof chapter.data.variantChapterId === 'string' ? chapter.data.variantChapterId : ''
@@ -87,6 +88,7 @@ export const mapChapterToRow = (
       ? (rawRecord.offline as Record<string, unknown>)
       : null
   const isOffline =
+    keptChapterIds?.has(chapter.id) === true ||
     offlineRecord?.available === true ||
     (typeof offlineRecord?.cbzFile === 'string' && offlineRecord.cbzFile.trim().length > 0)
   const isOfflineDownloading = pendingOfflineChapterIds?.has(chapter.id) ?? false

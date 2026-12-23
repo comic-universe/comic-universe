@@ -1,6 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   apiHealthCheck,
+  getDownloadSettings,
+  listDownloads,
+  pauseDownload,
+  removeDownload,
+  resumeDownload,
+  saveDownloadSettings,
+  startDownload,
+  type DownloadStatus,
+  type TorrentNetwork,
   downloadLibraryChaptersOffline,
   deleteLibraryComic,
   dbFind,
@@ -43,7 +52,9 @@ export const restQueryKeys = {
   chapterPages: (chapterId: string) => ['rest', 'chapters', chapterId, 'pages'] as const,
   libraryChapterPages: (comicId: string, chapterId: string) =>
     ['rest', 'library', 'chapters', comicId, chapterId, 'pages'] as const,
-  pluginConfig: ['rest', 'plugins', 'config'] as const
+  pluginConfig: ['rest', 'plugins', 'config'] as const,
+  downloads: ['rest', 'downloads'] as const,
+  downloadSettings: ['rest', 'downloads', 'settings'] as const
 }
 
 export function useApiHealthQuery() {
@@ -166,5 +177,43 @@ export function usePluginConfigStatusQuery() {
     queryKey: restQueryKeys.pluginConfig,
     queryFn: getPluginConfigStatus,
     select: (status) => new Set(status.configured)
+  })
+}
+
+const ACTIVE_DOWNLOAD_STATES = new Set(['queued', 'starting', 'downloading'])
+
+/** Every download, followed every second and a half while one is running. */
+export function useDownloadsQuery() {
+  return useQuery({
+    queryKey: restQueryKeys.downloads,
+    queryFn: listDownloads,
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some((download) => ACTIVE_DOWNLOAD_STATES.has(download.state)) ? 1500 : 10_000
+  })
+}
+
+export function useDownloadSettingsQuery() {
+  return useQuery({ queryKey: restQueryKeys.downloadSettings, queryFn: getDownloadSettings })
+}
+
+export function useSaveDownloadSettingsMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (torrentNetwork: TorrentNetwork) => saveDownloadSettings(torrentNetwork),
+    onSuccess: (settings) => queryClient.setQueryData(restQueryKeys.downloadSettings, settings)
+  })
+}
+
+/** Pause, resume, remove or keep a download; the list follows. */
+export function useDownloadActionMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ action, download }: { action: 'pause' | 'resume' | 'remove' | 'keep'; download: DownloadStatus }) => {
+      if (action === 'pause') await pauseDownload(download.id)
+      else if (action === 'resume') await resumeDownload(download.id)
+      else if (action === 'remove') await removeDownload(download.id)
+      else await startDownload(download, true)
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: restQueryKeys.downloads })
   })
 }

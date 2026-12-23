@@ -204,6 +204,8 @@ pub struct DownloadOfflineChaptersBody {
 pub struct DownloadOfflineChaptersResponse {
     pub comic_id: String,
     pub requested: usize,
+    /// Being saved in the background: see `/api/downloads`.
+    pub queued: usize,
     pub downloaded: usize,
     pub skipped: usize,
     pub failed: usize,

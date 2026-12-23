@@ -36,6 +36,8 @@ interface MainContentChapterTableProps {
   chapters: Array<ResolvedChapterRecord>
   progressByChapterId: Map<string, number>
   pendingOfflineChapterIds: Set<string>
+  /** Chapters from files, kept in the downloads. */
+  keptChapterIds: Set<string>
   selectedIds: Set<string>
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>
   isSelectionMode: boolean
@@ -62,6 +64,7 @@ export const MainContentChapterTable = ({
   chapters,
   progressByChapterId,
   pendingOfflineChapterIds,
+  keptChapterIds,
   selectedIds,
   setSelectedIds,
   isSelectionMode,
@@ -77,8 +80,8 @@ export const MainContentChapterTable = ({
   const [isMobileViewport, setIsMobileViewport] = useState(false)
 
   const rows = useMemo<ChapterRowModel[]>(
-    () => chapters.map((chapter) => mapChapterToRow(chapter, progressByChapterId, pendingOfflineChapterIds)),
-    [chapters, progressByChapterId, pendingOfflineChapterIds]
+    () => chapters.map((chapter) => mapChapterToRow(chapter, progressByChapterId, pendingOfflineChapterIds, keptChapterIds)),
+    [chapters, progressByChapterId, pendingOfflineChapterIds, keptChapterIds]
   )
 
   const selectedIdList = useMemo(() => Array.from(selectedIds), [selectedIds])

@@ -170,7 +170,11 @@
         "makeOfflinePartialErrorTitle": "Alguns downloads offline falharam",
         "makeOfflinePartialErrorDescription": "{{failed}} capítulos não puderam ser baixados",
         "markRead": "Marcar lido",
-        "markUnread": "Marcar não lido"
+        "markUnread": "Marcar não lido",
+        "makeOfflineQueuedTitle_one": "Baixando {{count}} capítulo",
+        "makeOfflineQueuedTitle_other": "Baixando {{count}} capítulos",
+        "makeOfflineQueuedDescription": "Acompanhe, pause ou cancele em Configurações, Downloads.",
+        "makeOfflineQueuedTitle_many": "Baixando {{count}} capítulos"
       },
       "labels": {
         "offline": "Disponível offline",
@@ -359,6 +363,7 @@
       "general": "Geral",
       "reading": "Leitura",
       "library": "Biblioteca",
+      "downloads": "Downloads",
       "account": "Conta e sincronização",
       "plugins": "Plugins",
       "about": "Sobre"
@@ -442,6 +447,39 @@
       "onOpenDescription": "Espera sua biblioteca e seu progresso ficarem em dia antes de mostrá-los.",
       "whileReading": "Sincronizar durante a leitura",
       "whileReadingDescription": "Envia seu progresso quando você muda de capítulo ou fecha o leitor."
+    },
+    "downloads": {
+      "lead": "Capítulos sendo guardados para ler offline e capítulos que alguns plugins entregam como arquivos, de um link ou torrent. Dá para ler os arquivos enquanto baixam.",
+      "listTitle": "Downloads",
+      "empty": "Nada aqui. Os capítulos que você deixa offline aparecem enquanto baixam; os prontos ficam na lista de capítulos do quadrinho. Arquivos de plugins continuam aqui.",
+      "states": {
+        "queued": "Na fila",
+        "starting": "Iniciando",
+        "downloading": "Baixando",
+        "paused": "Pausado",
+        "waitingForWifi": "Esperando Wi-Fi",
+        "complete": "Baixado",
+        "failed": "Falhou"
+      },
+      "kinds": {
+        "http": "Link",
+        "torrent": "Torrent",
+        "pages": "Páginas"
+      },
+      "kept": "Guardado offline",
+      "streamed": "Só para ler, apagado quando o app reiniciar",
+      "keep": "Guardar offline",
+      "pause": "Pausar",
+      "resume": "Continuar",
+      "remove": "Remover",
+      "actionFailed": "Não funcionou",
+      "network": {
+        "label": "Torrents",
+        "description": "No Android, Só Wi-Fi mantém os torrents fora dos dados móveis e de redes Wi-Fi marcadas como limitadas; eles continuam quando você volta ao Wi-Fi. Computadores não informam isso, então neles sempre funcionam. Torrents só enviam dados enquanto baixam e param ao terminar.",
+        "wifiOnly": "Só Wi-Fi",
+        "any": "Qualquer conexão"
+      },
+      "pageProgress": "{{done}} de {{count}} páginas"
     }
   },
   "opening": {

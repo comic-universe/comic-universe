@@ -407,17 +407,38 @@ export const useReaderController = () => {
   )
   const totalPages = pages.length
 
+  const pageFetchRequest = useMemo(() => {
+    const comicTitle = comicQuery.data?.title?.trim()
+    const chapterName =
+      (typeof currentChapter?.data.name === 'string' && currentChapter.data.name.trim()) ||
+      (typeof currentChapter?.data.number === 'string' && currentChapter.data.number.trim()) ||
+      ''
+    return {
+      requestKey: pageFetchRequestKey,
+      pluginId: currentChapterPluginId,
+      chapterSiteId: currentChapterSiteId,
+      comicId: comicId || undefined,
+      chapterId: currentChapter?.id,
+      title: [comicTitle, chapterName].filter(Boolean).join(' · ') || undefined
+    }
+  }, [
+    pageFetchRequestKey,
+    currentChapterPluginId,
+    currentChapterSiteId,
+    comicId,
+    comicQuery.data?.title,
+    currentChapter?.id,
+    currentChapter?.data.name,
+    currentChapter?.data.number
+  ])
+
   useEffect(() => {
     if (!pageFetchRequestKey || metadataPages.length > 0 || libraryResolvedPages.length > 0) return
     if (!currentChapterPluginId || !currentChapterSiteId) return
     // Retrying on 'error' here loops forever: `retryPages` does, when it's worth it.
     if (runtimePageEntry && runtimePageEntry.status !== 'idle') return
 
-    void fetchPagesForChapter({
-      requestKey: pageFetchRequestKey,
-      pluginId: currentChapterPluginId,
-      chapterSiteId: currentChapterSiteId
-    })
+    void fetchPagesForChapter(pageFetchRequest)
   }, [
     pageFetchRequestKey,
     metadataPages.length,
@@ -425,17 +446,10 @@ export const useReaderController = () => {
     currentChapterPluginId,
     currentChapterSiteId,
     runtimePageEntry?.status,
-    fetchPagesForChapter
+    fetchPagesForChapter,
+    pageFetchRequest
   ])
 
-  const pageFetchRequest = useMemo(
-    () => ({
-      requestKey: pageFetchRequestKey,
-      pluginId: currentChapterPluginId,
-      chapterSiteId: currentChapterSiteId
-    }),
-    [pageFetchRequestKey, currentChapterPluginId, currentChapterSiteId]
-  )
 
   const retryPages = useCallback(() => {
     if (comicQuery.isError) void comicQuery.refetch()

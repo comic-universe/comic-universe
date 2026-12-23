@@ -36,6 +36,10 @@ no longer updated; 3.0 keeps its own library and leaves v2 data alone.
     hosts in.
   - `plugins/`: every call to a plugin (address rules, a resolver that refuses
     local and private IPs, the HTTP client, reply cleaning).
+  - `transfers/`: files read while they arrive (`ByteSource`): https with byte ranges,
+    torrents (librqbit). Knows nothing about comics, so video can use it later.
+  - `comic_files/`: the pages of a CBZ, CB7, CBT, PDF or loose images, from any `ByteSource`.
+  - `downloads/`: the download manager (`/api/downloads`), on top of both.
   - `bootstrap/`: startup, app paths, the built-in plugins.
 - `src-tauri/tauri.conf.json`: window, deep-link schemes and the content
   security policy.
@@ -64,7 +68,7 @@ npx tauri android build --apk --target aarch64
   address itself: it calls `/api/plugins/inspect` and `/api/plugins/call`
   (`callPlugin`, `inspectPlugin`). Rust checks the address, allows only the
   known actions (`metadata`, `search`, `getDetails`, `getChapters`,
-  `getPages`, `getList`), limits sizes and cleans every reply before the app
+  `getPages`, `getFiles`, `getList`), limits sizes and cleans every reply before the app
   sees it. Keep it that way; don't add a way around it.
   * A plugin's id comes from its address (`plugin:<host>/<path>`). Names and
     tags in install links are ignored; every install goes through the
@@ -85,6 +89,19 @@ npx tauri android build --apk --target aarch64
     metadata `setup: { url, required }` opens only a page on the plugin's own
     site (`plugin_setup_page`). Apps before 3.1 ignore `config`, so a plugin
     must still install without it ("Needs setup").
+* **Downloads** (`downloads/`, Settings → Downloads). Two kinds, one manager:
+  - chapters a plugin gives as files (`features.files`, action `getFiles`): an https link or a
+    torrent, entries tried in order. The reader opens them through `/api/downloads` and shows
+    their pages as any other; without `keep` they are gone at the next start;
+  - chapters given as pages, saved for offline (`pages.rs`): two at a time, then packed as the
+    chapter's CBZ in the library (`offline_downloads.rs`) and gone from the list.
+  - Interrupted downloads of pages go on at the next start unless the user paused them.
+    Removing a comic removes its downloads.
+  - Links are public `https` only. Torrents never seed once done, take no incoming connections,
+    never touch local or private networks, and by default stay off mobile data on Android
+    (`TorrentNetwork`). Keep all of that.
+  - Formats are recognized by content, every page is checked to be an image, and sizes are
+    limited. No RAR/CBR: its license isn't GPL-compatible.
 * **Keep the content security policy tight** (`tauri.conf.json`). Images from
   new hosts go through the image proxy (`/api/proxy/image`), which also
   refuses local and private addresses.

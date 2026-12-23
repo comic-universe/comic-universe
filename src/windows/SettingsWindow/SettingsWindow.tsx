@@ -1,16 +1,17 @@
 import { FC, ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Info, Library, Puzzle, Settings2, UserRound, X } from 'lucide-react'
+import { BookOpen, Download, Info, Library, Puzzle, Settings2, UserRound, X } from 'lucide-react'
 import { Button } from 'components/ui/button'
 import { cn } from 'utils'
 import { AboutWindow } from '../AboutWindow'
 import { PluginsWindow } from '../PluginsWindow'
 import { AccountSettings } from './AccountSettings'
+import { DownloadSettings } from './DownloadSettings'
 import { GeneralSettings } from './GeneralSettings'
 import { LibrarySettings } from './LibrarySettings'
 import { ReadingSettings } from './ReadingSettings'
 
-export type SettingsTab = 'general' | 'reading' | 'library' | 'account' | 'plugins' | 'about'
+export type SettingsTab = 'general' | 'reading' | 'library' | 'downloads' | 'account' | 'plugins' | 'about'
 
 export interface SettingsWindowProps extends Record<string, unknown> {
   closeSelf?: () => void
@@ -24,6 +25,7 @@ const TABS: { id: SettingsTab; icon: ReactNode }[] = [
   { id: 'general', icon: <Settings2 className="size-4" /> },
   { id: 'reading', icon: <BookOpen className="size-4" /> },
   { id: 'library', icon: <Library className="size-4" /> },
+  { id: 'downloads', icon: <Download className="size-4" /> },
   { id: 'account', icon: <UserRound className="size-4" /> },
   { id: 'plugins', icon: <Puzzle className="size-4" /> },
   { id: 'about', icon: <Info className="size-4" /> }
@@ -85,6 +87,7 @@ export const SettingsWindow: FC<SettingsWindowProps> = ({ closeSelf, tab: initia
           {tab === 'general' && <GeneralSettings />}
           {tab === 'reading' && <ReadingSettings />}
           {tab === 'library' && <LibrarySettings />}
+          {tab === 'downloads' && <DownloadSettings />}
           {tab === 'account' && <AccountSettings onSignedOut={closeSelf} />}
           {tab === 'plugins' && <PluginsWindow embedded highlightEndpoint={highlightEndpoint} />}
           {tab === 'about' && <AboutWindow />}

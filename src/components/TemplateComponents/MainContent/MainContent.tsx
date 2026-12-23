@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from 'i18n'
 import { BgBox } from 'components'
-import { keptCoverRatio } from 'hooks'
+import { keptCoverRatio, useChapterDownloads } from 'hooks'
 import {
   buildComicChapterGraph,
   type ComicMetadata,
@@ -16,7 +16,6 @@ import {
   type DbRecord,
   getComicCoverUrl,
   getSmallComicCoverUrl,
-  type LibraryListItem,
   mapComicMetadataToWorkRecord,
   restQueryKeys,
   type WorkData,
@@ -90,10 +89,6 @@ const progressPercentFromReadProgress = (readProgress?: ReadProgressData): numbe
   return Math.max(0, Math.min(100, Math.round((safePage / totalPages) * 100)))
 }
 
-const hasOfflineFile = (offline: { available?: boolean | null; cbzFile?: string | null } | null | undefined) => {
-  return offline?.available === true || (typeof offline?.cbzFile === 'string' && offline.cbzFile.trim().length > 0)
-}
-
 export const MainContent: FC<MainContentProps> = ({
   className,
   selectedWorkId,
@@ -114,6 +109,7 @@ export const MainContent: FC<MainContentProps> = ({
   )
   const upsertAppStateMutation = useDbUpsertMutation<ComicPreferencesData>()
   const downloadOfflineMutation = useDownloadLibraryChaptersOfflineMutation()
+  const chapterDownloads = useChapterDownloads(selectedWorkId)
   const pluginsQuery = useDbListQuery<PluginRecordData>('plugins', 500, 0)
   const readProgressQuery = useDbFindQuery<ReadProgressData>(
     'read_progress',
@@ -351,6 +347,17 @@ export const MainContent: FC<MainContentProps> = ({
     [deferredChapters]
   )
 
+  const { downloadingChapterIds, keptChapterIds } = useMemo(() => {
+    const idsIn = (ids: Set<string>) =>
+      deferredChapters
+        .filter(({ id }) => ids.has(id) || ids.has(chapterVariantIdByResolvedId.get(id) ?? ''))
+        .map(({ id }) => id)
+    return {
+      downloadingChapterIds: new Set([...pendingOfflineChapterIds, ...idsIn(chapterDownloads.downloading)]),
+      keptChapterIds: new Set(idsIn(chapterDownloads.kept))
+    }
+  }, [chapterDownloads, chapterVariantIdByResolvedId, deferredChapters, pendingOfflineChapterIds])
+
   const totalProgress = useMemo(() => {
     if (!deferredChapters.length) return 0
     const total = deferredChapters.reduce(
@@ -426,61 +433,8 @@ export const MainContent: FC<MainContentProps> = ({
         payload: { variantIds }
       })
 
-      queryClient.setQueryData<ComicMetadata | undefined>(
-        restQueryKeys.libraryComic(selectedWorkId),
-        (current) => {
-          if (!current) return current
-
-          let nextOfflineCount = 0
-          const nextChapters = current.chapters.map((chapter) => {
-            let chapterHasOffline = false
-            const nextVariants = chapter.variants.map((variant) => {
-              if (!variantIds.includes(variant.id)) {
-                if (hasOfflineFile(variant.offline)) chapterHasOffline = true
-                return variant
-              }
-
-              const nextVariant = {
-                ...variant,
-                offline: {
-                  ...(variant.offline ?? {}),
-                  available: true
-                }
-              }
-              if (hasOfflineFile(nextVariant.offline)) chapterHasOffline = true
-              return nextVariant
-            })
-
-            if (!chapterHasOffline) {
-              chapterHasOffline = nextVariants.some((variant) => hasOfflineFile(variant.offline))
-            }
-            if (chapterHasOffline) nextOfflineCount += 1
-
-            return {
-              ...chapter,
-              variants: nextVariants
-            }
-          })
-
-          queryClient.setQueryData<LibraryListItem[] | undefined>(restQueryKeys.library, (items) => {
-            if (!items) return items
-            return items.map((item) =>
-              item.comicId === selectedWorkId
-                ? {
-                    ...item,
-                    offlineChapterCount: nextOfflineCount
-                  }
-                : item
-            )
-          })
-
-          return {
-            ...current,
-            chapters: nextChapters
-          }
-        }
-      )
-
+      // First what's still on its way, so what's done already shows with the comic.
+      await queryClient.refetchQueries({ queryKey: restQueryKeys.downloads })
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: restQueryKeys.library }),
         queryClient.invalidateQueries({ queryKey: restQueryKeys.libraryComic(selectedWorkId) })
@@ -491,13 +445,19 @@ export const MainContent: FC<MainContentProps> = ({
         return next
       })
 
-      toast.success(t('mainContent.chapterTable.bulk.makeOfflineSuccessTitle'), {
-        description: t('mainContent.chapterTable.bulk.makeOfflineSuccessDescription', {
-          downloaded: result.downloaded,
-          skipped: result.skipped,
-          failed: result.failed
+      if (result.queued > 0) {
+        toast.success(t('mainContent.chapterTable.bulk.makeOfflineQueuedTitle', { count: result.queued }), {
+          description: t('mainContent.chapterTable.bulk.makeOfflineQueuedDescription')
         })
-      })
+      } else if (result.failed === 0) {
+        toast.success(t('mainContent.chapterTable.bulk.makeOfflineSuccessTitle'), {
+          description: t('mainContent.chapterTable.bulk.makeOfflineSuccessDescription', {
+            downloaded: result.downloaded,
+            skipped: result.skipped,
+            failed: result.failed
+          })
+        })
+      }
       if (result.failed > 0) {
         toast.error(t('mainContent.chapterTable.bulk.makeOfflinePartialErrorTitle'), {
           description: t('mainContent.chapterTable.bulk.makeOfflinePartialErrorDescription', {
@@ -610,7 +570,8 @@ export const MainContent: FC<MainContentProps> = ({
             entityId={selectedWorkId}
             chapters={deferredChapters}
             progressByChapterId={readProgressByChapterId}
-            pendingOfflineChapterIds={pendingOfflineChapterIds}
+            pendingOfflineChapterIds={downloadingChapterIds}
+            keptChapterIds={keptChapterIds}
             selectedIds={selectedChapterIds}
             setSelectedIds={setSelectedChapterIds}
             isSelectionMode={showSelectionMode}

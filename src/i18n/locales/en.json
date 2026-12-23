@@ -170,7 +170,10 @@
         "makeOfflinePartialErrorTitle": "Some offline downloads failed",
         "makeOfflinePartialErrorDescription": "{{failed}} chapters could not be downloaded",
         "markRead": "Mark read",
-        "markUnread": "Mark unread"
+        "markUnread": "Mark unread",
+        "makeOfflineQueuedTitle_one": "{{count}} chapter downloading",
+        "makeOfflineQueuedTitle_other": "{{count}} chapters downloading",
+        "makeOfflineQueuedDescription": "Follow, pause or cancel them in Settings, Downloads."
       },
       "labels": {
         "offline": "Available offline",
@@ -359,6 +362,7 @@
       "general": "General",
       "reading": "Reading",
       "library": "Library",
+      "downloads": "Downloads",
       "account": "Account & sync",
       "plugins": "Plugins",
       "about": "About"
@@ -442,6 +446,39 @@
       "onOpenDescription": "Waits for your library and progress to be up to date before showing them.",
       "whileReading": "Sync while reading",
       "whileReadingDescription": "Sends your progress when you change chapters or close the reader."
+    },
+    "downloads": {
+      "lead": "Chapters being saved for reading offline, and chapters some plugins give as files, from a link or a torrent. Files can be read while they download.",
+      "listTitle": "Downloads",
+      "empty": "Nothing here. Chapters you make offline show up while they download; finished ones are in the comic's chapter list. Files from plugins stay here.",
+      "states": {
+        "queued": "Queued",
+        "starting": "Starting",
+        "downloading": "Downloading",
+        "paused": "Paused",
+        "waitingForWifi": "Waiting for Wi-Fi",
+        "complete": "Downloaded",
+        "failed": "Failed"
+      },
+      "kinds": {
+        "http": "Link",
+        "torrent": "Torrent",
+        "pages": "Pages"
+      },
+      "kept": "Kept offline",
+      "streamed": "Reading only, removed when the app restarts",
+      "keep": "Keep offline",
+      "pause": "Pause",
+      "resume": "Resume",
+      "remove": "Remove",
+      "actionFailed": "That didn't work",
+      "network": {
+        "label": "Torrents",
+        "description": "On Android, Wi-Fi only keeps torrents off mobile data and Wi-Fi marked as metered; they continue when you're back on Wi-Fi. Computers can't tell, so there they always run. Torrents only upload while they download, and stop when done.",
+        "wifiOnly": "Wi-Fi only",
+        "any": "Any connection"
+      },
+      "pageProgress": "{{done}} of {{count}} pages"
     }
   },
   "opening": {

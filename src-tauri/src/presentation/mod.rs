@@ -3,6 +3,7 @@ mod dto;
 mod cover_thumbnail;
 mod image_proxy;
 mod download_routes;
+mod offline_downloads;
 mod plugin_routes;
 
 use std::{
@@ -214,7 +215,7 @@ pub fn start_rest_api(
         .map_err(|e| format!("Failed to configure REST API listener: {e}"))?;
 
     let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-    let app = build_router(RestState {
+    let state = RestState {
         service,
         admin_service,
         library_service,
@@ -228,7 +229,9 @@ pub fn start_rest_api(
             settings_dir.join("downloads.json"),
             cfg!(debug_assertions),
         ),
-    });
+    };
+    offline_downloads::connect(&state);
+    let app = build_router(state);
 
     async_runtime::spawn(async move {
         let listener = match tokio::net::TcpListener::from_std(listener) {
@@ -725,6 +728,7 @@ async fn delete_library_comic(
         .library_service
         .delete_comic(&comic_id)
         .map_err(internal_error)?;
+    state.downloads.remove_comic(&comic_id);
     Ok(Json(DeleteResponse { deleted }))
 }
 
@@ -765,6 +769,7 @@ async fn download_library_chapters_offline(
     fs::create_dir_all(comic_dir.join("chapters"))
         .map_err(|error| internal_error(AppError::infrastructure(error.to_string())))?;
 
+    let mut queued = 0usize;
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut failed = 0usize;
@@ -788,12 +793,20 @@ async fn download_library_chapters_offline(
                 continue;
             }
 
+            // From a plugin: queued, and in the library once its pages are here.
+            if let Some(request) = offline_downloads::request_for(&comic.id, &comic.title, &chapter.id, &chapter.number, variant) {
+                match offline_downloads::queue(&state, request) {
+                    Ok(()) => queued += 1,
+                    Err(error) => {
+                        failed += 1;
+                        eprintln!("[comic-universe] couldn't queue variant {}: {error}", variant.id);
+                    }
+                }
+                continue;
+            }
+
             let process_result: Result<(), AppError> = (|| {
-                let pages = if !variant.pages.is_empty() {
-                    variant.pages.clone()
-                } else {
-                    fetch_pages_for_variant(&state, variant)?
-                };
+                let pages = variant.pages.clone();
                 if pages.is_empty() {
                     return Err(AppError::Validation(format!(
                         "Chapter variant {} has no downloadable pages",
@@ -858,6 +871,7 @@ async fn download_library_chapters_offline(
     Ok(Json(DownloadOfflineChaptersResponse {
         comic_id: comic.id,
         requested,
+        queued,
         downloaded,
         skipped,
         failed,
@@ -2639,90 +2653,6 @@ fn slugify_title(value: &str) -> String {
     } else {
         cleaned
     }
-}
-
-fn fetch_pages_for_variant(
-    state: &RestState,
-    variant: &crate::domain::ChapterVariant,
-) -> Result<Vec<crate::domain::ComicPage>, AppError> {
-    let plugin_id = variant
-        .plugin_id
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| AppError::Validation(format!("Variant {} has no pluginId", variant.id)))?;
-    let chapter_site_id = variant
-        .chapter_site_id
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| AppError::Validation(format!("Variant {} has no chapterSiteId", variant.id)))?;
-
-    let plugin = state
-        .service
-        .get("plugins", plugin_id)?
-        .ok_or_else(|| AppError::Validation(format!("Plugin {plugin_id} is not installed")))?;
-    let plugin_data = plugin
-        .data
-        .as_object()
-        .ok_or_else(|| AppError::Validation(format!("Plugin {plugin_id} has invalid metadata")))?;
-
-    let endpoint = plugin_data
-        .get("endpoint")
-        .and_then(Value::as_str)
-        .or_else(|| plugin_data.get("url").and_then(Value::as_str))
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| AppError::Validation(format!("Plugin {plugin_id} has no endpoint")))?;
-
-    let response = ureq::post(&format!("{}/getPages", endpoint.trim_end_matches('/')))
-        .header("content-type", "application/json")
-        .send(serde_json::json!({ "chapterSiteId": chapter_site_id }).to_string())
-        .map_err(|error| AppError::infrastructure(format!("Failed to fetch pages from plugin {plugin_id}: {error}")))?;
-
-    let value: Value = serde_json::from_reader(response.into_body().into_reader())
-        .map_err(|error| AppError::infrastructure(format!("Invalid getPages response from plugin {plugin_id}: {error}")))?;
-    Ok(normalize_comic_pages(&value))
-}
-
-fn normalize_comic_pages(raw: &Value) -> Vec<crate::domain::ComicPage> {
-    let Some(entries) = raw.as_array() else {
-        return Vec::new();
-    };
-
-    entries
-        .iter()
-        .enumerate()
-        .filter_map(|(index, entry)| {
-            if let Some(url) = entry.as_str().map(str::trim).filter(|value| !value.is_empty()) {
-                return Some(crate::domain::ComicPage {
-                    index,
-                    file_name: format!("page-{}", index + 1),
-                    url: url.to_string(),
-                });
-            }
-
-            let record = entry.as_object()?;
-            let url = record
-                .get("url")
-                .and_then(Value::as_str)
-                .or_else(|| record.get("src").and_then(Value::as_str))
-                .or_else(|| record.get("path").and_then(Value::as_str))
-                .map(str::trim)
-                .filter(|value| !value.is_empty())?;
-            let file_name = record
-                .get("fileName")
-                .and_then(Value::as_str)
-                .or_else(|| record.get("name").and_then(Value::as_str))
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .unwrap_or("page");
-
-            Some(crate::domain::ComicPage {
-                index,
-                file_name: file_name.to_string(),
-                url: url.to_string(),
-            })
-        })
-        .collect()
 }
 
 fn write_chapter_cbz(

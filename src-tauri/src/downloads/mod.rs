@@ -1,5 +1,5 @@
 //! Downloads of chapters a plugin gives as files (`getFiles`): an https link (debrid) or a
-//! torrent. A download can be read while it runs (its pages, or its raw file by byte range, for
+//! torrent, and of chapters given as pages, saved for reading offline ([`pages`]). A download can be read while it runs (its pages, or its raw file by byte range, for
 //! a player later), and is either kept for reading offline or only streamed (kept until the app
 //! starts again).
 //!
@@ -9,12 +9,16 @@
 
 mod files;
 mod network;
+mod pages;
 
 use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Condvar, Mutex, MutexGuard},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Condvar, Mutex, MutexGuard,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -24,6 +28,7 @@ use serde_json::json;
 
 pub use files::{parse_files_reply, FileLocation};
 pub use network::{torrents_allowed, TorrentNetwork};
+pub use pages::DownloadHooks;
 
 use crate::{
     comic_files::{open_pages, ImagePages, PageSet, PagesError},
@@ -47,11 +52,19 @@ pub struct DownloadRequest {
     pub chapter_id: Option<String>,
     /// Shown in the downloads list.
     pub title: Option<String>,
+    /// The chapter's variant (its language and plugin) in the library.
+    #[serde(default)]
+    pub variant_id: Option<String>,
+    /// The plugin gives this chapter as pages: they're saved into the library.
+    #[serde(default)]
+    pub pages: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum DownloadState {
+    /// Behind other chapters being saved.
+    Queued,
     Starting,
     Downloading,
     Paused,
@@ -68,7 +81,7 @@ pub struct DownloadStatus {
     #[serde(flatten)]
     pub request: DownloadRequest,
     pub state: DownloadState,
-    /// `http` or `torrent`, once known.
+    /// `http` or `torrent`, once known; `pages` counts its progress in pages, not bytes.
     pub kind: Option<String>,
     pub progress: Option<Progress>,
     /// Kept for reading offline (otherwise only streamed).
@@ -86,6 +99,9 @@ struct Manifest {
     /// The downloaded files (in page order for loose images), once complete.
     complete_files: Vec<PathBuf>,
     torrent_folder: Option<PathBuf>,
+    /// Paused by the user, so it doesn't go on by itself when the app starts.
+    #[serde(default)]
+    paused: bool,
 }
 
 enum Active {
@@ -113,6 +129,8 @@ struct Live {
     state: DownloadState,
     error: Option<String>,
     active: Option<Active>,
+    /// Pages saved so far, for a chapter given as pages.
+    page_progress: Option<Progress>,
     pages: Option<Arc<dyn PageSet>>,
     /// The file itself (the first one), for byte-range reads.
     primary: Option<(Arc<dyn ByteSource>, String)>,
@@ -139,6 +157,7 @@ impl Download {
         let manifest = lock(&self.manifest).clone();
         let live = lock(&self.live);
         let progress = match (&live.active, live.state) {
+            _ if manifest.request.pages => live.page_progress,
             (Some(active), _) => Some(active.progress()),
             (None, DownloadState::Complete) => {
                 let total = manifest.complete_files.iter().filter_map(|path| fs::metadata(path).ok()).map(|m| m.len()).sum();
@@ -147,9 +166,10 @@ impl Download {
             _ => None,
         };
         let kind = manifest
-            .torrent_folder
-            .as_ref()
-            .map(|_| "torrent")
+            .request
+            .pages
+            .then_some("pages")
+            .or_else(|| manifest.torrent_folder.as_ref().map(|_| "torrent"))
             .or_else(|| (!manifest.complete_files.is_empty() || live.active.is_some()).then_some("http"));
         DownloadStatus {
             id: self.id.clone(),
@@ -203,11 +223,20 @@ struct Settings {
     torrent_network: TorrentNetwork,
 }
 
-/// Asks a plugin (address, settings) for a chapter's files. Tests answer for the plugin.
-type FetchFiles = Box<dyn Fn(&str, &str, Option<&str>) -> Result<serde_json::Value, String> + Send + Sync>;
+/// Asks a plugin (address, chapter, settings) for a chapter's files or pages. Tests answer for
+/// the plugin.
+type AskPlugin = Box<dyn Fn(&str, &str, Option<&str>) -> Result<serde_json::Value, String> + Send + Sync>;
 
 pub struct DownloadManager {
-    fetch_files: FetchFiles,
+    fetch_files: AskPlugin,
+    fetch_pages: AskPlugin,
+    hooks: Mutex<Option<Arc<DownloadHooks>>>,
+    busy_slots: Mutex<usize>,
+    slot_freed: Condvar,
+    /// Before trying a page again (longer each time).
+    retry_wait: Duration,
+    /// How long a torrent may go without a single byte.
+    peers_wait: Duration,
     root: PathBuf,
     settings_path: PathBuf,
     settings: Mutex<Settings>,
@@ -219,14 +248,22 @@ pub struct DownloadManager {
 impl DownloadManager {
     /// Loads the kept downloads under `root` and deletes the streamed ones from last time.
     pub fn new(root: PathBuf, settings_path: PathBuf, allow_local: bool) -> Arc<Self> {
-        let fetch: FetchFiles = Box::new(|endpoint, chapter_site_id, config| {
-            call_plugin(endpoint, PluginAction::GetFiles, &json!({ "chapterSiteId": chapter_site_id }), config)
-                .map_err(|error| error.to_string())
-        });
-        Self::with_fetch(root, settings_path, allow_local, fetch)
+        let ask = |action: PluginAction| -> AskPlugin {
+            Box::new(move |endpoint, chapter_site_id, config| {
+                call_plugin(endpoint, action, &json!({ "chapterSiteId": chapter_site_id }), config)
+                    .map_err(|error| error.to_string())
+            })
+        };
+        Self::with_fetch(root, settings_path, allow_local, ask(PluginAction::GetFiles), ask(PluginAction::GetPages))
     }
 
-    fn with_fetch(root: PathBuf, settings_path: PathBuf, allow_local: bool, fetch_files: FetchFiles) -> Arc<Self> {
+    fn with_fetch(
+        root: PathBuf,
+        settings_path: PathBuf,
+        allow_local: bool,
+        fetch_files: AskPlugin,
+        fetch_pages: AskPlugin,
+    ) -> Arc<Self> {
         let _ = fs::create_dir_all(&root);
         let settings = fs::read(&settings_path)
             .ok()
@@ -234,6 +271,12 @@ impl DownloadManager {
             .unwrap_or_default();
         let manager = Arc::new(Self {
             fetch_files,
+            fetch_pages,
+            hooks: Mutex::new(None),
+            busy_slots: Mutex::new(0),
+            slot_freed: Condvar::new(),
+            retry_wait: if cfg!(test) { Duration::from_millis(5) } else { Duration::from_secs(2) },
+            peers_wait: if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(90) },
             root,
             settings_path,
             settings: Mutex::new(settings),
@@ -274,6 +317,7 @@ impl DownloadManager {
                     state: if complete { DownloadState::Complete } else { DownloadState::Paused },
                     error: None,
                     active: None,
+                    page_progress: None,
                     pages: None,
                     primary: None,
                     run: 0,
@@ -337,11 +381,13 @@ impl DownloadManager {
                         keep,
                         complete_files: Vec::new(),
                         torrent_folder: None,
+                        paused: false,
                     }),
                     live: Mutex::new(Live {
                         state: DownloadState::Paused,
                         error: None,
                         active: None,
+                        page_progress: None,
                         pages: None,
                         primary: None,
                         run: 0,
@@ -354,10 +400,12 @@ impl DownloadManager {
         {
             let mut manifest = lock(&download.manifest);
             manifest.keep |= keep;
+            manifest.paused = false;
             // Fill in what an earlier, shorter request didn't say.
             manifest.request.comic_id = manifest.request.comic_id.take().or(request.comic_id);
             manifest.request.chapter_id = manifest.request.chapter_id.take().or(request.chapter_id);
             manifest.request.title = manifest.request.title.take().or(request.title);
+            manifest.request.variant_id = manifest.request.variant_id.take().or(request.variant_id);
         }
         download.save_manifest();
         lock(&download.live).plugin = Some((endpoint, config));
@@ -388,11 +436,19 @@ impl DownloadManager {
 
     /// One run: ask the plugin, open the first place that works, then follow it to the end.
     fn work(&self, download: &Arc<Download>, run: u64) {
+        let (plugin_id, pages) = {
+            let manifest = lock(&download.manifest);
+            (manifest.request.plugin_id.clone(), manifest.request.pages)
+        };
         let plugin = lock(&download.live).plugin.clone();
-        let Some((endpoint, config)) = plugin else {
+        let Some((endpoint, config)) = plugin.or_else(|| self.plugin_from_hooks(&plugin_id)) else {
             download.set_state(run, DownloadState::Failed, Some("Open the chapter again to start it".to_string()));
             return;
         };
+        if pages {
+            self.save_pages(download, run, &endpoint, config.as_deref());
+            return;
+        }
         let chapter_site_id = lock(&download.manifest).request.chapter_site_id.clone();
         let reply = (self.fetch_files)(&endpoint, &chapter_site_id, config.as_deref());
         let locations = match reply.and_then(|reply| {
@@ -408,7 +464,6 @@ impl DownloadManager {
         let allowed = torrents_allowed(self.torrent_network());
         let mut waiting_for_wifi = false;
         let mut last_error = None;
-        let mut opened = None;
         for location in locations {
             if location.is_torrent() && !allowed {
                 waiting_for_wifi = true;
@@ -417,31 +472,55 @@ impl DownloadManager {
             if lock(&download.live).run != run {
                 return;
             }
-            match self.open_location(download, &location) {
-                Ok(found) => {
-                    opened = Some(found);
-                    break;
-                }
-                Err(error) => last_error = Some(error.to_string()),
-            }
-        }
-        let Some((active, sources)) = opened else {
-            let (state, error) = if waiting_for_wifi && last_error.is_none() {
-                (DownloadState::WaitingForWifi, None)
-            } else {
-                (DownloadState::Failed, last_error.or(Some("No file for this chapter could be downloaded".to_string())))
+            let followed = match self.open_location(download, &location) {
+                Ok((active, sources)) => self.follow(download, run, active, sources),
+                Err(error) => Err(error.to_string()),
             };
-            download.set_state(run, state, error);
-            return;
+            match followed {
+                Ok(()) => return,
+                Err(error) => last_error = Some(error),
+            }
+            // The next place starts over.
+            let mut live = lock(&download.live);
+            if live.run != run {
+                return;
+            }
+            if let Some(active) = live.active.take() {
+                active.stop();
+            }
+            live.pages = None;
+            live.primary = None;
+            live.state = DownloadState::Starting;
+        }
+        let (state, error) = if waiting_for_wifi {
+            // The torrent may still work, once on Wi-Fi.
+            (DownloadState::WaitingForWifi, None)
+        } else {
+            (DownloadState::Failed, last_error.or(Some("No file for this chapter could be downloaded".to_string())))
         };
+        download.set_state(run, state, error);
+    }
 
+    /// Follows an opened place to the end. An error says why it doesn't work, so the next one is
+    /// tried; pausing, removing and waiting for Wi-Fi are not errors.
+    fn follow(
+        &self,
+        download: &Arc<Download>,
+        run: u64,
+        active: Active,
+        sources: Vec<(String, Arc<dyn ByteSource>, PathBuf)>,
+    ) -> Result<(), String> {
         let primary = sources.first().map(|(name, source, _)| (Arc::clone(source), name.clone()));
         let paths: Vec<PathBuf> = sources.iter().map(|(_, _, path)| path.clone()).collect();
+        let stalled = Arc::new(AtomicBool::new(false));
         {
             let mut live = lock(&download.live);
             if live.run != run {
                 active.stop();
-                return;
+                return Ok(());
+            }
+            if let Active::Torrent(transfer) = &active {
+                self.watch_for_peers(transfer, &stalled);
             }
             live.active = Some(active);
             live.primary = primary;
@@ -456,6 +535,7 @@ impl DownloadManager {
             Ok(Box::new(ImagePages::new(sources.iter().map(|(name, source, _)| (name.clone(), Arc::clone(source))).collect()))
                 as Box<dyn PageSet>)
         };
+        let nobody = || Err("Nobody is sharing this torrent right now".to_string());
         match pages {
             Ok(pages) => {
                 let mut live = lock(&download.live);
@@ -463,14 +543,10 @@ impl DownloadManager {
                     live.pages = Some(Arc::from(pages));
                 }
             }
-            Err(PagesError::Transfer(TransferError::Stopped)) => return,
-            Err(error) => {
-                if let Some(active) = lock(&download.live).active.take() {
-                    active.stop();
-                }
-                download.set_state(run, DownloadState::Failed, Some(error.to_string()));
-                return;
-            }
+            Err(_) if stalled.load(Ordering::SeqCst) => return nobody(),
+            // Paused, or a torrent stopped for Wi-Fi.
+            Err(PagesError::Transfer(TransferError::Stopped)) => return Ok(()),
+            Err(error) => return Err(error.to_string()),
         }
         download.changed.notify_all();
 
@@ -478,7 +554,10 @@ impl DownloadManager {
             thread::sleep(Duration::from_millis(500));
             let mut live = lock(&download.live);
             if live.run != run {
-                return;
+                return Ok(());
+            }
+            if stalled.load(Ordering::SeqCst) {
+                return nobody();
             }
             let torrent = matches!(live.active, Some(Active::Torrent(_)));
             if torrent && !torrents_allowed(self.torrent_network()) {
@@ -488,7 +567,7 @@ impl DownloadManager {
                 live.state = DownloadState::WaitingForWifi;
                 drop(live);
                 download.changed.notify_all();
-                return;
+                return Ok(());
             }
             if live.active.as_ref().is_some_and(|active| active.progress().complete) {
                 live.state = DownloadState::Complete;
@@ -500,9 +579,28 @@ impl DownloadManager {
                 lock(&download.manifest).complete_files = paths;
                 download.save_manifest();
                 download.changed.notify_all();
-                return;
+                return Ok(());
             }
         }
+    }
+
+    /// Stops a torrent nobody sends anything from, so another place can be tried.
+    fn watch_for_peers(&self, transfer: &Arc<TorrentTransfer>, stalled: &Arc<AtomicBool>) {
+        let (transfer, stalled, wait) = (Arc::downgrade(transfer), Arc::clone(stalled), self.peers_wait);
+        thread::spawn(move || {
+            let deadline = Instant::now() + wait;
+            while Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(500).min(wait));
+                match transfer.upgrade() {
+                    Some(transfer) if transfer.progress().downloaded == 0 => {}
+                    _ => return,
+                }
+            }
+            if let Some(transfer) = transfer.upgrade() {
+                stalled.store(true, Ordering::SeqCst);
+                transfer.stop();
+            }
+        });
     }
 
     fn torrent_engine(&self) -> Result<Arc<TorrentEngine>, TransferError> {
@@ -563,6 +661,7 @@ impl DownloadManager {
         {
             let mut live = lock(&download.live);
             if live.state == DownloadState::Complete {
+                drop(live);
                 return Some(download.status());
             }
             live.run += 1;
@@ -573,6 +672,8 @@ impl DownloadManager {
             live.primary = None;
             live.state = DownloadState::Paused;
         }
+        lock(&download.manifest).paused = true;
+        download.save_manifest();
         download.changed.notify_all();
         Some(download.status())
     }
@@ -595,6 +696,18 @@ impl DownloadManager {
         download.changed.notify_all();
         self.delete_files(&download.dir, torrent_folder.as_deref());
         true
+    }
+
+    /// Removes everything downloaded for a comic that left the library.
+    pub fn remove_comic(&self, comic_id: &str) {
+        let ids: Vec<_> = lock(&self.downloads)
+            .values()
+            .filter(|download| lock(&download.manifest).request.comic_id.as_deref() == Some(comic_id))
+            .map(|download| download.id.clone())
+            .collect();
+        for id in ids {
+            self.remove(&id);
+        }
     }
 
     fn delete_files(&self, dir: &Path, torrent_folder: Option<&Path>) {
@@ -643,7 +756,7 @@ impl DownloadManager {
                 DownloadState::Paused | DownloadState::WaitingForWifi => {
                     return Err(PagesError::Transfer(TransferError::Stopped))
                 }
-                DownloadState::Starting | DownloadState::Downloading => {}
+                DownloadState::Queued | DownloadState::Starting | DownloadState::Downloading => {}
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {

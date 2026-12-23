@@ -7,6 +7,8 @@ export interface PluginSourceMetadata {
 
 export interface PluginFeatureFlags {
   onDemandPageList?: boolean
+  /** Chapters come as files (getFiles: a link or a torrent), not as page addresses. */
+  files?: boolean
 }
 
 export interface PluginMetadataResponse {

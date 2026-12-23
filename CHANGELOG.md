@@ -4,6 +4,8 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 
 ## 3.1.0
 
+- **Downloads you can follow**: making chapters offline now runs in the background, with progress, pause, resume and retries in Settings → Downloads. It goes on where it stopped after closing the app, and chapters you already have offline keep working.
+- **Chapters as files**: plugins can now give a chapter as a CBZ, CB7, CBT or PDF, from a link (debrid services included) or a torrent. It opens in the same reader, while it downloads when the file allows it, and you can keep it for reading offline. Torrents stop sharing when they finish, and on Android you choose whether they use only Wi-Fi or any connection.
 - **Plugin settings**: a plugin that needs an API key or a login asks for it on its own page, and its "Add to Comic Universe" link brings it to the app. The app shows it comes with settings before adding the plugin, keeps them on this device only (they never sync and never reach the Comic Universe website) and sends them only to that plugin. On another device the plugin shows **Needs setup** with a button to its page; Settings → Plugins can change or forget them.
 
 ## 3.0.0

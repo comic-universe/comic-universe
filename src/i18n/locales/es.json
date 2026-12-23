@@ -170,7 +170,11 @@
         "makeOfflinePartialErrorTitle": "Algunas descargas offline fallaron",
         "makeOfflinePartialErrorDescription": "{{failed}} capítulos no se pudieron descargar",
         "markRead": "Marcar leído",
-        "markUnread": "Marcar no leído"
+        "markUnread": "Marcar no leído",
+        "makeOfflineQueuedTitle_one": "Descargando {{count}} capítulo",
+        "makeOfflineQueuedTitle_other": "Descargando {{count}} capítulos",
+        "makeOfflineQueuedDescription": "Puedes seguirlos, pausarlos o cancelarlos en Ajustes, Descargas.",
+        "makeOfflineQueuedTitle_many": "Descargando {{count}} capítulos"
       },
       "labels": {
         "offline": "Disponible sin conexión",
@@ -359,6 +363,7 @@
       "general": "General",
       "reading": "Lectura",
       "library": "Biblioteca",
+      "downloads": "Descargas",
       "account": "Cuenta y sincronización",
       "plugins": "Plugins",
       "about": "Acerca de"
@@ -442,6 +447,39 @@
       "onOpenDescription": "Espera a que tu biblioteca y tu progreso estén al día antes de mostrarlos.",
       "whileReading": "Sincronizar al leer",
       "whileReadingDescription": "Envía tu progreso al cambiar de capítulo o cerrar el lector."
+    },
+    "downloads": {
+      "lead": "Capítulos que se guardan para leer sin conexión y capítulos que algunos plugins dan como archivos, desde un enlace o un torrent. Los archivos se pueden leer mientras se descargan.",
+      "listTitle": "Descargas",
+      "empty": "No hay nada. Los capítulos que guardas para leer sin conexión aparecen mientras se descargan; los terminados están en la lista de capítulos del cómic. Los archivos de plugins se quedan aquí.",
+      "states": {
+        "queued": "En cola",
+        "starting": "Iniciando",
+        "downloading": "Descargando",
+        "paused": "En pausa",
+        "waitingForWifi": "Esperando Wi-Fi",
+        "complete": "Descargado",
+        "failed": "Error"
+      },
+      "kinds": {
+        "http": "Enlace",
+        "torrent": "Torrent",
+        "pages": "Páginas"
+      },
+      "kept": "Guardado sin conexión",
+      "streamed": "Solo para leer, se borra al reiniciar la app",
+      "keep": "Guardar sin conexión",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "remove": "Eliminar",
+      "actionFailed": "No funcionó",
+      "network": {
+        "label": "Torrents",
+        "description": "En Android, Solo Wi-Fi mantiene los torrents fuera de los datos móviles y de las Wi-Fi marcadas como de uso medido; siguen cuando vuelves al Wi-Fi. Los ordenadores no lo indican, así que allí siempre funcionan. Los torrents solo suben mientras descargan y se detienen al terminar.",
+        "wifiOnly": "Solo Wi-Fi",
+        "any": "Cualquier conexión"
+      },
+      "pageProgress": "{{done}} de {{count}} páginas"
     }
   },
   "opening": {

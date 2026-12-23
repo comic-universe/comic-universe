@@ -119,6 +119,8 @@ export interface DownloadOfflineChaptersPayload {
 export interface DownloadOfflineChaptersResponse {
   comicId: string
   requested: number
+  /** Being saved in the background: they show up in the downloads. */
+  queued: number;
   downloaded: number
   skipped: number
   failed: number
@@ -536,6 +538,107 @@ export async function forgetPluginConfig(pluginId: string): Promise<PluginConfig
 
 export function getPluginConfigStatus(): Promise<PluginConfigStatus> {
   return requestJson<PluginConfigStatus>(`${runtimeApiBaseUrl}/plugins/config`);
+}
+
+/**
+ * Downloads of chapters a plugin gives as files (a link or a torrent). Rust fetches them and
+ * serves their pages while they download; kept ones stay for reading offline.
+ */
+export type DownloadState =
+  | "queued"
+  | "starting"
+  | "downloading"
+  | "paused"
+  | "waitingForWifi"
+  | "complete"
+  | "failed";
+
+export interface DownloadRequest {
+  pluginId: string;
+  chapterSiteId: string;
+  comicId?: string | null;
+  chapterId?: string | null;
+  title?: string | null;
+  variantId?: string | null;
+  /** The plugin gives this chapter as pages: they are saved into the library. */
+  pages?: boolean;
+}
+
+export interface DownloadStatus extends DownloadRequest {
+  id: string;
+  state: DownloadState;
+  /** With `pages`, the progress counts pages; otherwise bytes. */
+  kind: "http" | "torrent" | "pages" | null;
+  progress: { downloaded: number; total: number; complete: boolean } | null;
+  /** Kept for reading offline; otherwise only streamed for reading now. */
+  keep: boolean;
+  pageCount: number | null;
+  error: string | null;
+}
+
+export interface DownloadPages {
+  id: string;
+  pages: Array<{ index: number; name: string; url: string }>;
+}
+
+export type TorrentNetwork = "wifiOnly" | "any";
+
+export function startDownload(request: DownloadRequest, keep: boolean): Promise<DownloadStatus> {
+  return postLocal<DownloadStatus>("/downloads", { ...request, keep }, 60_000);
+}
+
+export function listDownloads(): Promise<DownloadStatus[]> {
+  return requestJson<DownloadStatus[]>(`${runtimeApiBaseUrl}/downloads`);
+}
+
+export function pauseDownload(id: string): Promise<DownloadStatus> {
+  return postLocal<DownloadStatus>(`/downloads/${encodeURIComponent(id)}/pause`, {}, 10_000);
+}
+
+export function resumeDownload(id: string): Promise<DownloadStatus> {
+  return postLocal<DownloadStatus>(`/downloads/${encodeURIComponent(id)}/resume`, {}, 60_000);
+}
+
+export async function removeDownload(id: string): Promise<void> {
+  const response = await fetch(`${runtimeApiBaseUrl}/downloads/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) throw new Error(await response.text());
+}
+
+/** The pages, once the file's index has arrived (the server waits for it a while). */
+export async function getDownloadPages(id: string): Promise<DownloadPages> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 60_000);
+  try {
+    const response = await fetch(`${runtimeApiBaseUrl}/downloads/${encodeURIComponent(id)}/pages`, {
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    if (!response.ok) throw new DownloadPagesError(response.status, text);
+    return JSON.parse(text) as DownloadPages;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+/** 503: not here yet; 409: paused or waiting for Wi-Fi; 415/422: can't be read. */
+export class DownloadPagesError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message || `Pages failed (${status})`);
+  }
+}
+
+export async function getDownloadSettings(): Promise<{ torrentNetwork: TorrentNetwork }> {
+  return requestJson<{ torrentNetwork: TorrentNetwork }>(`${runtimeApiBaseUrl}/downloads/settings`);
+}
+
+export async function saveDownloadSettings(torrentNetwork: TorrentNetwork): Promise<{ torrentNetwork: TorrentNetwork }> {
+  return requestJson<{ torrentNetwork: TorrentNetwork }>(`${runtimeApiBaseUrl}/downloads/settings`, {
+    method: "PUT",
+    body: JSON.stringify({ torrentNetwork }),
+  });
 }
 
 /** Looks up a plugin address without installing anything. */

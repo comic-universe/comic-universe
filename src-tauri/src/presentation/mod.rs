@@ -2,6 +2,7 @@ mod access;
 mod dto;
 mod cover_thumbnail;
 mod image_proxy;
+mod download_routes;
 mod plugin_routes;
 
 use std::{
@@ -59,6 +60,8 @@ struct RestState {
     comics_dir: PathBuf,
     /// What users gave plugins on their setup pages: never through the `/api/db` routes.
     plugin_config: std::sync::Arc<crate::plugins::PluginConfigStore>,
+    /// Chapters plugins give as files (links, torrents), read while they download.
+    downloads: std::sync::Arc<crate::downloads::DownloadManager>,
 }
 
 #[derive(Clone)]
@@ -77,6 +80,17 @@ struct CbzPageEntry {
         plugin_routes::save_plugin_config,
         plugin_routes::forget_plugin_config,
         plugin_routes::plugin_config_status,
+        download_routes::start_download,
+        download_routes::list_downloads,
+        download_routes::download_status,
+        download_routes::pause_download,
+        download_routes::resume_download,
+        download_routes::remove_download,
+        download_routes::download_pages,
+        download_routes::download_page,
+        download_routes::download_file,
+        download_routes::download_settings,
+        download_routes::save_download_settings,
         upsert_record,
         get_record,
         list_records,
@@ -118,6 +132,15 @@ struct CbzPageEntry {
             plugin_routes::CallPluginBody,
             plugin_routes::SavePluginConfigBody,
             plugin_routes::PluginConfigStatus,
+            download_routes::StartDownloadBody,
+            download_routes::DownloadPage,
+            download_routes::DownloadPages,
+            download_routes::DownloadSettings,
+            crate::downloads::DownloadRequest,
+            crate::downloads::DownloadStatus,
+            crate::downloads::DownloadState,
+            crate::downloads::TorrentNetwork,
+            crate::transfers::Progress,
             UpsertBody,
             FindBody,
             HealthResponse,
@@ -171,6 +194,7 @@ pub fn start_rest_api(
     library_service: LibraryService,
     comics_dir: PathBuf,
     settings_dir: PathBuf,
+    downloads_dir: PathBuf,
 ) -> Result<RestApiState, String> {
     let preferred_port = std::env::var("REST_API_PORT")
         .ok()
@@ -199,6 +223,11 @@ pub fn start_rest_api(
         plugin_config: std::sync::Arc::new(crate::plugins::PluginConfigStore::new(
             settings_dir.join("plugin-config.json"),
         )),
+        downloads: crate::downloads::DownloadManager::new(
+            downloads_dir,
+            settings_dir.join("downloads.json"),
+            cfg!(debug_assertions),
+        ),
     });
 
     async_runtime::spawn(async move {
@@ -292,6 +321,17 @@ fn build_router(state: RestState) -> Router {
             get(plugin_routes::plugin_config_status).post(plugin_routes::save_plugin_config),
         )
         .route("/api/plugins/config/{plugin_id}", delete(plugin_routes::forget_plugin_config))
+        .route("/api/downloads", get(download_routes::list_downloads).post(download_routes::start_download))
+        .route(
+            "/api/downloads/settings",
+            get(download_routes::download_settings).put(download_routes::save_download_settings),
+        )
+        .route("/api/downloads/{id}", get(download_routes::download_status).delete(download_routes::remove_download))
+        .route("/api/downloads/{id}/pause", post(download_routes::pause_download))
+        .route("/api/downloads/{id}/resume", post(download_routes::resume_download))
+        .route("/api/downloads/{id}/pages", get(download_routes::download_pages))
+        .route("/api/downloads/{id}/pages/{index}", get(download_routes::download_page))
+        .route("/api/downloads/{id}/file", get(download_routes::download_file))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
         .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()));

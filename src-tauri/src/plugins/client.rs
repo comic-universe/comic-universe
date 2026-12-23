@@ -40,6 +40,10 @@ pub enum PluginAction {
     GetPages,
     #[serde(rename = "getList")]
     GetList,
+    /// Where a chapter's file is (a link or a torrent), for plugins that give files instead
+    /// of pages. Apps before 3.1 never ask for it.
+    #[serde(rename = "getFiles")]
+    GetFiles,
 }
 
 impl PluginAction {
@@ -51,6 +55,7 @@ impl PluginAction {
             Self::GetChapters => "getChapters",
             Self::GetPages => "getPages",
             Self::GetList => "getList",
+            Self::GetFiles => "getFiles",
         }
     }
 }
@@ -61,6 +66,14 @@ pub enum PluginCallError {
     Rejected(String),
     /// The plugin couldn't be reached or answered badly.
     Failed(String),
+}
+
+impl std::fmt::Display for PluginCallError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rejected(reason) | Self::Failed(reason) => f.write_str(reason),
+        }
+    }
 }
 
 fn agent() -> &'static Agent {

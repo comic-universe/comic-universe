@@ -107,6 +107,7 @@ pub struct HttpSource {
     validator: Option<String>,
     ranges: bool,
     file: Mutex<File>,
+    #[cfg_attr(not(test), allow(dead_code))]
     path: PathBuf,
     state: Mutex<State>,
     changed: Condvar,
@@ -229,6 +230,7 @@ impl HttpSource {
     }
 
     /// The partial file (complete once [`Progress::complete`]).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn path(&self) -> &Path {
         &self.path
     }

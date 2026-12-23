@@ -181,6 +181,13 @@ pub async fn call_installed_plugin(
     Ok(Json(run_call(endpoint, payload.action, payload.body, config).await?))
 }
 
+/// An installed plugin's address and the settings this device keeps for it.
+pub(super) fn installed_plugin(state: &RestState, plugin_id: &str) -> Result<(String, Option<String>), (StatusCode, String)> {
+    let endpoint = installed_endpoint(state, plugin_id)?;
+    let config = state.plugin_config.get(plugin_id, &endpoint);
+    Ok((endpoint, config))
+}
+
 fn installed_endpoint(state: &RestState, plugin_id: &str) -> Result<String, (StatusCode, String)> {
     let record = state
         .service

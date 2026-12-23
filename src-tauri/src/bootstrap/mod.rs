@@ -112,7 +112,14 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     sync_chapters_offline_status(&service, &paths.comics)
         .map_err(|error| boxed_error(format!("Failed to sync offline chapter status: {error}")))?;
 
-    match start_rest_api(service, admin_service, library_service, paths.comics.clone(), paths.settings.clone()) {
+    match start_rest_api(
+        service,
+        admin_service,
+        library_service,
+        paths.comics.clone(),
+        paths.settings.clone(),
+        paths.root.join("downloads"),
+    ) {
         Ok(api) => {
             let endpoint = api.endpoint();
             println!(

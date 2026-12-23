@@ -27,3 +27,31 @@
     opacity: 0;
   }
 }
+
+/* The chapter table's checkbox column. Never 0: WebKit takes a column without width as automatic. */
+@keyframes cu-column-open {
+  from {
+    width: 1px;
+  }
+}
+
+@keyframes cu-column-close {
+  to {
+    width: 1px;
+  }
+}
+
+.cu-column-open {
+  animation: cu-column-open 200ms ease-out;
+}
+
+.cu-column-close {
+  animation: cu-column-close 200ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cu-column-open,
+  .cu-column-close {
+    animation-duration: 1ms;
+  }
+}

@@ -38,6 +38,7 @@ Comic Universe 3.0 is a new app, rebuilt from scratch with
 - **Plugins** add sources. [AniList](https://github.com/comic-universe/comic-universe-plugin-anilist)
   comes built in for titles, covers and descriptions; other plugins are
   added from a link their author shares.
+- **Library** as a list beside the comic or a full-window catalog of covers.
 - **Search** across all your plugins at once, with filters that are
   remembered between searches.
 - **Reader** with page and vertical (webtoon) modes, left-to-right or

@@ -1,5 +1,6 @@
 export * from './TopBar'
 export * from './LeftNav'
 export * from './LeftList'
+export * from './LibraryCatalog'
 export * from './MainContent'
 export * from './Reader'

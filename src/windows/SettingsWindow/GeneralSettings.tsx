@@ -1,7 +1,7 @@
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n, { systemLanguage } from 'i18n'
-import { type AppLanguage, useSettingsStore } from 'stores'
+import { type AppLanguage, type OpenTo, useSettingsStore } from 'stores'
 import { OptionGroup } from './OptionGroup'
 import { SettingRow } from './SettingRow'
 import { SettingsSection } from './SettingsSection'
@@ -19,6 +19,9 @@ export const GeneralSettings: FC = () => {
   const { t } = useTranslation()
   const language = useSettingsStore((state) => state.language)
   const setLanguage = useSettingsStore((state) => state.setLanguage)
+
+  const openTo = useSettingsStore((state) => state.openTo)
+  const setOpenTo = useSettingsStore((state) => state.setOpenTo)
 
   const chooseLanguage = (next: AppLanguage) => {
     setLanguage(next)
@@ -41,6 +44,18 @@ export const GeneralSettings: FC = () => {
               value: code,
               label: LANGUAGE_NAMES[code]
             }))
+          ]}
+        />
+      </SettingRow>
+      <SettingRow label={t('settings.general.openTo')} description={t('settings.general.openToDescription')}>
+        <OptionGroup<OpenTo>
+          label={t('settings.general.openTo')}
+          value={openTo}
+          onChange={setOpenTo}
+          options={[
+            { value: 'library', label: t('settings.general.openToLibrary') },
+            { value: 'lastRead', label: t('settings.general.openToLastRead') },
+            { value: 'first', label: t('settings.general.openToFirst') }
           ]}
         />
       </SettingRow>

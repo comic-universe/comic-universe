@@ -54,7 +54,7 @@ export const MobileLibraryDrawer: FC<MobileLibraryDrawerProps> = ({ selectedWork
             selectedWorkId={selectedWorkId}
             onSelectWork={(workId) => {
               if (!isOpen || workId === selectedWorkId) {
-                // Automatic (launch) selection, or nothing to swap: no animation to protect.
+                // Nothing to swap: no animation to protect.
                 onSelectWork(workId)
                 setOpen(false)
                 return

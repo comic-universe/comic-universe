@@ -13,6 +13,7 @@ the following projects, under their own licenses.
 | [ureq](https://github.com/algesten/ureq) with [rustls](https://github.com/rustls/rustls) | update checks | MIT or Apache-2.0 |
 | [zip](https://github.com/zip-rs/zip2) | chapters downloaded for offline reading (CBZ) | MIT |
 | [utoipa](https://github.com/juhaku/utoipa) and Swagger UI | the local API's documentation | MIT or Apache-2.0 |
+| [image](https://github.com/image-rs/image) | small copies of covers for the library | MIT or Apache-2.0 |
 | Other Rust crates (serde, uuid, semver, mime_guess and their dependencies) | | mostly MIT and/or Apache-2.0; a few MPL-2.0 (cssparser, selectors) and Unicode-3.0 (see `src-tauri/Cargo.lock`) |
 | [React](https://react.dev), [React Router](https://reactrouter.com) | the interface | MIT |
 | [TanStack Query](https://tanstack.com/query) and [Table](https://tanstack.com/table), [Zustand](https://github.com/pmndrs/zustand) | data and state | MIT |

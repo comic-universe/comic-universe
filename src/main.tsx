@@ -12,6 +12,8 @@ import { ThemeProvider, WallpaperProvider } from 'providers'
 import { windowRegistry } from 'windows'
 import { ApiEndpointBridge, NewChaptersBridge, PluginInstallSheet, PluginSyncBridge } from 'components'
 import { Toaster } from 'components/ui'
+import { useSettingsStore } from 'stores'
+import { startOnLibrary } from 'utils'
 
 const rootElement = document.getElementById('root') as HTMLElement | null
 
@@ -79,6 +81,8 @@ const queryClient = new QueryClient({
     }
   }
 })
+
+startOnLibrary(useSettingsStore.getState().openTo === 'library')
 
 ReactDOM.createRoot(rootElement as HTMLElement).render(
   <React.StrictMode>

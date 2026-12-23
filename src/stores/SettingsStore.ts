@@ -14,6 +14,11 @@ export const SYNC_INTERVALS = [5, 15, 30, 60, 0] as const
 /** How often the library is checked for new chapters, in hours; 0 never checks on its own. */
 export const NEW_CHAPTER_INTERVALS = [1, 3, 6, 12, 24, 0] as const
 
+/** The library beside the comic, or as covers on the whole window, opened from the top bar. */
+export type LibraryView = 'list' | 'catalog'
+/** What shows first: the catalog, the comic read last, or the first one of the library. */
+export type OpenTo = 'library' | 'lastRead' | 'first'
+
 export type SyncInterval = (typeof SYNC_INTERVALS)[number]
 export type NewChapterInterval = (typeof NEW_CHAPTER_INTERVALS)[number]
 
@@ -28,6 +33,8 @@ interface SettingsStore {
   syncWhileReading: boolean
   /** Look for new chapters when the app opens. */
   newChaptersOnOpen: boolean
+  libraryView: LibraryView
+  openTo: OpenTo
   setLanguage: (language: AppLanguage) => void
   setWallpaper: (wallpaper: AppWallpaper) => void
   setSyncEveryMinutes: (minutes: SyncInterval) => void
@@ -35,6 +42,8 @@ interface SettingsStore {
   setSyncOnOpen: (on: boolean) => void
   setSyncWhileReading: (on: boolean) => void
   setNewChaptersOnOpen: (on: boolean) => void
+  setLibraryView: (view: LibraryView) => void
+  setOpenTo: (openTo: OpenTo) => void
 }
 
 export const SETTINGS_STORAGE_KEY = 'comic-universe:settings'
@@ -53,13 +62,17 @@ export const useSettingsStore = create<SettingsStore>()(
       syncOnOpen: true,
       syncWhileReading: true,
       newChaptersOnOpen: true,
+      libraryView: 'list',
+      openTo: 'lastRead',
       setLanguage: (language) => set({ language }),
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setSyncEveryMinutes: (syncEveryMinutes) => set({ syncEveryMinutes }),
       setNewChaptersEveryHours: (newChaptersEveryHours) => set({ newChaptersEveryHours }),
       setSyncOnOpen: (syncOnOpen) => set({ syncOnOpen }),
       setSyncWhileReading: (syncWhileReading) => set({ syncWhileReading }),
-      setNewChaptersOnOpen: (newChaptersOnOpen) => set({ newChaptersOnOpen })
+      setNewChaptersOnOpen: (newChaptersOnOpen) => set({ newChaptersOnOpen }),
+      setLibraryView: (libraryView) => set({ libraryView }),
+      setOpenTo: (openTo) => set({ openTo })
     }),
     { name: SETTINGS_STORAGE_KEY, version: 1 }
   )

@@ -7,6 +7,8 @@ export interface ReleaseInfo {
   tag: string
   newer: boolean
   notes: string
+  /** It has an installer for this system. */
+  installer: boolean
 }
 
 const SIX_HOURS = 6 * 60 * 60 * 1000
@@ -18,7 +20,10 @@ export const appUpdatesQueryKey = ['app', 'release'] as const
 export const checkRelease = async (): Promise<ReleaseInfo | null> =>
   isTauri() ? invoke<ReleaseInfo | null>('check_release') : null
 
+/** The release's page on GitHub, in the browser. */
 export const openRelease = (tag: string) => invoke<void>('open_release', { tag })
+/** Has the browser download the release's installer for this system. */
+export const downloadRelease = (tag: string) => invoke<void>('download_release', { tag })
 /** The website's account page, in the browser. */
 export const openAccountPage = () => invoke<void>('open_account_page')
 

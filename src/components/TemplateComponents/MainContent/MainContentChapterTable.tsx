@@ -19,12 +19,17 @@ import {
   useReactTable
 } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
+import { ScrollArea } from 'components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'components/ui/table'
+import { useLingering } from 'hooks'
 import { dbDelete, dbFind, dbUpsert, restQueryKeys, type DbRecord, type ResolvedChapterRecord } from 'services'
 import { cn, isCoarsePointer } from 'utils'
 import { MainContentChapterTableBulkActions } from './MainContentChapterTableBulkActions'
 import { buildChapterColumns } from './MainContentChapterTableColumns'
 import { type ChapterRowModel, mapChapterToRow } from './MainContentChapterTableModel'
+
+/** The checkbox column closes in 200ms (`cu-column-close`), starting a few frames late on long lists. */
+const SELECTION_COLUMN_MS = 350
 
 interface MainContentChapterTableProps {
   entityId: string
@@ -79,6 +84,8 @@ export const MainContentChapterTable = ({
   const selectedIdList = useMemo(() => Array.from(selectedIds), [selectedIds])
   const hasSelection = selectedIds.size > 0
   const showSelectionColumn = isSelectionMode || hasSelection
+  // Stays while it closes, so the chapters slide back instead of jumping.
+  const selectionColumnMounted = useLingering(showSelectionColumn, SELECTION_COLUMN_MS)
 
   const updateReadState = useCallback(async (chapterIds: string[], read: boolean) => {
     if (!chapterIds.length) return
@@ -155,13 +162,13 @@ export const MainContentChapterTable = ({
   const columns = useMemo(
     () =>
       buildChapterColumns({
-        selectionColumnVisible: showSelectionColumn,
+        selectionColumn: showSelectionColumn ? 'open' : selectionColumnMounted ? 'closing' : 'none',
         selectedIds,
         setSelectedIds,
         updateReadState,
         t
       }),
-    [showSelectionColumn, selectedIds, t, updateReadState]
+    [showSelectionColumn, selectionColumnMounted, selectedIds, t, updateReadState]
   )
 
   const table = useReactTable({
@@ -282,7 +289,7 @@ export const MainContentChapterTable = ({
   )
 
   return (
-    <div className="min-h-0 overflow-auto" onScroll={onContainerScroll}>
+    <ScrollArea className="min-h-0 min-w-0 overflow-hidden" onViewportScroll={onContainerScroll}>
       <div
         className={cn(
           'sticky top-0 z-20 overflow-hidden transition-all duration-250 ease-out',
@@ -305,100 +312,104 @@ export const MainContentChapterTable = ({
         />
       </div>
 
-      <Table className="table-fixed border-separate border-spacing-x-[1px] border-spacing-y-0 bg-transparent">
-        <TableHeader className="[&_tr]:border-0">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="border-0 bg-transparent hover:bg-transparent">
-              {headerGroup.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
-                  className={cn(
-                    'h-10 border-0 border-b border-border/40 bg-background px-1 transition-all duration-200',
-                    header.column.id === 'select' && !showSelectionColumn ? 'w-0 px-0' : '',
-                    header.column.id === 'progress' ? 'text-right' : ''
-                  )}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {renderedRows.length ? (
-            renderedRows.map((row) => {
-              const isSelected = selectedIds.has(row.original.id)
-              return (
-                <TableRow
-                  key={row.id}
-                  data-state={isSelected ? 'selected' : undefined}
-                  className="group border-0 bg-transparent hover:bg-transparent data-[state=selected]:bg-transparent pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
-                  onClick={(event) => handleRowClick(event, row.original.id)}
-                  onPointerDown={(event) => handleRowPointerDown(event, row.original.id)}
-                  onPointerMove={handleRowPointerMove}
-                  onPointerUp={cancelLongPress}
-                  onPointerCancel={cancelLongPress}
-                  onContextMenu={(event) => {
-                    if (isCoarsePointer) event.preventDefault()
-                  }}
-                  onDoubleClick={() => {
-                    if (isSelectionMode) return
-                    onOpenChapter(row.original.id)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return
-                    event.preventDefault()
-                    if (isSelectionMode) {
-                      setSelectedIds((current) => {
-                        const next = new Set(current)
-                        if (next.has(row.original.id)) next.delete(row.original.id)
-                        else next.add(row.original.id)
-                        return next
-                      })
-                      return
-                    }
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
+      {/* The table's 1px gaps also go around it: the outer ones are left out of view. */}
+      <div className="-mx-px">
+        <Table className="table-fixed border-separate border-spacing-x-[1px] border-spacing-y-0 bg-transparent">
+          <TableHeader className="[&_tr]:border-0">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="border-0 bg-transparent hover:bg-transparent">
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
+                    className={cn(
+                      'h-10 border-0 border-b border-border/40 bg-background px-1',
+                      header.column.id === 'select' &&
+                        cn('px-0', showSelectionColumn ? 'cu-column-open' : 'cu-column-close'),
+                      header.column.id === 'progress' ? 'text-right' : ''
+                    )}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {renderedRows.length ? (
+              renderedRows.map((row) => {
+                const isSelected = selectedIds.has(row.original.id)
+                return (
+                  <TableRow
+                    key={row.id}
+                    data-state={isSelected ? 'selected' : undefined}
+                    className="group border-0 bg-transparent hover:bg-transparent data-[state=selected]:bg-transparent pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+                    onClick={(event) => handleRowClick(event, row.original.id)}
+                    onPointerDown={(event) => handleRowPointerDown(event, row.original.id)}
+                    onPointerMove={handleRowPointerMove}
+                    onPointerUp={cancelLongPress}
+                    onPointerCancel={cancelLongPress}
+                    onContextMenu={(event) => {
+                      if (isCoarsePointer) event.preventDefault()
+                    }}
+                    onDoubleClick={() => {
+                      if (isSelectionMode) return
                       onOpenChapter(row.original.id)
-                    }
-                  }}
-                  tabIndex={0}
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return
+                      event.preventDefault()
+                      if (isSelectionMode) {
+                        setSelectedIds((current) => {
+                          const next = new Set(current)
+                          if (next.has(row.original.id)) next.delete(row.original.id)
+                          else next.add(row.original.id)
+                          return next
+                        })
+                        return
+                      }
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        onOpenChapter(row.original.id)
+                      }
+                    }}
+                    tabIndex={0}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          'h-11 border-0 bg-background px-1 transition-colors duration-200 group-hover:bg-accent/40 pointer-coarse:h-13 pointer-coarse:group-active:bg-accent/40',
+                          isSelected && 'pointer-coarse:bg-accent/25',
+                          cell.column.id === 'select' && 'px-0'
+                        )}
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                )
+              })
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-20 border-0 bg-background text-center text-muted-foreground"
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        'h-11 border-0 bg-background px-1 transition-all duration-200 group-hover:bg-accent/40 pointer-coarse:h-13 pointer-coarse:group-active:bg-accent/40',
-                        isSelected && 'pointer-coarse:bg-accent/25',
-                        cell.column.id === 'select' && !showSelectionColumn ? 'w-0 px-0' : ''
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              )
-            })
-          ) : (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-20 border-0 bg-background text-center text-muted-foreground"
-              >
-                {t('mainContent.chapterTable.empty')}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                  {t('mainContent.chapterTable.empty')}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
       {canLoadMore ? (
         <div className="mt-px bg-background px-2 py-1.5 text-center text-xs text-muted-foreground">
           {renderedRows.length}/{sortedRows.length}
         </div>
       ) : null}
-    </div>
+    </ScrollArea>
   )
 }

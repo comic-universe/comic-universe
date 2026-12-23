@@ -25,6 +25,17 @@
       "updated": "Biblioteca atualizada pela sua conta",
       "added": "Adicionados: {{names}}.",
       "removed": "Removidos: {{names}}."
+    },
+    "catalog": {
+      "title": "Biblioteca",
+      "filter": "Filtrar sua biblioteca",
+      "find": "Buscar quadrinhos",
+      "showAsList": "Mostrar como lista lateral",
+      "showAsCatalog": "Mostrar como catálogo",
+      "open": "Abrir biblioteca",
+      "close": "Voltar ao quadrinho",
+      "noMatch": "Nenhum quadrinho combina com \"{{filter}}\".",
+      "empty": "Sua biblioteca está vazia. Busque quadrinhos para adicionar o primeiro."
     }
   },
   "common": {
@@ -319,6 +330,7 @@
     "current": "Você tem a versão mais recente.",
     "checkNow": "Verificar agora",
     "download": "Baixar",
+    "allDownloads": "Todos os downloads no GitHub",
     "notes": "Novidades",
     "dismiss": "Dispensar"
   },
@@ -350,6 +362,11 @@
       "language": "Idioma",
       "languageDescription": "Automático segue o idioma do sistema.",
       "languageAuto": "Automático",
+      "openTo": "Ao abrir o app",
+      "openToDescription": "O que aparece primeiro neste dispositivo.",
+      "openToLibrary": "Catálogo da biblioteca",
+      "openToLastRead": "Última leitura",
+      "openToFirst": "Primeiro da lista",
       "wallpaper": "Fundo",
       "wallpaperDescription": "Atrás da biblioteca e das janelas. Suas imagens ficam neste aparelho.",
       "wallpaperStarrySky": "Céu estrelado",
@@ -376,6 +393,10 @@
     "library": {
       "title": "Biblioteca",
       "lead": "Capítulos novos aparecem como um selo no quadrinho até você abri-lo.",
+      "view": "Visualização da biblioteca",
+      "viewDescription": "Uma lista ao lado do quadrinho, ou um catálogo de capas na janela inteira, aberto pelo botão no canto superior esquerdo.",
+      "viewList": "Lista lateral",
+      "viewCatalog": "Catálogo",
       "newChapters": "Procurar capítulos novos",
       "newChaptersDescription": "Pergunta aos plugins de cada quadrinho enquanto o app está aberto.",
       "checkNow": "Procurar agora",

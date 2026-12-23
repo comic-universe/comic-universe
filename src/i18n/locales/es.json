@@ -25,6 +25,17 @@
       "updated": "Biblioteca actualizada desde tu cuenta",
       "added": "Añadidos: {{names}}.",
       "removed": "Eliminados: {{names}}."
+    },
+    "catalog": {
+      "title": "Biblioteca",
+      "filter": "Filtrar tu biblioteca",
+      "find": "Buscar cómics",
+      "showAsList": "Mostrar como lista lateral",
+      "showAsCatalog": "Mostrar como catálogo",
+      "open": "Abrir biblioteca",
+      "close": "Volver al cómic",
+      "noMatch": "Ningún cómic coincide con \"{{filter}}\".",
+      "empty": "Tu biblioteca está vacía. Busca cómics para añadir el primero."
     }
   },
   "common": {
@@ -319,6 +330,7 @@
     "current": "Tienes la versión más reciente.",
     "checkNow": "Comprobar ahora",
     "download": "Descargar",
+    "allDownloads": "Todas las descargas en GitHub",
     "notes": "Novedades",
     "dismiss": "Descartar"
   },
@@ -350,6 +362,11 @@
       "language": "Idioma",
       "languageDescription": "Automático sigue el idioma del sistema.",
       "languageAuto": "Automático",
+      "openTo": "Al abrir la app",
+      "openToDescription": "Lo que se muestra primero en este dispositivo.",
+      "openToLibrary": "Catálogo de la biblioteca",
+      "openToLastRead": "Última lectura",
+      "openToFirst": "Primero de la lista",
       "wallpaper": "Fondo",
       "wallpaperDescription": "Detrás de la biblioteca y las ventanas. Tus imágenes se quedan en este dispositivo.",
       "wallpaperStarrySky": "Cielo estrellado",
@@ -376,6 +393,10 @@
     "library": {
       "title": "Biblioteca",
       "lead": "Los capítulos nuevos aparecen como una insignia en el cómic hasta que lo abras.",
+      "view": "Vista de la biblioteca",
+      "viewDescription": "Una lista junto al cómic, o un catálogo de portadas en toda la ventana, que se abre con el botón de arriba a la izquierda.",
+      "viewList": "Lista lateral",
+      "viewCatalog": "Catálogo",
       "newChapters": "Buscar capítulos nuevos",
       "newChaptersDescription": "Pregunta a los plugins de cada cómic mientras la app está abierta.",
       "checkNow": "Buscar ahora",

@@ -429,6 +429,11 @@ export function getComicCoverUrl(comicId: string): string {
   return `${runtimeApiBaseUrl}/comics/${comicId}/cover`;
 }
 
+/** A small copy of the cover, for lists. `updatedAt` makes a new address when the comic changes. */
+export function getSmallComicCoverUrl({ comicId, updatedAt }: Pick<LibraryListItem, 'comicId' | 'updatedAt'>): string {
+  return `${runtimeApiBaseUrl}/comics/${comicId}/cover/small?v=${encodeURIComponent(updatedAt)}`;
+}
+
 /**
  * Remote images go through the local API: some hosts (e.g. MangaDex) send browser user agents
  * to a bot challenge that an <img> can't pass, and Android blocks plain-http (cleartext) image

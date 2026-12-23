@@ -25,6 +25,17 @@
       "updated": "Library updated from your account",
       "added": "Added: {{names}}.",
       "removed": "Removed: {{names}}."
+    },
+    "catalog": {
+      "title": "Library",
+      "filter": "Filter your library",
+      "find": "Find comics",
+      "showAsList": "Show as a side list",
+      "showAsCatalog": "Show as a catalog",
+      "open": "Open library",
+      "close": "Back to the comic",
+      "noMatch": "No comic matches \"{{filter}}\".",
+      "empty": "Your library is empty. Find comics to add the first one."
     }
   },
   "common": {
@@ -319,6 +330,7 @@
     "current": "You have the latest version.",
     "checkNow": "Check now",
     "download": "Download",
+    "allDownloads": "All downloads on GitHub",
     "notes": "What's new",
     "dismiss": "Dismiss"
   },
@@ -350,6 +362,11 @@
       "language": "Language",
       "languageDescription": "Automatic follows your system's language.",
       "languageAuto": "Automatic",
+      "openTo": "When the app opens",
+      "openToDescription": "What shows first on this device.",
+      "openToLibrary": "Library catalog",
+      "openToLastRead": "Last read",
+      "openToFirst": "First on the list",
       "wallpaper": "Background",
       "wallpaperDescription": "Behind the library and windows. Your own images stay on this device.",
       "wallpaperStarrySky": "Starry sky",
@@ -376,6 +393,10 @@
     "library": {
       "title": "Library",
       "lead": "New chapters show as a badge on the comic until you open it.",
+      "view": "Library view",
+      "viewDescription": "A list beside the comic, or a catalog of covers on the whole window, opened with the button at the top left.",
+      "viewList": "Side list",
+      "viewCatalog": "Catalog",
       "newChapters": "Check for new chapters",
       "newChaptersDescription": "Asks each comic's plugins while the app is open.",
       "checkNow": "Check now",

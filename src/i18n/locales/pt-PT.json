@@ -25,6 +25,17 @@
       "updated": "Biblioteca atualizada a partir da sua conta",
       "added": "Adicionados: {{names}}.",
       "removed": "Removidos: {{names}}."
+    },
+    "catalog": {
+      "title": "Biblioteca",
+      "filter": "Filtrar a sua biblioteca",
+      "find": "Procurar banda desenhada",
+      "showAsList": "Mostrar como lista lateral",
+      "showAsCatalog": "Mostrar como catálogo",
+      "open": "Abrir biblioteca",
+      "close": "Voltar à banda desenhada",
+      "noMatch": "Nada corresponde a \"{{filter}}\".",
+      "empty": "A sua biblioteca está vazia. Procure banda desenhada para adicionar a primeira."
     }
   },
   "common": {
@@ -319,6 +330,7 @@
     "current": "Tem a versão mais recente.",
     "checkNow": "Verificar agora",
     "download": "Transferir",
+    "allDownloads": "Todas as transferências no GitHub",
     "notes": "Novidades",
     "dismiss": "Dispensar"
   },
@@ -350,6 +362,11 @@
       "language": "Idioma",
       "languageDescription": "Automático segue o idioma do sistema.",
       "languageAuto": "Automático",
+      "openTo": "Ao abrir a app",
+      "openToDescription": "O que aparece primeiro neste dispositivo.",
+      "openToLibrary": "Catálogo da biblioteca",
+      "openToLastRead": "Última leitura",
+      "openToFirst": "Primeira da lista",
       "wallpaper": "Fundo",
       "wallpaperDescription": "Atrás da biblioteca e das janelas. As suas imagens ficam neste dispositivo.",
       "wallpaperStarrySky": "Céu estrelado",
@@ -376,6 +393,10 @@
     "library": {
       "title": "Biblioteca",
       "lead": "Os capítulos novos aparecem como um selo na banda desenhada até a abrir.",
+      "view": "Vista da biblioteca",
+      "viewDescription": "Uma lista ao lado da banda desenhada, ou um catálogo de capas em toda a janela, aberto pelo botão no canto superior esquerdo.",
+      "viewList": "Lista lateral",
+      "viewCatalog": "Catálogo",
       "newChapters": "Procurar capítulos novos",
       "newChaptersDescription": "Pergunta aos plugins de cada banda desenhada enquanto a app está aberta.",
       "checkNow": "Procurar agora",

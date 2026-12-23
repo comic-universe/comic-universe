@@ -1,5 +1,6 @@
 mod access;
 mod dto;
+mod cover_thumbnail;
 mod image_proxy;
 mod plugin_routes;
 
@@ -84,6 +85,7 @@ struct CbzPageEntry {
         list_chapter_pages,
         get_chapter_page,
         get_comic_cover,
+        get_small_comic_cover,
         mark_chapters_read_state,
         import_comic,
         migrate_legacy
@@ -262,6 +264,7 @@ fn build_router(state: RestState) -> Router {
             get(get_library_chapter_page),
         )
         .route("/api/comics/{comic_id}/cover", get(get_comic_cover))
+        .route("/api/comics/{comic_id}/cover/small", get(get_small_comic_cover))
         .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/plugins/inspect", post(plugin_routes::inspect_plugin))
         .route("/api/plugins/call", post(plugin_routes::call_installed_plugin))
@@ -1189,6 +1192,81 @@ async fn get_comic_cover(
         bytes,
     )
         .into_response())
+}
+
+/// Small copies are made a few at a time: a full-size cover takes a lot of memory to decode.
+static SMALL_COVERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+#[utoipa::path(
+    get,
+    path = "/api/comics/{comic_id}/cover/small",
+    tag = "db",
+    params(
+        ("comic_id" = String, Path, description = "Comic id")
+    ),
+    responses(
+        (status = 200, description = "A small copy of the cover, for lists"),
+        (status = 302, description = "Redirect to remote cover URL"),
+        (status = 404, description = "Cover not found", body = ErrorResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn get_small_comic_cover(
+    State(state): State<RestState>,
+    Path(comic_id): Path<String>,
+) -> Result<Response, (StatusCode, String)> {
+    let mut cover = library_cover_file(&state, &comic_id)?;
+    if cover.is_none() {
+        // The full cover's route saves a remote cover on this device the first time.
+        let full = get_comic_cover(State(state.clone()), Path(comic_id.clone())).await?;
+        cover = library_cover_file(&state, &comic_id)?;
+        if cover.is_none() {
+            return Ok(full);
+        }
+    }
+    let Some(cover) = cover else {
+        return Err((StatusCode::NOT_FOUND, "Cover image not found".to_string()));
+    };
+
+    let permit = SMALL_COVERS
+        .acquire()
+        .await
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?;
+    let (path, bytes) = tokio::task::spawn_blocking(move || {
+        let path = cover_thumbnail::small_cover(&cover);
+        fs::read(&path).map(|bytes| (path, bytes))
+    })
+    .await
+    .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?
+    .map_err(|error| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to read cover image: {error}"),
+        )
+    })?;
+    drop(permit);
+
+    Ok((
+        [
+            (header::CONTENT_TYPE, from_path(&path).first_or_octet_stream().to_string()),
+            // The interface's address carries when the comic last changed (`?v=`).
+            (header::CACHE_CONTROL, "public, max-age=31536000, immutable".to_string()),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+/// The cover saved on this device for a comic of the library.
+fn library_cover_file(
+    state: &RestState,
+    comic_id: &str,
+) -> Result<Option<PathBuf>, (StatusCode, String)> {
+    let comic = state.library_service.get_comic(comic_id).map_err(internal_error)?;
+    Ok(comic.and_then(|comic| {
+        let file = comic.cover.as_ref()?.local_file.as_deref().filter(|value| !value.trim().is_empty())?;
+        Some(state.comics_dir.join(&comic.slug).join(file)).filter(|path| path.is_file())
+    }))
 }
 
 fn get_library_comic_cover(

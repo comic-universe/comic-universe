@@ -5,10 +5,10 @@ import { ChapterRowsSkeleton } from './ChapterRowsSkeleton'
 export const MainContentSkeleton = () => (
   <div
     className="grid h-full min-h-0 gap-px overflow-hidden"
-    style={{ gridTemplateRows: '18rem 3rem minmax(0, 1fr)' }}
+    style={{ gridTemplateRows: 'auto auto minmax(0, 1fr)' }}
     aria-hidden
   >
-    <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_11rem] gap-px overflow-hidden">
+    <div className="grid grid-cols-[minmax(0,1fr)_11rem] gap-px overflow-hidden">
       <div className="space-y-3 bg-background p-3">
         <Skeleton className="mx-auto h-8 w-1/2 bg-foreground/10" />
         <Skeleton className="mx-auto h-4 w-1/4 bg-foreground/10" />
@@ -17,10 +17,10 @@ export const MainContentSkeleton = () => (
         <Skeleton className="h-4 w-4/5 bg-foreground/10" />
       </div>
       <div className="bg-background p-1">
-        <Skeleton className="size-full rounded-sm bg-foreground/10" />
+        <Skeleton className="aspect-[2/3] w-full rounded-sm bg-foreground/10" />
       </div>
     </div>
-    <div className="bg-background" />
+    <div className="h-12 bg-background pointer-coarse:h-14" />
     <ChapterRowsSkeleton />
   </div>
 )

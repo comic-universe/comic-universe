@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import i18n from 'i18n'
 import { BgBox } from 'components'
+import { keptCoverRatio } from 'hooks'
 import {
   buildComicChapterGraph,
   type ComicMetadata,
@@ -14,7 +15,7 @@ import {
   type ChapterVariantData,
   type DbRecord,
   getComicCoverUrl,
-  getProxiedImageUrl,
+  getSmallComicCoverUrl,
   type LibraryListItem,
   mapComicMetadataToWorkRecord,
   restQueryKeys,
@@ -385,7 +386,8 @@ export const MainContent: FC<MainContentProps> = ({
   }
 
   const workData = (selectedWork?.data ?? {}) as WorkData
-  const listTitle = libraryQuery.data?.find((item) => item.comicId === selectedWorkId)?.title
+  const listItem = libraryQuery.data?.find((item) => item.comicId === selectedWorkId)
+  const listTitle = listItem?.title
   const title =
     normalizeText(workData.title) ||
     normalizeText(workData.name) ||
@@ -395,10 +397,7 @@ export const MainContent: FC<MainContentProps> = ({
   const publisher = normalizeText(workData.publisher)
   const status = normalizeText(workData.status) || t('mainContent.unknownStatus')
   const synopsis = normalizeText(workData.description) || normalizeText(workData.synopsis)
-  const remoteCoverUrl = normalizeText(workData.cover)
-  const coverUrl = selectedWorkId
-    ? getComicCoverUrl(selectedWorkId)
-    : remoteCoverUrl && getProxiedImageUrl(remoteCoverUrl)
+  const coverUrl = listItem ? getSmallComicCoverUrl(listItem) : getComicCoverUrl(selectedWorkId)
   const showSelectionMode = isSelectionMode || hasSelectedChapters
   const handleMakeSelectedOffline = async (chapterIds: string[]) => {
     if (!selectedWorkId || !chapterIds.length) return
@@ -560,7 +559,7 @@ export const MainContent: FC<MainContentProps> = ({
     <BgBox className={cn('relative min-h-0 overflow-hidden', className)} {...props}>
       <div
         className="grid h-full min-h-0 gap-px overflow-hidden"
-        style={{ gridTemplateRows: '18rem 3rem minmax(0, 1fr)' }}
+        style={{ gridTemplateRows: 'auto auto minmax(0, 1fr)' }}
       >
         <MainContentHeader
           title={title}
@@ -568,6 +567,7 @@ export const MainContent: FC<MainContentProps> = ({
           status={status}
           synopsis={synopsis}
           coverUrl={coverUrl}
+          coverRatio={keptCoverRatio(selectedWorkId)}
           loading={loading}
           skeletonClassName={skeletonClassName}
         />

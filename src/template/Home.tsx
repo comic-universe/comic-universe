@@ -1,6 +1,6 @@
 import { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { useOpenWindow } from '@pablovsouza/react-window-manager'
-import { useAccountSyncStore, useAppStore } from 'stores'
+import { useAccountSyncStore, useAppStore, useSettingsStore } from 'stores'
 import {
   isWebsiteRefusal,
   readDeviceName,
@@ -11,12 +11,18 @@ import {
   useWebsiteGenerateAppTokenMutation,
   useWebsiteVerifyTokenQuery
 } from '../services'
-import { LeftList, LeftNav, MainContent, TopBar, UpdateNotice } from 'components'
+import { LeftList, LeftNav, LibraryCatalog, MainContent, UpdateNotice } from 'components'
+import { useKeepCovers, useLibraryNavigation, useLingering, useOpeningComic } from 'hooks'
+import { HomeLayout } from './HomeLayout'
 import { MobileLibraryDrawer } from './MobileLibraryDrawer'
 import { OpeningSkeleton } from './OpeningSkeleton'
 import { StartingSkeleton } from './StartingSkeleton'
 import { useOpeningGate } from './useOpeningGate'
 import { onPluginInstalled } from 'services/deepLink'
+import { cn } from 'utils'
+
+/** The catalog leaves in 200ms (`duration-200` below), starting late when the comic is heavy to draw. */
+const CATALOG_LEAVE_MS = 350
 
 export const Home: FC = () => {
   // Only mount the list for the current layout (each one loads covers and runs its effects).
@@ -35,7 +41,9 @@ export const Home: FC = () => {
   const setAccount = useAppStore((state) => state.setAccount)
   const logout = useAppStore((state) => state.logout)
   const selectedWorkId = useAppStore((state) => state.selectedWorkId)
-  const setSelectedWorkId = useAppStore((state) => state.setSelectedWorkId)
+  const asList = useSettingsStore((state) => state.libraryView === 'list')
+  const { isLibraryOpen, openComic } = useLibraryNavigation()
+  const catalogMounted = useLingering(isLibraryOpen, CATALOG_LEAVE_MS)
   const openWindow = useOpenWindow()
   const apiHealthQuery = useApiHealthQuery()
   const accountSessionQuery = useAccountSessionQuery()
@@ -61,6 +69,8 @@ export const Home: FC = () => {
     setCheckedToken(account && verifyAnswered ? account.token : null)
   }, [account, verifyAnswered, setCheckedToken])
   const waitingForSync = useOpeningGate()
+  useKeepCovers()
+  useOpeningComic(isLibraryOpen || !accountHydrated || waitingForSync)
   const renewingTokenRef = useRef(false)
   const renewedFromTokenRef = useRef<string | null>(null)
 
@@ -354,27 +364,45 @@ export const Home: FC = () => {
 
   return (
     <div className="relative size-full">
-      <div className="grid size-full grid-cols-1 grid-rows-[calc(3.5rem+var(--cu-safe-top,0px))_minmax(0,1fr)] gap-px md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[calc(3.5rem+var(--cu-safe-top,0px))_3.5rem_minmax(0,1fr)]">
-        <TopBar className="col-start-1 row-start-1 md:col-span-2" />
-        <LeftNav
-          className="hidden md:flex md:col-start-1 md:row-start-2"
-        />
-        {isDesktopLayout ? (
-          <LeftList
-            className="hidden md:block md:col-start-1 md:row-start-3"
+      <HomeLayout
+        side={
+          asList && !isLibraryOpen
+            ? {
+                nav: <LeftNav />,
+                list: isDesktopLayout ? (
+                  <LeftList selectedWorkId={selectedWorkId} onSelectWork={openComic} />
+                ) : null
+              }
+            : undefined
+        }
+      >
+        {isLibraryOpen ? null : (
+          <MainContent
+            className="animate-in fade-in-0 duration-200 motion-reduce:animate-none"
             selectedWorkId={selectedWorkId}
-            onSelectWork={setSelectedWorkId}
           />
-        ) : null}
-        <MainContent
-          className="col-start-1 row-start-2 md:col-start-2 md:row-start-2 md:row-span-2"
-          selectedWorkId={selectedWorkId}
-        />
-      </div>
+        )}
+      </HomeLayout>
 
-      {isDesktopLayout ? null : (
-        <MobileLibraryDrawer selectedWorkId={selectedWorkId} onSelectWork={setSelectedWorkId} />
-      )}
+      {/* Over the comic, so it can fade out while the comic comes in. */}
+      {catalogMounted ? (
+        <div
+          inert={!isLibraryOpen}
+          className={cn(
+            'absolute inset-x-0 bottom-0 top-[calc(3.5rem+1px+var(--cu-safe-top,0px))] z-10 grid min-h-0',
+            'motion-reduce:animate-none',
+            isLibraryOpen
+              ? 'animate-in fade-in-0 slide-in-from-bottom-6 duration-300 ease-out'
+              : 'pointer-events-none animate-out fade-out-0 slide-out-to-bottom-6 fill-mode-forwards duration-200 ease-in'
+          )}
+        >
+          <LibraryCatalog />
+        </div>
+      ) : null}
+
+      {asList && !isLibraryOpen && !isDesktopLayout ? (
+        <MobileLibraryDrawer selectedWorkId={selectedWorkId} onSelectWork={openComic} />
+      ) : null}
 
       <UpdateNotice />
     </div>

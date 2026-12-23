@@ -1,6 +1,7 @@
 //! New app releases on GitHub. A stable build looks at the latest stable release; a prerelease
-//! build (`3.1.0-beta.1`) at every recent release, prereleases included. Nothing is downloaded:
-//! the app shows the notes and opens the release page, where every platform's installer is.
+//! build (`3.1.0-beta.1`) at every recent release, prereleases included. The app downloads
+//! nothing itself: it shows the notes and has the browser download this system's installer, or
+//! opens the release page when the release has none for it.
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{cmp::Ordering, time::Duration};
@@ -22,6 +23,35 @@ fn release_page(tag: &str) -> String {
     format!("https://github.com/{REPOSITORY}/releases/tag/{tag}")
 }
 
+/// The installer for this system, by the names release.yml gives them; none for a system that
+/// isn't built. `appimage`: on Linux, whether the AppImage fits better than the .deb.
+fn installer_name(os: &str, arch: &str, appimage: bool, version: &Version) -> Option<String> {
+    let suffix = match (os, arch) {
+        ("macos", _) => "mac-universal.dmg",
+        // Windows on ARM runs the x64 build
+        ("windows", _) => "windows-x64-setup.exe",
+        ("android", "aarch64") => "android-arm64.apk",
+        ("linux", "x86_64") if appimage => "linux-x86_64.AppImage",
+        ("linux", "x86_64") => "linux-amd64.deb",
+        _ => return None,
+    };
+    Some(format!("Comic-Universe-{version}-{suffix}"))
+}
+
+/// Whether to update with the AppImage: it is what runs now, or this Linux doesn't use .deb.
+fn prefers_appimage() -> bool {
+    std::env::var_os("APPIMAGE").is_some() || !std::path::Path::new("/usr/bin/dpkg").exists()
+}
+
+fn this_installer(version: &Version) -> Option<String> {
+    installer_name(std::env::consts::OS, std::env::consts::ARCH, prefers_appimage(), version)
+}
+
+#[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+}
+
 #[derive(Deserialize)]
 struct GithubRelease {
     tag_name: String,
@@ -31,6 +61,14 @@ struct GithubRelease {
     body: Option<String>,
     #[serde(default)]
     prerelease: bool,
+    #[serde(default)]
+    assets: Vec<GithubAsset>,
+}
+
+impl GithubRelease {
+    fn has_installer(&self, version: &Version) -> bool {
+        this_installer(version).is_some_and(|name| self.assets.iter().any(|asset| asset.name == name))
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -40,6 +78,8 @@ pub struct ReleaseInfo {
     tag: String,
     newer: bool,
     notes: String,
+    /// The release has an installer for this system, so it can be downloaded directly.
+    installer: bool,
 }
 
 /// The installed app's version: the tag a release build was made from (`CU_RELEASE_TAG`, set by
@@ -84,6 +124,7 @@ fn decode_latest(status: u16, body: &[u8], current: &str) -> Result<Option<Relea
     let installed = Version::parse(current).map_err(|_| "The installed version is invalid.".to_string())?;
     Ok(Some(ReleaseInfo {
         newer: version.cmp_precedence(&installed) == Ordering::Greater,
+        installer: release.has_installer(&version),
         version: version.to_string(),
         tag: release.tag_name,
         notes: release.body.unwrap_or_default(),
@@ -105,6 +146,7 @@ fn decode_list(status: u16, body: &[u8], current: &str) -> Result<Option<Release
         .max_by(|a, b| a.0.cmp_precedence(&b.0));
     Ok(newest.map(|(version, release)| ReleaseInfo {
         newer: version.cmp_precedence(&installed) == Ordering::Greater,
+        installer: release.has_installer(&version),
         version: version.to_string(),
         tag: release.tag_name,
         notes: release.body.unwrap_or_default(),
@@ -157,20 +199,38 @@ pub fn get_app_version() -> &'static str {
     installed_version()
 }
 
-/// A release's page: the tag must be a whole version (a stable one, unless this build is a
-/// prerelease), so the link cannot leave the project's release pages.
-fn release_url(tag: &str, prerelease: bool) -> Result<String, String> {
+/// The tag must be a whole version (a stable one, unless this build is a prerelease), so a link
+/// made from it cannot leave the project's releases.
+fn checked_tag(tag: &str, prerelease: bool) -> Result<Version, String> {
     if prerelease {
-        parse_tag(tag).ok_or("The release tag is not a version.")?;
+        parse_tag(tag).ok_or_else(|| "The release tag is not a version.".into())
     } else {
-        stable_version(tag)?;
+        stable_version(tag)
     }
+}
+
+fn release_url(tag: &str, prerelease: bool) -> Result<String, String> {
+    checked_tag(tag, prerelease)?;
     Ok(release_page(tag))
+}
+
+/// The address of a file of a release; the file's name is made here, never by the web view.
+fn installer_url(tag: &str, prerelease: bool, name: impl Fn(&Version) -> Option<String>) -> Result<String, String> {
+    let version = checked_tag(tag, prerelease)?;
+    let name = name(&version).ok_or("There is no installer for this system.")?;
+    Ok(format!("https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"))
 }
 
 #[tauri::command]
 pub fn open_release(app: tauri::AppHandle, tag: String) -> Result<(), String> {
     let url = release_url(&tag, is_prerelease(installed_version()))?;
+    app.opener().open_url(url, None::<&str>).map_err(|error| error.to_string())
+}
+
+/// Has the browser download this system's installer.
+#[tauri::command]
+pub fn download_release(app: tauri::AppHandle, tag: String) -> Result<(), String> {
+    let url = installer_url(&tag, is_prerelease(installed_version()), this_installer)?;
     app.opener().open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
@@ -243,6 +303,46 @@ mod tests {
         assert_eq!(newest(&[("v2.0.2", false), ("v2.0.2-dev.13", false)], "3.0.0-beta.1"), Some(("v2.0.2".into(), false)));
         assert_eq!(newest(&[("v4.0.0", true), ("latest", false)], "3.1.0-beta.2"), None);
         assert!(is_prerelease("3.1.0-beta.2") && !is_prerelease("3.1.0"));
+    }
+
+    #[test]
+    fn each_system_gets_its_installer() {
+        let version = Version::parse("3.0.0-beta.10").unwrap();
+        for (os, arch, appimage, file) in [
+            ("macos", "aarch64", false, Some("mac-universal.dmg")),
+            ("macos", "x86_64", true, Some("mac-universal.dmg")),
+            ("windows", "x86_64", true, Some("windows-x64-setup.exe")),
+            ("android", "aarch64", true, Some("android-arm64.apk")),
+            ("android", "arm", true, None),
+            ("linux", "x86_64", true, Some("linux-x86_64.AppImage")),
+            ("linux", "x86_64", false, Some("linux-amd64.deb")),
+            ("linux", "aarch64", false, None),
+        ] {
+            let name = installer_name(os, arch, appimage, &version);
+            assert_eq!(name, file.map(|file| format!("Comic-Universe-3.0.0-beta.10-{file}")), "{os} {arch}");
+        }
+    }
+
+    #[test]
+    fn installers_are_offered_only_when_the_release_has_them() {
+        let version = Version::parse("3.0.1").unwrap();
+        let mut value: serde_json::Value = serde_json::from_slice(&release("v3.0.1")).unwrap();
+        let offered = |value: &serde_json::Value| {
+            decode_latest(200, &serde_json::to_vec(value).unwrap(), "3.0.0").unwrap().unwrap().installer
+        };
+        assert!(!offered(&value));
+        value["assets"] = serde_json::json!([{"name": "other.zip"}]);
+        assert!(!offered(&value));
+        if let Some(name) = this_installer(&version) {
+            value["assets"] = serde_json::json!([{"name": name}]);
+            assert!(offered(&value));
+        }
+        let url = |tag: &str| installer_url(tag, false, |_| Some("file".into()));
+        assert_eq!(url("v3.0.1").unwrap(), "https://github.com/comic-universe/comic-universe/releases/download/v3.0.1/file");
+        for tag in ["https://example.com", "../../evil", "v3.0.1/evil", "v3.0.1-beta.1"] {
+            assert!(url(tag).is_err(), "{tag}");
+        }
+        assert!(installer_url("v3.0.1", false, |_| None).is_err());
     }
 
     #[test]

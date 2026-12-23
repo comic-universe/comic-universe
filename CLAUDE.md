@@ -138,10 +138,20 @@ npx tauri android build --apk --target aarch64
   (`isWebsiteRefusal`), never because it couldn't be reached. Automatic sync
   waits for the start-up check of the session (`checkedToken`).
 * **Settings** (`windows/SettingsWindow`, one component per tab; Plugins and
-  About are tabs there). Device settings (language, background, when to sync
+  About are tabs there). Device settings (language, background, library view, what
+  the app opens on, when to sync
   and when to look for new chapters) are in `SettingsStore` (local storage); the default
   reading settings are `reading-preferences` (`useReadingDefaults`) and sync;
   a comic's own settings win over them.
+* **Library view** (`libraryView`): `list` is the left column (a drawer on phones),
+  `catalog` the full-window `LibraryCatalog`, at `/?library`. Move between it and a
+  comic only through `useLibraryNavigation`, so Android's back stays right. What the app
+  opens on (`openTo`) is decided in `main.tsx` (`startOnLibrary`) and `useOpeningComic`.
+* **Covers in lists are the small ones** (`getSmallComicCoverUrl`, made once by
+  `cover_thumbnail.rs`; `useKeepCovers` holds them in memory). Covers from plugins can
+  be over 10 MB. In the catalog they stretch to
+  the card, never cropped; on the comic's page the cover keeps its shape and sets the
+  section's height.
 * **New chapters** (`services/newChapters`, `NewChaptersBridge`): the library is
   checked one comic at a time; badges stay on the device (`new_chapters` in
   app_state) until the comic is opened.
@@ -162,4 +172,6 @@ checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
 channel it came from. The maintainer chooses versions and publishes releases.
+The app's Download button finds its system's installer by the file name
+release.yml gives it (`installer_name` in `updates.rs`): change both together.
 macOS and Windows builds aren't signed yet.

@@ -8,7 +8,8 @@ import { isCoarsePointer } from 'utils'
 import type { ChapterRowModel } from './MainContentChapterTableModel'
 
 interface BuildChapterColumnsParams {
-  selectionColumnVisible: boolean
+  /** The checkboxes: closing ones are still there, on their way out. */
+  selectionColumn: 'open' | 'closing' | 'none'
   selectedIds: Set<string>
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>
   updateReadState: (chapterIds: string[], read: boolean) => void | Promise<void>
@@ -16,14 +17,20 @@ interface BuildChapterColumnsParams {
 }
 
 export const buildChapterColumns = ({
-  selectionColumnVisible,
+  selectionColumn,
   selectedIds,
   setSelectedIds,
   updateReadState,
   t
 }: BuildChapterColumnsParams): ColumnDef<ChapterRowModel>[] => {
   const columns: ColumnDef<ChapterRowModel>[] = []
-  columns.push({
+  const checkboxClassName = `flex items-center justify-center overflow-hidden duration-200 ${
+    selectionColumn === 'open'
+      ? 'animate-in fade-in-0'
+      : 'pointer-events-none animate-out fade-out-0 fill-mode-forwards'
+  }`
+  // Left out, not made narrow: a column always takes some width.
+  if (selectionColumn !== 'none') columns.push({
     id: 'select',
     header: ({ table }) => {
       const allRows = table.getPrePaginationRowModel().rows
@@ -32,11 +39,7 @@ export const buildChapterColumns = ({
 
       return (
         <div
-          className={`flex items-center justify-center overflow-hidden transition-all duration-200 ${
-            selectionColumnVisible
-              ? 'translate-x-0 opacity-100'
-              : '-translate-x-2 opacity-0 pointer-events-none'
-          }`}
+          className={checkboxClassName}
         >
           <Tooltip>
             <TooltipTrigger asChild>
@@ -73,11 +76,7 @@ export const buildChapterColumns = ({
 
       return (
         <div
-          className={`flex items-center justify-center overflow-hidden transition-all duration-200 ${
-            selectionColumnVisible
-              ? 'translate-x-0 opacity-100'
-              : '-translate-x-2 opacity-0 pointer-events-none'
-          }`}
+          className={checkboxClassName}
         >
           <Tooltip>
             <TooltipTrigger asChild>
@@ -113,7 +112,7 @@ export const buildChapterColumns = ({
       )
     },
     enableSorting: false,
-    size: selectionColumnVisible ? (isCoarsePointer ? 52 : 44) : 0
+    size: isCoarsePointer ? 52 : 44
   })
 
   columns.push(

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { restQueryKeys } from 'services'
 import { useAppStore, useNewChaptersStore } from 'stores'
+import { isLibraryRoute } from 'utils'
 import { checkLibraryForNewChapters } from './checkLibrary'
 
 /**
@@ -30,7 +31,8 @@ export async function runNewChaptersCheck(
   try {
     await checkLibraryForNewChapters(async (comicId, added) => {
       await queryClient.invalidateQueries({ queryKey: restQueryKeys.libraryComic(comicId) })
-      if (useAppStore.getState().selectedWorkId !== comicId) await store().add(comicId, added)
+      const onScreen = useAppStore.getState().selectedWorkId === comicId && !isLibraryRoute()
+      if (!onScreen) await store().add(comicId, added)
     }, shouldStop)
     await queryClient.invalidateQueries({ queryKey: restQueryKeys.library })
     if (!shouldStop()) await store().setCheckedAt(new Date().toISOString())

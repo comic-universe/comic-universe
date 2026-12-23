@@ -2,9 +2,9 @@ import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button } from 'components/ui/button'
-import { openRelease, useReleaseQuery } from 'services'
+import { downloadRelease, openRelease, useReleaseQuery } from 'services'
 
-/** The update check: what's new in a newer release, and its download page. */
+/** The update check: what's new in a newer release, and its installer for this system. */
 export const UpdateStatus: FC = () => {
   const { t } = useTranslation()
   const release = useReleaseQuery()
@@ -43,7 +43,7 @@ export const UpdateStatus: FC = () => {
               type="button"
               size="sm"
               className="bg-yellow-400 text-black hover:bg-yellow-500 pointer-coarse:h-10"
-              onClick={() => void openRelease(info.tag)}
+              onClick={() => void (info.installer ? downloadRelease(info.tag) : openRelease(info.tag))}
             >
               <Download />
               {t('updates.download')}
@@ -60,6 +60,15 @@ export const UpdateStatus: FC = () => {
             {info.notes.trim()}
           </p>
         </div>
+      )}
+      {info?.newer && info.installer && (
+        <button
+          type="button"
+          className="self-start text-xs text-muted-foreground underline-offset-2 hover:underline pointer-coarse:min-h-10"
+          onClick={() => void openRelease(info.tag)}
+        >
+          {t('updates.allDownloads')}
+        </button>
       )}
     </div>
   )

@@ -5,6 +5,7 @@ import { cn } from 'utils'
 interface LoadingImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   /** Classes for the wrapper that holds the image and the loading placeholder. */
   wrapperClassName?: string
+  wrapperStyle?: CSSProperties
   /** Extra classes for the wrapper while the image is loading (e.g. a min-height). */
   loadingClassName?: string
   /** Shown instead if the image fails to load. */
@@ -29,6 +30,7 @@ const isAlreadyLoaded = (image: HTMLImageElement) => image.complete && image.nat
  */
 export const LoadingImage: FC<LoadingImageProps> = ({
   wrapperClassName,
+  wrapperStyle,
   loadingClassName,
   fallbackSrc,
   className,
@@ -70,7 +72,7 @@ export const LoadingImage: FC<LoadingImageProps> = ({
   return (
     <div
       className={cn('relative', wrapperClassName, !loaded && loadingClassName)}
-      style={loaded ? undefined : placeholderStyle}
+      style={loaded ? wrapperStyle : { ...placeholderStyle, ...wrapperStyle }}
     >
       <img
         {...props}

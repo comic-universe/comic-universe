@@ -9,6 +9,7 @@ import {
   nameAccountPlugin,
   saveAccountPlugin,
   type AccountPlugin,
+  type AccountStatus,
   type DbRecord
 } from 'services'
 import { buildPluginRecord } from 'services/deepLink'
@@ -31,6 +32,8 @@ interface SyncState extends Record<string, unknown> {
   /** The account this device last followed. */
   websiteUserId: string
   firstSyncedAt: string
+  /** When the account's plugins had last changed, when this device last followed them. */
+  accountChangedAt?: string | null
 }
 
 export interface PluginSyncResult {
@@ -151,10 +154,35 @@ async function sendMissingNames(
   }
 }
 
-async function runSync(): Promise<PluginSyncResult | null> {
+/** The account whose list was read since the app opened: once each time, whatever the marks say. */
+let readFor: string | null = null
+
+/** Whether this device already follows the account's plugins as they are now. */
+async function upToDate(websiteUserId: string, status: AccountStatus | null): Promise<boolean> {
+  if (!status?.changed || readFor !== websiteUserId) return false
+  const state = await dbGet<SyncState>(STATE_TABLE, SYNC_STATE_ID)
+  if (
+    state?.data.websiteUserId !== websiteUserId ||
+    state.data.accountChangedAt !== status.changed.plugins
+  ) {
+    return false
+  }
+  // A plugin whose site didn't answer is looked up again at every sync.
+  const local = await dbList<LocalPluginData>('plugins', 1000)
+  return !local.some((record) => record.data.metadataPending)
+}
+
+async function runSync(
+  force: boolean,
+  status: AccountStatus | null
+): Promise<PluginSyncResult | null> {
   const signedIn = currentAccount()
   if (!signedIn?.token || !signedIn.websiteUserId) return null
   const { token, websiteUserId } = signedIn
+
+  if (!force && (await upToDate(websiteUserId, status))) {
+    return { added: [], removed: [], comicsRemoved: [], changed: 0 }
+  }
 
   // Nothing on the device changes unless the account's list was read.
   let account = await listAccountPlugins(token)
@@ -201,6 +229,18 @@ async function runSync(): Promise<PluginSyncResult | null> {
   }
 
   await sendMissingNames(token, account, localByEndpoint)
+  if (status?.changed) {
+    const state = await dbGet<SyncState>(STATE_TABLE, SYNC_STATE_ID)
+    if (state?.data.websiteUserId === websiteUserId) {
+      // The mark was read before the list, so a change made meanwhile is picked up next time.
+      await dbUpsert<SyncState>(
+        STATE_TABLE,
+        { ...state.data, accountChangedAt: status.changed.plugins },
+        SYNC_STATE_ID
+      )
+    }
+  }
+  readFor = websiteUserId
   return result
 }
 
@@ -210,12 +250,15 @@ let running: Promise<PluginSyncResult | null> | null = null
  * Makes this device's plugins match the account's. One sync at a time; a call while one runs
  * gets that one's result, unless it is forced: the running one may have read an older list.
  */
-export async function syncPlugins({ force = false } = {}): Promise<PluginSyncResult | null> {
+export async function syncPlugins({
+  force = false,
+  status = null
+}: { force?: boolean; status?: AccountStatus | null } = {}): Promise<PluginSyncResult | null> {
   if (force) while (running) await running.catch(() => null)
   if (running) return running
   const { setStatus, markSynced } = usePluginSyncStore.getState()
   setStatus('syncing')
-  running = runSync()
+  running = runSync(force, status)
     .then((result) => {
       if (result) markSynced()
       else setStatus('idle')

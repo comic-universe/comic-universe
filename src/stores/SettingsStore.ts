@@ -10,7 +10,7 @@ export const customWallpaperId = (wallpaper: AppWallpaper): string | null =>
   wallpaper.startsWith('custom:') ? wallpaper.slice('custom:'.length) : null
 
 /** How often the account syncs on its own, in minutes; 0 only syncs when asked. */
-export const SYNC_INTERVALS = [5, 15, 30, 60, 0] as const
+export const SYNC_INTERVALS = [15, 30, 60, 0] as const
 /** How often the library is checked for new chapters, in hours; 0 never checks on its own. */
 export const NEW_CHAPTER_INTERVALS = [1, 3, 6, 12, 24, 0] as const
 
@@ -57,7 +57,7 @@ export const useSettingsStore = create<SettingsStore>()(
     (set) => ({
       language: 'auto',
       wallpaper: 'starrySky',
-      syncEveryMinutes: 5,
+      syncEveryMinutes: 15,
       newChaptersEveryHours: 3,
       syncOnOpen: true,
       syncWhileReading: true,
@@ -74,6 +74,16 @@ export const useSettingsStore = create<SettingsStore>()(
       setLibraryView: (libraryView) => set({ libraryView }),
       setOpenTo: (openTo) => set({ openTo })
     }),
-    { name: SETTINGS_STORAGE_KEY, version: 1 }
+    {
+      name: SETTINGS_STORAGE_KEY,
+      version: 2,
+      // Before version 2 every device saved 5 minutes, the default then; 15 is the shortest now.
+      migrate: (saved) => {
+        const settings = saved as SettingsStore
+        return SYNC_INTERVALS.includes(settings.syncEveryMinutes)
+          ? settings
+          : { ...settings, syncEveryMinutes: 15 }
+      }
+    }
   )
 )

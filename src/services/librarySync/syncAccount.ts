@@ -1,4 +1,10 @@
-import { dbList, getAccountRevision, listLibraryComics } from 'services'
+import {
+  dbList,
+  getAccountStatus,
+  listLibraryComics,
+  type AccountPart,
+  type AccountStatus
+} from 'services'
 import { currentAccount } from 'services/pluginSync/currentAccount'
 import { useAccountSyncStore } from 'stores'
 import {
@@ -24,7 +30,10 @@ export interface AccountSyncResult {
 
 let running: Promise<AccountSyncResult | null> | null = null
 
-async function runSync(force: boolean): Promise<AccountSyncResult | null> {
+async function runSync(
+  force: boolean,
+  known: AccountStatus | null
+): Promise<AccountSyncResult | null> {
   const account = currentAccount()
   if (!account) return null
   const { token, websiteUserId } = account
@@ -47,11 +56,21 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
 
   // The revision is read before anything else from the account: a change made while this sync
   // runs is newer than it, so the next sync picks that change up.
-  const revision = await getAccountRevision(token)
+  const status = known ?? (await getAccountStatus(token))
+  const { revision } = status
   const fingerprint = libraryFingerprint(await listLibraryComics())
   // A sync asked for by hand goes through everything, as if the account had changed.
   const accountChanged = force || revision !== state.accountRevision
-  if (accountChanged || fingerprint !== state.libraryFingerprint || state.waiting > 0) {
+  // Only the parts that moved are downloaded (all of them when it isn't known which did).
+  const moved = (part: AccountPart) =>
+    accountChanged &&
+    (force ||
+      !status.changed ||
+      !state.accountChanged ||
+      status.changed[part] !== state.accountChanged[part])
+  // A plugin the account got can let comics in that it refused, or that couldn't be added here.
+  const libraryMoved = moved('library') || moved('plugins')
+  if (libraryMoved || fingerprint !== state.libraryFingerprint || state.waiting > 0) {
     const plugins = listInstalledPlugins(await dbList<PluginRecordData>('plugins', 1000))
     result.library = await syncLibrary(token, state, plugins, {
       localChanged: fingerprint !== state.libraryFingerprint,
@@ -61,18 +80,21 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
     state.libraryFingerprint = libraryFingerprint(await listLibraryComics())
   }
   let caughtUp = true
-  if (accountChanged) {
+  if (moved('progress')) {
     const received = await receiveProgress(token, state)
     result.progressComics = received.comics
     caughtUp = received.complete
   }
-  if (accountChanged || firstPreferences) {
+  if (moved('preferences') || firstPreferences) {
     const preferences = await receivePreferences(token, state)
     result.preferenceScopes = preferences.scopes
     caughtUp = caughtUp && preferences.complete
   }
   // Readings still to fetch keep the revision behind, so the next sync goes on with them.
-  if (caughtUp) state.accountRevision = revision
+  if (caughtUp) {
+    state.accountRevision = revision
+    state.accountChanged = status.changed
+  }
   result.caughtUp = caughtUp
   await saveSyncState(state)
   return result
@@ -83,12 +105,15 @@ async function runSync(force: boolean): Promise<AccountSyncResult | null> {
  * whose comics need them). One sync at a time; a call while one runs gets that one's result,
  * unless it is forced: the running one may have read the account before the latest change.
  */
-export async function syncAccount({ force = false } = {}): Promise<AccountSyncResult | null> {
+export async function syncAccount({
+  force = false,
+  status = null
+}: { force?: boolean; status?: AccountStatus | null } = {}): Promise<AccountSyncResult | null> {
   if (force) while (running) await running.catch(() => null)
   if (!running) {
     const { setSyncing } = useAccountSyncStore.getState()
     setSyncing(true)
-    running = runSync(force).finally(() => {
+    running = runSync(force, status).finally(() => {
       running = null
       setSyncing(false)
     })

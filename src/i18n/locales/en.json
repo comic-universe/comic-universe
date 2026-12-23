@@ -413,7 +413,7 @@
       "device": "This device: {{name}}",
       "manage": "Manage on the website",
       "autoSync": "Sync automatically",
-      "autoSyncDescription": "How often it syncs while the app is open, and when you come back to it.",
+      "autoSyncDescription": "How often it checks your account while you use the app. Coming back to the app checks too.",
       "manualOnly": "Only when I ask",
       "lastSynced": "Last synced {{when}}.",
       "notSyncedYet": "Not synced yet since the app started.",

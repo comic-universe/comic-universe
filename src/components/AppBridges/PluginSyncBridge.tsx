@@ -4,12 +4,17 @@ import { flushProgress } from 'services/librarySync'
 import { useAccountSyncStore, useAppStore, useSettingsStore } from 'stores'
 
 /** Coming back to the app syncs again, but not more often than this. */
-const FOCUS_GAP_MS = 5_000
+const FOCUS_GAP_MS = 2 * 60_000
+/** A sync that failed is tried again after this, not a whole interval later. */
+const RETRY_MS = 2 * 60_000
+/** What counts as using the app. */
+const USE_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
 
 /**
  * Keeps this device's plugins, then its library and reading progress, matching the account's:
- * after signing in, when the app opens (Settings: syncOnOpen; Home waits for it), every few
- * minutes (syncEveryMinutes, 0 for only when asked) and when the app comes back to the front.
+ * after signing in, when the app opens (Settings: syncOnOpen; Home waits for it), every
+ * syncEveryMinutes while it's being used (0: only when asked) and when it comes back to the front.
+ * An app left open and untouched asks nothing: every request costs, and keeps the database awake.
  * Readings waiting here are sent when the app goes to the back. Plugin failures show in the
  * Plugins tab; the rest try again at the next run.
  */
@@ -66,9 +71,15 @@ export const PluginSyncBridge: FC = () => {
   useEffect(() => {
     if (!hydrated || !token) return
 
+    const every = everyMinutes * 60_000
     const run = async () => {
-      lastRun.current = Date.now()
-      await runSync()
+      const startedAt = Date.now()
+      lastRun.current = startedAt
+      const ok = await runSync().catch(() => false)
+      if (!ok && lastRun.current === startedAt) lastRun.current = startedAt - every + RETRY_MS
+    }
+    const onUse = () => {
+      if (Date.now() - lastRun.current > every && navigator.onLine) void run()
     }
 
     const onFront = () => {
@@ -87,11 +98,11 @@ export const PluginSyncBridge: FC = () => {
       document.addEventListener('visibilitychange', onHidden)
       return () => document.removeEventListener('visibilitychange', onHidden)
     }
-    const timer = window.setInterval(() => void run(), everyMinutes * 60_000)
+    for (const event of USE_EVENTS) window.addEventListener(event, onUse, { passive: true })
     window.addEventListener('focus', onFront)
     document.addEventListener('visibilitychange', onFront)
     return () => {
-      window.clearInterval(timer)
+      for (const event of USE_EVENTS) window.removeEventListener(event, onUse)
       window.removeEventListener('focus', onFront)
       document.removeEventListener('visibilitychange', onFront)
     }

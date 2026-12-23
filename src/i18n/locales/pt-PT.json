@@ -413,7 +413,7 @@
       "device": "Este dispositivo: {{name}}",
       "manage": "Gerir no site",
       "autoSync": "Sincronizar automaticamente",
-      "autoSyncDescription": "Com que frequência sincroniza enquanto a app está aberta, e quando volta a ela.",
+      "autoSyncDescription": "Com que frequência consulta a sua conta enquanto usa a app. Ao voltar à app também.",
       "manualOnly": "Só quando eu pedir",
       "lastSynced": "Última sincronização {{when}}.",
       "notSyncedYet": "Ainda não sincronizado desde que a app abriu.",

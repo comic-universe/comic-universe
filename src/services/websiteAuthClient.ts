@@ -256,13 +256,22 @@ export function getWebsiteApiBaseUrl(): string {
   return websiteApiBaseUrl
 }
 
-/** Raised by every change to the account's plugins, library or progress. */
-export async function getAccountRevision(token: string): Promise<number> {
-  const { revision } = await requestJson<{ revision: number }>(
+export type AccountPart = 'plugins' | 'library' | 'progress' | 'preferences'
+
+/** What changed on the account, in one small request. */
+export interface AccountStatus {
+  /** Raised by every change. */
+  revision: number
+  /** When each part last changed (null: never), to download only the parts that moved. */
+  changed: Record<AccountPart, string | null> | null
+}
+
+export async function getAccountStatus(token: string): Promise<AccountStatus> {
+  const { revision, changed } = await requestJson<Partial<AccountStatus>>(
     `${websiteApiBaseUrl}/api/account/sync`,
     accountRequest(token, 'GET')
   )
-  return Number(revision) || 0
+  return { revision: Number(revision) || 0, changed: changed ?? null }
 }
 
 /** Where a comic comes from, on the account (the website's `AccountComicSource`). */

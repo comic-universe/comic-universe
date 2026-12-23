@@ -1,4 +1,4 @@
-import { dbGet, dbUpsert } from 'services'
+import { dbGet, dbUpsert, type AccountStatus } from 'services'
 
 const STATE_ID = 'account_sync'
 
@@ -19,6 +19,8 @@ export interface AccountSyncState extends Record<string, unknown> {
   preferencesQueued: boolean
   /** The account revision at the last full sync, and the local library then. */
   accountRevision: number
+  /** When each part of the account had last changed then; null before the first full sync. */
+  accountChanged: AccountStatus['changed']
   libraryFingerprint: string
   /** Comics on the account still to add here, retried at every sync. */
   waiting: number
@@ -37,6 +39,7 @@ const fresh = (websiteUserId: string): AccountSyncState => ({
   preferencesRevision: 0,
   preferencesQueued: false,
   accountRevision: -1,
+  accountChanged: null,
   libraryFingerprint: '',
   waiting: 0,
   previousAccountComicIds: []

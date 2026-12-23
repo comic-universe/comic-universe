@@ -2,18 +2,29 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { restQueryKeys } from 'services'
-import { syncAccount } from 'services/librarySync'
+import { getAccountStatus, restQueryKeys, type AccountStatus } from 'services'
+import { flushProgress, syncAccount } from 'services/librarySync'
 import { afterComicsRemoved, syncPlugins } from 'services/pluginSync'
-import { useAccountSyncStore } from 'stores'
+import { useAccountSyncStore, useAppStore } from 'stores'
 
 /** Far more than a full library needs (a few comics a round); only stops a sync that never ends. */
 const MAX_ROUNDS = 1000
+
+/** What changed on the account, or null when it can't be asked: each step then finds out itself. */
+async function readStatus(): Promise<AccountStatus | null> {
+  const token = useAppStore.getState().account?.token
+  if (!token) return null
+  // Before asking, so this device's own readings don't look like news at the next sync.
+  await flushProgress().catch(() => 0)
+  return getAccountStatus(token).catch(() => null)
+}
 
 /**
  * Runs a full sync with the account: plugins first (comics need them), then the library,
  * reading progress and preferences, and shows what changed. Resolves to whether every part
  * reached the account. `force` goes through everything even if the account looks unchanged.
+ * What waits here goes first; then one small request says whether the account changed, and only
+ * the parts that did are downloaded: with nothing new, that request is all a sync costs.
  * One sync brings a few comics; `complete` goes on until none are left that can be added.
  */
 export function useAccountSync() {
@@ -26,8 +37,9 @@ export function useAccountSync() {
       complete = false
     }: { force?: boolean; complete?: boolean } = {}): Promise<boolean> => {
       let ok = true
+      const status = await readStatus()
       try {
-        const result = await syncPlugins({ force })
+        const result = await syncPlugins({ force, status })
         if (!result) return false
         if (result.added.length || result.removed.length || result.changed) {
           await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
@@ -56,7 +68,10 @@ export function useAccountSync() {
         const progressComics = new Set<string>()
         const preferenceScopes = new Set<string>()
         for (let round = 0; round < (complete ? MAX_ROUNDS : 1); round += 1) {
-          const result = await syncAccount({ force: force && round === 0 })
+          const result = await syncAccount({
+            force: force && round === 0,
+            status: round === 0 ? status : null
+          })
           if (!result) return false
           const library = result.library
           result.progressComics.forEach((id) => progressComics.add(id))

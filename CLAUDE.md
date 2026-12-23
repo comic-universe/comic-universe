@@ -126,6 +126,9 @@ npx tauri android build --apk --target aarch64
     after the last page is saved here;
   - removals made on the website come through every sync; an empty account only
     empties the library when its revision went up;
+  - each sync first asks `/api/account/sync` once and downloads only the parts whose
+    `changed` mark moved; it runs every `syncEveryMinutes` only while the app is used.
+    Keep an idle check at that one request: it is what the servers cost;
   - `useAccountSync` runs a full sync (the bridge, and **Sync now** in the
     menu); the avatar shows a spinning icon while anything syncs;
   - a chapter variant's plugin is the one in its own `sourceData`

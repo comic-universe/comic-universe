@@ -334,7 +334,9 @@
     "download": "Baixar",
     "allDownloads": "Todos os downloads no GitHub",
     "notes": "Novidades",
-    "dismiss": "Dispensar"
+    "dismiss": "Dispensar",
+    "betas": "Receber versões beta",
+    "betasDescription": "As novidades antes, com possíveis falhas. Se desativar, você fica com a versão atual até a próxima estável."
   },
   "settings": {
     "title": "Configurações",

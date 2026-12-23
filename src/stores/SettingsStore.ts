@@ -35,6 +35,8 @@ interface SettingsStore {
   newChaptersOnOpen: boolean
   libraryView: LibraryView
   openTo: OpenTo
+  /** Offer beta versions too; null until chosen: only when the installed version is a beta. */
+  betaUpdates: boolean | null
   setLanguage: (language: AppLanguage) => void
   setWallpaper: (wallpaper: AppWallpaper) => void
   setSyncEveryMinutes: (minutes: SyncInterval) => void
@@ -44,6 +46,7 @@ interface SettingsStore {
   setNewChaptersOnOpen: (on: boolean) => void
   setLibraryView: (view: LibraryView) => void
   setOpenTo: (openTo: OpenTo) => void
+  setBetaUpdates: (on: boolean) => void
 }
 
 export const SETTINGS_STORAGE_KEY = 'comic-universe:settings'
@@ -64,6 +67,7 @@ export const useSettingsStore = create<SettingsStore>()(
       newChaptersOnOpen: true,
       libraryView: 'list',
       openTo: 'lastRead',
+      betaUpdates: null,
       setLanguage: (language) => set({ language }),
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setSyncEveryMinutes: (syncEveryMinutes) => set({ syncEveryMinutes }),
@@ -72,7 +76,8 @@ export const useSettingsStore = create<SettingsStore>()(
       setSyncWhileReading: (syncWhileReading) => set({ syncWhileReading }),
       setNewChaptersOnOpen: (newChaptersOnOpen) => set({ newChaptersOnOpen }),
       setLibraryView: (libraryView) => set({ libraryView }),
-      setOpenTo: (openTo) => set({ openTo })
+      setOpenTo: (openTo) => set({ openTo }),
+      setBetaUpdates: (betaUpdates) => set({ betaUpdates })
     }),
     {
       name: SETTINGS_STORAGE_KEY,

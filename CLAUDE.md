@@ -180,7 +180,7 @@ checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
 `## X.Y.Z` section becomes the release notes. A `vX.Y.Z` tag is a stable
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
-channel it came from. The maintainer chooses versions and publishes releases.
+channel chosen in Settings → About (`betaUpdates`; until chosen, the one it came from). The maintainer chooses versions and publishes releases.
 The app's Download button finds its system's installer by the file name
 release.yml gives it (`installer_name` in `updates.rs`): change both together.
 macOS and Windows builds aren't signed yet.

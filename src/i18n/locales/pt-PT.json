@@ -334,7 +334,9 @@
     "download": "Transferir",
     "allDownloads": "Todas as transferências no GitHub",
     "notes": "Novidades",
-    "dismiss": "Dispensar"
+    "dismiss": "Dispensar",
+    "betas": "Receber versões beta",
+    "betasDescription": "As novidades mais cedo, com possíveis falhas. Se desativar, mantém a versão atual até à próxima estável."
   },
   "settings": {
     "title": "Definições",

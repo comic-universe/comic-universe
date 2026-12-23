@@ -2,13 +2,17 @@ import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button } from 'components/ui/button'
-import { downloadRelease, openRelease, useReleaseQuery } from 'services'
+import { downloadRelease, openRelease, useBetaUpdates, useReleaseQuery } from 'services'
+import { useSettingsStore } from 'stores'
+import { OnOffRow } from '../SettingsWindow/OnOffRow'
 
-/** The update check: what's new in a newer release, and its installer for this system. */
+/** The update check: what's new in a newer release, its installer for this system, and whether betas count. */
 export const UpdateStatus: FC = () => {
   const { t } = useTranslation()
   const release = useReleaseQuery()
   const info = release.data
+  const betas = useBetaUpdates()
+  const setBetaUpdates = useSettingsStore((state) => state.setBetaUpdates)
 
   const status = release.isFetching
     ? t('updates.checking')
@@ -70,6 +74,14 @@ export const UpdateStatus: FC = () => {
           {t('updates.allDownloads')}
         </button>
       )}
+      <div className="-mb-4 border-t border-border/50">
+        <OnOffRow
+          label={t('updates.betas')}
+          description={t('updates.betasDescription')}
+          value={betas}
+          onChange={setBetaUpdates}
+        />
+      </div>
     </div>
   )
 }

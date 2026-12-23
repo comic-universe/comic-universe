@@ -75,7 +75,8 @@ Comic Universe 3.0 is a new app, rebuilt from scratch with
 
 Releases come in two channels: **stable** (`vX.Y.Z`) and **pre-release**
 (`vX.Y.Z-beta.N`), which gets new features first. The app checks for new
-versions of the channel it came from.
+stable versions; turn on **Get beta versions** in Settings → About for the
+others too (a beta has it on from the start).
 
 Coming from Comic Universe 2? 3.0 is a separate app with its own library:
 your v2 data is left untouched, and v2 is no longer updated. Its code is on

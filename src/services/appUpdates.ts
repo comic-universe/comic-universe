@@ -1,5 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { useQuery } from '@tanstack/react-query'
+// Not from 'stores': other stores import the services.
+import { useSettingsStore } from 'stores/SettingsStore'
 
 /** A release on GitHub, as the native update check reports it (src-tauri/src/updates.rs). */
 export interface ReleaseInfo {
@@ -16,9 +18,9 @@ const DISMISSED_KEY = 'cu.updates.dismissedTag'
 
 export const appUpdatesQueryKey = ['app', 'release'] as const
 
-/** null: nothing published yet (or not running in the app, e.g. the Vite dev server in a browser). */
-export const checkRelease = async (): Promise<ReleaseInfo | null> =>
-  isTauri() ? invoke<ReleaseInfo | null>('check_release') : null
+/** `betas` null: as the installed version. Answers null: nothing published yet (or not running in the app, e.g. the Vite dev server in a browser). */
+export const checkRelease = async (betas: boolean | null): Promise<ReleaseInfo | null> =>
+  isTauri() ? invoke<ReleaseInfo | null>('check_release', { betas }) : null
 
 /** The release's page on GitHub, in the browser. */
 export const openRelease = (tag: string) => invoke<void>('open_release', { tag })
@@ -35,9 +37,10 @@ export const dismissReleaseTag = (tag: string) => window.localStorage.setItem(DI
 
 /** The newest release, checked at start and every six hours. A failed check never gets in the way. */
 export function useReleaseQuery() {
+  const betas = useSettingsStore((state) => state.betaUpdates)
   return useQuery({
-    queryKey: appUpdatesQueryKey,
-    queryFn: checkRelease,
+    queryKey: [...appUpdatesQueryKey, betas],
+    queryFn: () => checkRelease(betas),
     staleTime: SIX_HOURS,
     refetchInterval: SIX_HOURS,
     refetchOnWindowFocus: false,
@@ -47,4 +50,11 @@ export function useReleaseQuery() {
 
 export function useAppVersionQuery() {
   return useQuery({ queryKey: ['app', 'version'], queryFn: getAppVersion, staleTime: Infinity })
+}
+
+/** Whether this device is offered betas: the user's choice or, until then, whether it runs one. */
+export function useBetaUpdates(): boolean {
+  const chosen = useSettingsStore((state) => state.betaUpdates)
+  const version = useAppVersionQuery().data
+  return chosen ?? Boolean(version?.includes('-'))
 }

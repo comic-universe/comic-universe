@@ -334,7 +334,9 @@
     "download": "Download",
     "allDownloads": "All downloads on GitHub",
     "notes": "What's new",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "betas": "Get beta versions",
+    "betasDescription": "New features first, with some rough edges. Turned off, you keep the version you have until the next stable one."
   },
   "settings": {
     "title": "Settings",

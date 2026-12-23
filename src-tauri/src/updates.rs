@@ -1,6 +1,6 @@
-//! New app releases on GitHub. A stable build looks at the latest stable release; a prerelease
-//! build (`3.1.0-beta.1`) at every recent release, prereleases included. The app downloads
-//! nothing itself: it shows the notes and has the browser download this system's installer, or
+//! New app releases on GitHub: the latest stable one or, for who wants betas, the newest of all
+//! recent ones, prereleases included. Until the user chooses (Settings → About), a prerelease
+//! build (`3.1.0-beta.1`) gets betas and a stable one doesn't. The app downloads nothing itself: it shows the notes and has the browser download this system's installer, or
 //! opens the release page when the release has none for it.
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -131,7 +131,7 @@ fn decode_latest(status: u16, body: &[u8], current: &str) -> Result<Option<Relea
     }))
 }
 
-/// A prerelease build's check: the highest release listed, prereleases included.
+/// The check with betas: the highest release listed, prereleases included.
 fn decode_list(status: u16, body: &[u8], current: &str) -> Result<Option<ReleaseInfo>, String> {
     if !(200..300).contains(&status) {
         return Err(format!("GitHub answered HTTP {status}."));
@@ -178,11 +178,16 @@ fn fetch(url: &str) -> Result<(u16, Vec<u8>), String> {
     Ok((status, body))
 }
 
+/// `betas`: the user's choice; none follows the installed build.
+fn wants_betas(betas: Option<bool>, installed: &str) -> bool {
+    betas.unwrap_or_else(|| is_prerelease(installed))
+}
+
 #[tauri::command]
-pub async fn check_release() -> Result<Option<ReleaseInfo>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
+pub async fn check_release(betas: Option<bool>) -> Result<Option<ReleaseInfo>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
         let installed = installed_version();
-        if is_prerelease(installed) {
+        if wants_betas(betas, installed) {
             let (status, body) = fetch(&list_url())?;
             decode_list(status, &body, installed)
         } else {
@@ -199,38 +204,33 @@ pub fn get_app_version() -> &'static str {
     installed_version()
 }
 
-/// The tag must be a whole version (a stable one, unless this build is a prerelease), so a link
-/// made from it cannot leave the project's releases.
-fn checked_tag(tag: &str, prerelease: bool) -> Result<Version, String> {
-    if prerelease {
-        parse_tag(tag).ok_or_else(|| "The release tag is not a version.".into())
-    } else {
-        stable_version(tag)
-    }
+/// The tag must be a whole version, so a link made from it cannot leave the project's releases.
+fn checked_tag(tag: &str) -> Result<Version, String> {
+    parse_tag(tag).ok_or_else(|| "The release tag is not a version.".into())
 }
 
-fn release_url(tag: &str, prerelease: bool) -> Result<String, String> {
-    checked_tag(tag, prerelease)?;
+fn release_url(tag: &str) -> Result<String, String> {
+    checked_tag(tag)?;
     Ok(release_page(tag))
 }
 
 /// The address of a file of a release; the file's name is made here, never by the web view.
-fn installer_url(tag: &str, prerelease: bool, name: impl Fn(&Version) -> Option<String>) -> Result<String, String> {
-    let version = checked_tag(tag, prerelease)?;
+fn installer_url(tag: &str, name: impl Fn(&Version) -> Option<String>) -> Result<String, String> {
+    let version = checked_tag(tag)?;
     let name = name(&version).ok_or("There is no installer for this system.")?;
     Ok(format!("https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"))
 }
 
 #[tauri::command]
 pub fn open_release(app: tauri::AppHandle, tag: String) -> Result<(), String> {
-    let url = release_url(&tag, is_prerelease(installed_version()))?;
+    let url = release_url(&tag)?;
     app.opener().open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
 /// Has the browser download this system's installer.
 #[tauri::command]
 pub fn download_release(app: tauri::AppHandle, tag: String) -> Result<(), String> {
-    let url = installer_url(&tag, is_prerelease(installed_version()), this_installer)?;
+    let url = installer_url(&tag, this_installer)?;
     app.opener().open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
@@ -337,23 +337,45 @@ mod tests {
             value["assets"] = serde_json::json!([{"name": name}]);
             assert!(offered(&value));
         }
-        let url = |tag: &str| installer_url(tag, false, |_| Some("file".into()));
+        let url = |tag: &str| installer_url(tag, |_| Some("file".into()));
         assert_eq!(url("v3.0.1").unwrap(), "https://github.com/comic-universe/comic-universe/releases/download/v3.0.1/file");
-        for tag in ["https://example.com", "../../evil", "v3.0.1/evil", "v3.0.1-beta.1"] {
+        assert!(url("v3.1.0-beta.1").unwrap().ends_with("/v3.1.0-beta.1/file"));
+        for tag in ["https://example.com", "../../evil", "v3.0.1/evil", "v3.1.0-beta.1/evil", "v3.1.0-../evil"] {
             assert!(url(tag).is_err(), "{tag}");
         }
-        assert!(installer_url("v3.0.1", false, |_| None).is_err());
+        assert!(installer_url("v3.0.1", |_| None).is_err());
     }
 
     #[test]
     fn links_stay_on_the_release_pages() {
-        assert_eq!(release_url("v3.0.1", false).unwrap(), release_page("v3.0.1"));
-        for tag in ["https://example.com", "../../evil", "v3.0.1?x=1", "v3.0.1/evil", "v3.0.1-beta.1"] {
-            assert!(release_url(tag, false).is_err(), "{tag}");
+        for tag in ["v3.0.1", "v3.0.1-beta.1"] {
+            assert_eq!(release_url(tag).unwrap(), release_page(tag));
         }
-        assert!(release_url("v3.0.1-beta.1", true).is_ok());
-        for tag in ["https://example.com", "v3.0.1/evil", "3.0.1"] {
-            assert!(release_url(tag, true).is_err(), "{tag}");
+        for tag in ["https://example.com", "../../evil", "v3.0.1?x=1", "v3.0.1/evil", "v3.0.1-beta.1?x=1", "3.0.1"] {
+            assert!(release_url(tag).is_err(), "{tag}");
         }
+    }
+
+    #[test]
+    fn betas_follow_the_choice_then_the_build() {
+        assert!(!wants_betas(None, "3.0.0") && wants_betas(None, "3.1.0-beta.1"));
+        assert!(wants_betas(Some(true), "3.0.0") && !wants_betas(Some(false), "3.1.0-beta.1"));
+
+        let list = |tags: &[&str]| {
+            let releases: Vec<_> = tags
+                .iter()
+                .map(|tag| serde_json::json!({"tag_name": tag, "prerelease": tag.contains('-')}))
+                .collect();
+            serde_json::to_vec(&releases).unwrap()
+        };
+        // a stable build that wants betas: a newer beta, never the ones before it
+        let offered = |tags: &[&str]| {
+            decode_list(200, &list(tags), "3.0.0").unwrap().filter(|info| info.newer).map(|info| info.tag)
+        };
+        assert_eq!(offered(&["v3.1.0-beta.1", "v3.0.0", "v3.0.0-beta.12"]), Some("v3.1.0-beta.1".into()));
+        assert_eq!(offered(&["v3.0.0", "v3.0.0-beta.12"]), None);
+        // a beta that no longer wants them waits for the stable that follows it
+        assert!(!decode_latest(200, &release("v3.0.0"), "3.1.0-beta.1").unwrap().unwrap().newer);
+        assert!(decode_latest(200, &release("v3.1.0"), "3.1.0-beta.1").unwrap().unwrap().newer);
     }
 }

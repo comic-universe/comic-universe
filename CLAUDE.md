@@ -212,7 +212,8 @@ merged back into `staging`. Delete feature branches once merged. Only the
 maintainer merges into `main`, tags and pushes.
 
 One version everywhere: `tools/version.sh set X.Y.Z` (`tools/version.sh`
-checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
+checks the files agree). User-visible changes get a line in `CHANGELOG.md`: only what changed since the
+last stable version, one short line each, no explanations; its
 `## X.Y.Z` section becomes the release notes. A `vX.Y.Z` tag is a stable
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the

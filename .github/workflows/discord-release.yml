@@ -1,0 +1,25 @@
+# Posts a release to the Discord server's #releases channel again, from the CHANGELOG.md of the
+# branch it runs on (gh workflow run discord-release.yml -f tag=v3.1.0). release.yml posts when a
+# tag is released.
+name: Discord release post
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release, e.g. v3.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Discord
+        env:
+          DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          TAG: ${{ inputs.tag }}
+        run: tools/discord_release.sh "$TAG"

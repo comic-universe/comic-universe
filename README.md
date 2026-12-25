@@ -35,7 +35,7 @@ Comic Universe 3.0 is a new app, rebuilt from scratch with
 
 - **Windows, macOS, Linux and Android** from one app, with layouts for
   desktops, tablets and phones.
-- **Plugins** add sources. [AniList](https://github.com/comic-universe/comic-universe-plugin-anilist)
+- **Plugins** add sources. [AniList](https://comic-universe-plugin-anilist.vercel.app)
   comes built in for titles, covers and descriptions; other plugins are
   added from a link their author shares.
 - **Library** as a list beside the comic or a full-window catalog of covers.
@@ -145,4 +145,5 @@ logo (GPL-3.0 section 7(e)): see the [content policy](docs/POLICY.md#the-name-an
 The libraries the app includes keep their own licenses:
 [Third-party software](THIRD-PARTY.md). Comic Universe 2.x and earlier were
 released under the MIT license, which still applies to those versions.
-Plugins and the plugin template have their own licenses (MIT).
+Plugins are separate programs with their own licenses; the plugin template is
+MIT.

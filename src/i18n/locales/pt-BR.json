@@ -305,7 +305,7 @@
       "checking": "Verificando o plugin…",
       "notFound": "Nenhum plugin do Comic Universe foi encontrado neste endereço.",
       "builtIn": "Este plugin já vem com o app, então não pode ser adicionado de novo.",
-      "tagTaken": "Ele usa a mesma tag de {{name}}, que já está instalado. Remova esse primeiro.",
+      "tagTaken": "Ele usa a mesma tag de {{name}}, que vem com o app, então não pode ser adicionado.",
       "alreadyInstalled": "Ele já está instalado. Atualizar renova os dados dele.",
       "cancel": "Cancelar",
       "add": "Adicionar plugin",
@@ -315,7 +315,13 @@
       "replacesConfig": "Elas substituem as configurações que ele tem neste aparelho.",
       "badConfig": "As configurações deste link não podem ser usadas. Abra de novo a página de configuração do plugin.",
       "needsSetup": "Este plugin precisa das suas configurações, uma chave de API, por exemplo. Depois de adicioná-lo, configure-o em Configurações → Plugins.",
-      "configSaveFailed": "O plugin foi adicionado, mas as configurações dele não puderam ser salvas."
+      "configSaveFailed": "O plugin foi adicionado, mas as configurações dele não puderam ser salvas.",
+      "moveTitle": "Usar este novo endereço para {{name}}?",
+      "move": "Usar novo endereço",
+      "moveWarning": "Você tem {{name}} de {{from}}. Este link mudaria para {{to}}. Só aceite se o autor avisou da mudança.",
+      "moveKeeps": "Seus quadrinhos, progresso e downloads ficam. Se você deu configurações a ele (chaves ou logins), elas também vão para o novo endereço.",
+      "moved": "{{name}} agora usa o novo endereço.",
+      "moveFailed": "Não foi possível mudar o endereço do plugin"
     },
     "sync": {
       "synced": "Sincronizado com sua conta",
@@ -329,7 +335,8 @@
       "accountUnreachable": "Não foi possível acessar sua conta, então nada mudou. Verifique sua conexão e tente de novo.",
       "accountRefused": "Sua conta não aceitou essa alteração.",
       "comicsRemoved_one": "{{count}} quadrinho removido junto.",
-      "comicsRemoved_other": "{{count}} quadrinhos removidos junto."
+      "comicsRemoved_other": "{{count}} quadrinhos removidos junto.",
+      "moved": "Novo endereço: {{names}}."
     },
     "setup": {
       "open": "Configurar",
@@ -354,7 +361,8 @@
     "notes": "Novidades",
     "dismiss": "Dispensar",
     "betas": "Receber versões beta",
-    "betasDescription": "As novidades antes, com possíveis falhas. Se desativar, você fica com a versão atual até a próxima estável."
+    "betasDescription": "As novidades antes, com possíveis falhas. Se desativar, você fica com a versão atual até a próxima estável.",
+    "required": "Atualize o Comic Universe para continuar usando sua conta"
   },
   "settings": {
     "title": "Configurações",

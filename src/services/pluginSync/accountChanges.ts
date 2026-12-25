@@ -1,7 +1,7 @@
 import { dbUpsert, removeAccountPlugin, saveAccountPlugin, type DbRecord } from 'services'
 import { currentAccount } from './currentAccount'
 import { removeFromDevice } from './removeFromDevice'
-import { endpointOf, isSyncable, nameOf, type LocalPluginData } from './syncable'
+import { accountPluginId, endpointOf, isSyncable, nameOf, type LocalPluginData } from './syncable'
 
 /**
  * Changes to plugins go to the account first, then to this device: the account is the source of
@@ -25,11 +25,9 @@ export async function addPluginToAccount(
 /** Removes the plugin and the comics that depend on it; returns the removed comics' ids. */
 export async function removePlugin(record: DbRecord<LocalPluginData>): Promise<string[]> {
   const token = accountToken()
-  if (token && isSyncable(record.id, record.data)) {
-    // The account's id comes from the address: older installs may have another id here.
-    const address = endpointOf(record.data)
-    await removeAccountPlugin(token, `plugin:${address.replace(/^https:\/\//, '')}`)
-  }
+  // Older installs may have another id here than on the account.
+  const accountId = accountPluginId(record.id, record.data)
+  if (token && accountId && isSyncable(record.id, record.data)) await removeAccountPlugin(token, accountId)
   return removeFromDevice(record)
 }
 

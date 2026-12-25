@@ -305,7 +305,7 @@
       "checking": "A verificar o plugin…",
       "notFound": "Não foi encontrado nenhum plugin do Comic Universe neste endereço.",
       "builtIn": "Este plugin já vem com a app, por isso não pode ser adicionado outra vez.",
-      "tagTaken": "Usa a mesma etiqueta que {{name}}, que já está instalado. Remova esse primeiro.",
+      "tagTaken": "Usa a mesma etiqueta que {{name}}, que vem com a aplicação, por isso não pode ser adicionado.",
       "alreadyInstalled": "Já está instalado. Atualizar renova os dados dele.",
       "cancel": "Cancelar",
       "add": "Adicionar plugin",
@@ -315,7 +315,13 @@
       "replacesConfig": "Substituem as definições que tem neste dispositivo.",
       "badConfig": "As definições desta ligação não podem ser usadas. Abra novamente a página de configuração do plugin.",
       "needsSetup": "Este plugin precisa das suas definições, uma chave de API, por exemplo. Depois de o adicionar, configure-o em Definições → Plugins.",
-      "configSaveFailed": "O plugin foi adicionado, mas não foi possível guardar as definições."
+      "configSaveFailed": "O plugin foi adicionado, mas não foi possível guardar as definições.",
+      "moveTitle": "Usar este novo endereço para {{name}}?",
+      "move": "Usar novo endereço",
+      "moveWarning": "Tem {{name}} de {{from}}. Esta ligação mudaria para {{to}}. Aceite apenas se o autor avisou da mudança.",
+      "moveKeeps": "As suas bandas desenhadas, o progresso e as transferências ficam. Se lhe deu definições (chaves ou acessos), também vão para o novo endereço.",
+      "moved": "{{name}} usa agora o novo endereço.",
+      "moveFailed": "Não foi possível mudar o endereço do plugin"
     },
     "sync": {
       "synced": "Sincronizado com a sua conta",
@@ -329,7 +335,8 @@
       "accountUnreachable": "Não foi possível aceder à sua conta, por isso nada mudou. Verifique a ligação e tente novamente.",
       "accountRefused": "A sua conta não aceitou esta alteração.",
       "comicsRemoved_one": "{{count}} banda desenhada removida com eles.",
-      "comicsRemoved_other": "{{count}} bandas desenhadas removidas com eles."
+      "comicsRemoved_other": "{{count}} bandas desenhadas removidas com eles.",
+      "moved": "Novo endereço: {{names}}."
     },
     "setup": {
       "open": "Configurar",
@@ -354,7 +361,8 @@
     "notes": "Novidades",
     "dismiss": "Dispensar",
     "betas": "Receber versões beta",
-    "betasDescription": "As novidades mais cedo, com possíveis falhas. Se desativar, mantém a versão atual até à próxima estável."
+    "betasDescription": "As novidades mais cedo, com possíveis falhas. Se desativar, mantém a versão atual até à próxima estável.",
+    "required": "Atualize o Comic Universe para continuar a usar a sua conta"
   },
   "settings": {
     "title": "Definições",

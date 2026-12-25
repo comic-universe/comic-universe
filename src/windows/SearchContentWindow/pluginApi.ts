@@ -11,6 +11,8 @@ import i18n from 'i18n'
 export interface PluginRecordData {
   endpoint?: string
   url?: string
+  /** Its permanent id on the account, once known. */
+  accountId?: string
   enabled?: boolean
   name?: string
   tag?: string
@@ -29,6 +31,7 @@ export interface PluginRecordData {
 
 export interface InstalledPlugin {
   id: string
+  accountId?: string
   name: string
   tag: string
   endpoint: string
@@ -326,6 +329,7 @@ const normalizePlugin = (record: DbRecord<PluginRecordData>): InstalledPlugin | 
 
   return {
     id: record.id,
+    accountId: record.data.accountId,
     name: record.data.name || record.data.tag || record.id,
     tag: record.data.tag || record.id,
     endpoint: normalizeBaseUrl(endpoint),

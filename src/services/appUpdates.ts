@@ -48,6 +48,15 @@ export function useReleaseQuery() {
   })
 }
 
+/** Whether `version` comes before `minimum`; a beta counts as its release. */
+export const isOlderVersion = (version: string, minimum: string): boolean => {
+  const parts = (value: string) => value.split(/[-+]/)[0].split('.').map(Number)
+  const [own, needed] = [parts(version), parts(minimum)]
+  if ([...own, ...needed].some(Number.isNaN)) return false
+  const different = [0, 1, 2].find((index) => own[index] !== needed[index])
+  return different !== undefined && own[different] < needed[different]
+}
+
 export function useAppVersionQuery() {
   return useQuery({ queryKey: ['app', 'version'], queryFn: getAppVersion, staleTime: Infinity })
 }

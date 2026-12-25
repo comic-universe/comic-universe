@@ -10,6 +10,8 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Added a Wi-Fi only or any connection choice for torrents on Android.
 - Added plugin settings (API keys, logins), given on the plugin's page and kept on the device.
 - Removing a comic also removes its downloads.
+- A plugin that changes address keeps its comics, progress, downloads and settings.
+- Added a notice when a version is too old to keep working with your account.
 
 ## 3.0.0
 

@@ -104,6 +104,15 @@ impl PluginConfigStore {
         self.write(&entries)
     }
 
+    /// Keeps a plugin's settings when it moves to another address (see `moves`): only those it had
+    /// at the old one.
+    pub fn follow(&self, plugin_id: &str, from: &str, to: &str) -> Result<(), String> {
+        match self.get(plugin_id, from) {
+            Some(config) => self.set(plugin_id, to, &config),
+            None => Ok(()),
+        }
+    }
+
     /// Whether there was anything to remove.
     pub fn remove(&self, plugin_id: &str) -> Result<bool, String> {
         let _guard = self.lock.lock().map_err(|_| "The settings store is unavailable".to_string())?;

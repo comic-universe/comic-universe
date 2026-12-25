@@ -1,4 +1,5 @@
 export * from './accountChanges'
+export * from './movePlugin'
 export * from './syncPlugins'
 export * from './syncable'
 export * from './removeFromDevice'

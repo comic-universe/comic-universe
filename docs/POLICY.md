@@ -27,7 +27,8 @@ the license does not cover.
 
 If a plugin published under the
 [comic-universe](https://github.com/comic-universe) organization gives access
-to your work without permission, open an issue in that plugin's repository, or
+to your work without permission, open an issue in
+[this repository](https://github.com/comic-universe/comic-universe/issues), or
 contact the maintainer through [GitHub](https://github.com/PabloVSouza), with
 the work and the plugin concerned. The project acts on such reports. Plugins
 published elsewhere are their authors' responsibility; Comic Universe has no
@@ -42,8 +43,8 @@ it, changed or not, the GPL requires:
 - the license and copyright notices kept, and the changes you made marked.
 
 Plugins are separate programs that the app talks to over HTTP, so the app's
-license doesn't extend to them; the official plugins and the template are
-MIT-licensed.
+license doesn't extend to them. The project's own plugins are closed source;
+the plugin template is MIT-licensed.
 
 ## The name and logo
 

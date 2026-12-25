@@ -9,7 +9,10 @@ export class PluginDirectory {
 
   constructor(plugins: InstalledPlugin[]) {
     for (const plugin of plugins) {
-      const accountId = accountPluginId(plugin.id, { endpoint: plugin.endpoint })
+      const accountId = accountPluginId(plugin.id, {
+        endpoint: plugin.endpoint,
+        accountId: plugin.accountId
+      })
       if (accountId) {
         this.accountIds.set(plugin.id, accountId)
         this.byKey.set(accountId, plugin)

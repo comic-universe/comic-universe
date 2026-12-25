@@ -2,7 +2,7 @@ mod library;
 pub mod preferences_sync;
 pub mod progress_sync;
 #[cfg(test)]
-mod test_store;
+pub(crate) mod test_store;
 
 use std::sync::Arc;
 

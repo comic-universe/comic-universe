@@ -301,12 +301,18 @@
       "checking": "Checking the plugin…",
       "notFound": "No Comic Universe plugin was found at this address.",
       "builtIn": "This plugin comes with the app, so it can't be added again.",
-      "tagTaken": "It uses the same tag as {{name}}, which is already installed. Remove that one first.",
+      "tagTaken": "It uses the same tag as {{name}}, which comes with the app, so it can't be added.",
       "alreadyInstalled": "It's already installed. Updating it refreshes its details.",
       "cancel": "Cancel",
       "add": "Add plugin",
       "update": "Update plugin",
-      "failed": "Couldn't add the plugin"
+      "failed": "Couldn't add the plugin",
+      "moveTitle": "Use this new address for {{name}}?",
+      "move": "Use new address",
+      "moveWarning": "You have {{name}} from {{from}}. This link would change it to {{to}}. Only accept if its author told you it moved.",
+      "moveKeeps": "Your comics, progress and downloads stay.",
+      "moved": "{{name}} now uses its new address.",
+      "moveFailed": "Couldn't change the plugin's address"
     },
     "sync": {
       "synced": "Synced with your account",
@@ -320,7 +326,8 @@
       "accountUnreachable": "Couldn't reach your account, so nothing changed. Check your connection and try again.",
       "accountRefused": "Your account didn't accept this change.",
       "comicsRemoved_one": "{{count}} comic removed with them.",
-      "comicsRemoved_other": "{{count}} comics removed with them."
+      "comicsRemoved_other": "{{count}} comics removed with them.",
+      "moved": "New address: {{names}}."
     }
   },
   "updates": {
@@ -336,7 +343,8 @@
     "notes": "What's new",
     "dismiss": "Dismiss",
     "betas": "Get beta versions",
-    "betasDescription": "New features first, with some rough edges. Turned off, you keep the version you have until the next stable one."
+    "betasDescription": "New features first, with some rough edges. Turned off, you keep the version you have until the next stable one.",
+    "required": "Update Comic Universe to keep using your account"
   },
   "settings": {
     "title": "Settings",

@@ -468,7 +468,7 @@ export type PluginAction =
 
 /** What the install screen shows before the user confirms. */
 export interface PluginPreview {
-  /** The id the plugin is saved under, from its address. */
+  /** The id the plugin is saved under: from its address, or the installed plugin's. */
   id: string;
   endpoint: string;
   /** The plugin's own description of itself, cleaned by the app. */
@@ -518,4 +518,14 @@ export function callPlugin<T>(
 /** Looks up a plugin address without installing anything. */
 export function inspectPlugin(address: string): Promise<PluginPreview> {
   return postLocal<PluginPreview>("/plugins/inspect", { address }, 30_000);
+}
+
+/** Where an installed plugin says it moved, confirmed by the new address; null if it didn't. */
+export function checkPluginMove(pluginId: string): Promise<{ movedTo: string | null }> {
+  return postLocal<{ movedTo: string | null }>("/plugins/moved", { pluginId }, 60_000);
+}
+
+/** Points an installed plugin to a new address, keeping its id, comics and downloads. */
+export function movePluginOnDevice(pluginId: string, address: string): Promise<PluginPreview> {
+  return postLocal<PluginPreview>("/plugins/move", { pluginId, address }, 45_000);
 }

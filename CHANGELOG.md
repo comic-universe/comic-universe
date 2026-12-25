@@ -2,6 +2,11 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
+## 3.0.1
+
+- A plugin that changes address keeps its comics, progress and downloads.
+- Added a notice when a version is too old to keep working with your account.
+
 ## 3.0.0
 
 Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on Android too.

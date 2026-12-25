@@ -64,6 +64,8 @@ struct CbzPageEntry {
         image_proxy::proxy_image,
         plugin_routes::inspect_plugin,
         plugin_routes::call_installed_plugin,
+        plugin_routes::check_plugin_move,
+        plugin_routes::move_plugin,
         upsert_record,
         get_record,
         list_records,
@@ -102,6 +104,9 @@ struct CbzPageEntry {
             AppliedPreferencesResponse,
             plugin_routes::InspectPluginBody,
             plugin_routes::PluginPreview,
+            plugin_routes::PluginMoveCheckBody,
+            plugin_routes::PluginMoveCheck,
+            plugin_routes::MovePluginBody,
             plugin_routes::CallPluginBody,
             UpsertBody,
             FindBody,
@@ -268,6 +273,8 @@ fn build_router(state: RestState) -> Router {
         .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/plugins/inspect", post(plugin_routes::inspect_plugin))
         .route("/api/plugins/call", post(plugin_routes::call_installed_plugin))
+        .route("/api/plugins/moved", post(plugin_routes::check_plugin_move))
+        .route("/api/plugins/move", post(plugin_routes::move_plugin))
         .route("/api/chapters/mark", post(mark_chapters_read_state))
         .route("/api/import/comic", post(import_comic))
         .merge(SwaggerUi::new("/swagger").url("/api-docs/openapi.json", ApiDoc::openapi()));

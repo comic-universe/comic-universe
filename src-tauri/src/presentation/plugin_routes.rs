@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::RestState;
-use crate::plugins::{call_plugin, parse_plugin_address, PluginAction, PluginCallError};
+use crate::application::DocumentService;
+use crate::plugins::{
+    announced_move, call_plugin, describe_plugin, has_tag, parse_plugin_address, PluginAction, PluginCallError,
+};
 
 /// The plugins that ship with the app: their records can't be replaced by an install.
 pub const BUILT_IN_PLUGINS: [(&str, &str); 1] =
@@ -44,6 +47,26 @@ pub struct CallPluginBody {
     #[serde(default)]
     #[schema(value_type = Object)]
     pub body: Value,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginMoveCheckBody {
+    pub plugin_id: String,
+}
+
+/// Where an installed plugin says it moved, confirmed by the new address; null if it didn't.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginMoveCheck {
+    pub moved_to: Option<String>,
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MovePluginBody {
+    pub plugin_id: String,
+    pub address: String,
 }
 
 fn rejected(message: impl Into<String>) -> (StatusCode, String) {
@@ -154,4 +177,175 @@ pub async fn call_installed_plugin(
         .ok_or_else(|| rejected("That plugin isn't installed"))?;
     let endpoint = stored_endpoint(&record.data).ok_or_else(|| rejected("The plugin has no address"))?;
     Ok(Json(run_call(endpoint, payload.action, payload.body).await?))
+}
+
+fn is_built_in(plugin_id: &str) -> bool {
+    BUILT_IN_PLUGINS.iter().any(|(id, _)| *id == plugin_id)
+}
+
+fn stored_tag(data: &Value) -> String {
+    data.get("tag").and_then(Value::as_str).unwrap_or_default().trim().to_string()
+}
+
+/// Asks an installed plugin whether it moved. Nothing changes: `move_plugin` does it.
+#[utoipa::path(
+    post,
+    path = "/api/plugins/moved",
+    tag = "plugins",
+    request_body = PluginMoveCheckBody,
+    responses(
+        (status = 200, description = "The new address, or null", body = PluginMoveCheck),
+        (status = 400, description = "Unknown plugin"),
+        (status = 502, description = "The plugin couldn't be reached")
+    )
+)]
+pub async fn check_plugin_move(
+    State(state): State<RestState>,
+    Json(payload): Json<PluginMoveCheckBody>,
+) -> Result<Json<PluginMoveCheck>, (StatusCode, String)> {
+    let record = state
+        .service
+        .get("plugins", &payload.plugin_id)
+        .map_err(super::internal_error)?
+        .ok_or_else(|| rejected("That plugin isn't installed"))?;
+    if is_built_in(&record.id) {
+        return Ok(Json(PluginMoveCheck { moved_to: None }));
+    }
+    let endpoint = stored_endpoint(&record.data).ok_or_else(|| rejected("The plugin has no address"))?;
+    let tag = stored_tag(&record.data);
+    let moved_to = tokio::task::spawn_blocking(move || announced_move(&endpoint, &tag, describe_plugin))
+        .await
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?
+        .map_err(call_error)?;
+    Ok(Json(PluginMoveCheck { moved_to }))
+}
+
+/// Points an installed plugin to a new address, keeping its id, and with it its comics and
+/// downloads. The new address must answer with the same tag. Whoever calls this had the move
+/// announced by the plugin, confirmed by the user or made on the account.
+#[utoipa::path(
+    post,
+    path = "/api/plugins/move",
+    tag = "plugins",
+    request_body = MovePluginBody,
+    responses(
+        (status = 200, description = "The plugin at its new address", body = PluginPreview),
+        (status = 400, description = "Unknown or built-in plugin, address not allowed, or another plugin"),
+        (status = 502, description = "The new address couldn't be reached")
+    )
+)]
+pub async fn move_plugin(
+    State(state): State<RestState>,
+    Json(payload): Json<MovePluginBody>,
+) -> Result<Json<PluginPreview>, (StatusCode, String)> {
+    let address = parse_plugin_address(&payload.address).map_err(rejected)?;
+    let metadata = run_call(address.endpoint.clone(), PluginAction::Metadata, Value::Null).await?;
+    apply_move(&state.service, &payload.plugin_id, &address.endpoint, &metadata)?;
+    Ok(Json(PluginPreview {
+        id: payload.plugin_id.clone(),
+        endpoint: address.endpoint,
+        metadata,
+        installed_id: Some(payload.plugin_id),
+        built_in: false,
+    }))
+}
+
+fn apply_move(
+    service: &DocumentService,
+    plugin_id: &str,
+    endpoint: &str,
+    metadata: &Value,
+) -> Result<(), (StatusCode, String)> {
+    let installed = service.list("plugins", Some(1000), None).map_err(super::internal_error)?;
+    if is_built_in(plugin_id) {
+        return Err(rejected("This plugin comes with the app"));
+    }
+    if installed
+        .iter()
+        .any(|record| record.id != plugin_id && stored_endpoint(&record.data).as_deref() == Some(endpoint))
+    {
+        return Err(rejected("Another plugin uses that address"));
+    }
+    let record = installed
+        .into_iter()
+        .find(|record| record.id == plugin_id)
+        .ok_or_else(|| rejected("That plugin isn't installed"))?;
+    if !has_tag(metadata, &stored_tag(&record.data)) {
+        return Err(rejected("That address is another plugin"));
+    }
+    let from = stored_endpoint(&record.data).ok_or_else(|| rejected("The plugin has no address"))?;
+
+    let mut data = record.data;
+    let fields = data.as_object_mut().ok_or_else(|| rejected("The plugin's record is damaged"))?;
+    // The account knows the plugin by the address it was first added by. Local ones (debug
+    // builds) aren't on it.
+    if !fields.contains_key("accountId") {
+        if let Some(address) = from.strip_prefix("https://") {
+            fields.insert("accountId".into(), Value::String(format!("plugin:{address}")));
+        }
+    }
+    fields.remove("url");
+    fields.remove("movePending");
+    fields.insert("endpoint".into(), Value::String(endpoint.to_string()));
+
+    service
+        .upsert("plugins", Some(plugin_id.to_string()), data)
+        .map_err(super::internal_error)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::application::test_store::MemoryStore;
+
+    const ID: &str = "plugin:old.example.com/api";
+    const OLD: &str = "https://old.example.com/api";
+    const NEW: &str = "https://new.example.com/api";
+
+    fn installed() -> DocumentService {
+        let service = DocumentService::new(Arc::new(MemoryStore::default()));
+        let save = |id: &str, data: Value| service.upsert("plugins", Some(id.to_string()), data).unwrap();
+        save(ID, json!({ "name": "Example", "tag": "example", "endpoint": OLD, "enabled": false, "movePending": true }));
+        save("plugin:other.example.com/api", json!({ "tag": "other", "endpoint": "https://other.example.com/api" }));
+        save("plugin:anilist", json!({ "tag": "anilist", "endpoint": BUILT_IN_PLUGINS[0].1 }));
+        service
+    }
+
+    #[test]
+    fn a_moved_plugin_keeps_its_id() {
+        let service = installed();
+        apply_move(&service, ID, NEW, &json!({ "tag": "example" })).unwrap();
+
+        let data = service.get("plugins", ID).unwrap().unwrap().data;
+        assert_eq!(data["endpoint"], NEW);
+        assert_eq!(data["accountId"], ID);
+        assert_eq!(data["enabled"], false);
+        assert!(data.get("movePending").is_none());
+
+        // Moving again keeps the id the account knows.
+        apply_move(&service, ID, "https://third.example.com/api", &json!({ "tag": "example" })).unwrap();
+        assert_eq!(service.get("plugins", ID).unwrap().unwrap().data["accountId"], ID);
+    }
+
+    #[test]
+    fn nothing_changes_when_a_move_is_refused() {
+        let service = installed();
+        let example = json!({ "tag": "example" });
+        for (id, address, metadata) in [
+            (ID, NEW, json!({ "tag": "other" })),
+            (ID, NEW, json!({})),
+            (ID, "https://other.example.com/api", example.clone()),
+            (ID, BUILT_IN_PLUGINS[0].1, example.clone()),
+            ("plugin:anilist", NEW, json!({ "tag": "anilist" })),
+            ("plugin:missing", NEW, example),
+        ] {
+            assert!(apply_move(&service, id, address, &metadata).is_err(), "{id} {address}");
+        }
+        assert_eq!(service.get("plugins", ID).unwrap().unwrap().data["endpoint"], OLD);
+    }
 }

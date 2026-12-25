@@ -301,12 +301,18 @@
       "checking": "Comprobando el plugin…",
       "notFound": "No se encontró ningún plugin de Comic Universe en esta dirección.",
       "builtIn": "Este plugin viene con la app, así que no se puede añadir de nuevo.",
-      "tagTaken": "Usa la misma etiqueta que {{name}}, que ya está instalado. Quita ese primero.",
+      "tagTaken": "Usa la misma etiqueta que {{name}}, que viene con la app, así que no se puede añadir.",
       "alreadyInstalled": "Ya está instalado. Al actualizarlo se renuevan sus datos.",
       "cancel": "Cancelar",
       "add": "Añadir plugin",
       "update": "Actualizar plugin",
-      "failed": "No se pudo añadir el plugin"
+      "failed": "No se pudo añadir el plugin",
+      "moveTitle": "¿Usar esta nueva dirección para {{name}}?",
+      "move": "Usar la nueva dirección",
+      "moveWarning": "Tienes {{name}} desde {{from}}. Este enlace lo cambiaría a {{to}}. Acéptalo solo si su autor te avisó del cambio.",
+      "moveKeeps": "Tus cómics, tu progreso y tus descargas se quedan.",
+      "moved": "{{name}} ya usa su nueva dirección.",
+      "moveFailed": "No se pudo cambiar la dirección del plugin"
     },
     "sync": {
       "synced": "Sincronizado con tu cuenta",
@@ -320,7 +326,8 @@
       "accountUnreachable": "No se pudo acceder a tu cuenta, así que nada cambió. Revisa tu conexión e inténtalo de nuevo.",
       "accountRefused": "Tu cuenta no aceptó este cambio.",
       "comicsRemoved_one": "{{count}} cómic quitado con ellos.",
-      "comicsRemoved_other": "{{count}} cómics quitados con ellos."
+      "comicsRemoved_other": "{{count}} cómics quitados con ellos.",
+      "moved": "Nueva dirección: {{names}}."
     }
   },
   "updates": {
@@ -336,7 +343,8 @@
     "notes": "Novedades",
     "dismiss": "Descartar",
     "betas": "Recibir versiones beta",
-    "betasDescription": "Las novedades antes, con algún fallo posible. Si lo desactivas, conservas la versión que tienes hasta la próxima estable."
+    "betasDescription": "Las novedades antes, con algún fallo posible. Si lo desactivas, conservas la versión que tienes hasta la próxima estable.",
+    "required": "Actualiza Comic Universe para seguir usando tu cuenta"
   },
   "settings": {
     "title": "Ajustes",

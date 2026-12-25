@@ -66,10 +66,18 @@ npx tauri android build --apk --target aarch64
   known actions (`metadata`, `search`, `getDetails`, `getChapters`,
   `getPages`, `getList`), limits sizes and cleans every reply before the app
   sees it. Keep it that way; don't add a way around it.
-  * A plugin's id comes from its address (`plugin:<host>/<path>`). Names and
-    tags in install links are ignored; every install goes through the
-    confirmation sheet (`PluginInstallSheet`), and a tag already used by
-    another plugin is refused.
+  * **Identity.** A plugin's `tag` says what it is, its address only where it is
+    now. Its id is permanent: made from the address it was first added by
+    (`plugin:<host>/<path>`) and kept when it moves (`accountId` in the record
+    is the account's). Find plugins by id; never rebuild one from the address.
+  * **Moving** (`plugins/moves.rs`, `pluginSync/movePlugin.ts`): a plugin writes
+    its own tag, so a new address takes an installed plugin's place only when
+    both addresses say so in their metadata (`address`, `previousAddresses`),
+    checked in Rust once per app start, or when the user confirms it in the
+    install sheet. Comics and downloads stay. AniList's address is the
+    app's own.
+  * Names and tags in install links are ignored; every install goes through the
+    confirmation sheet (`PluginInstallSheet`).
   * Plugins must be public `https` sites. Local and `http` addresses work
     only in debug builds (`cfg!(debug_assertions)`), for plugin development.
   * Built-in AniList (`plugin:anilist`) can't be replaced and is restored at
@@ -181,6 +189,7 @@ checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
 channel chosen in Settings → About (`betaUpdates`; until chosen, the one it came from). The maintainer chooses versions and publishes releases.
+The website's sync check can carry `minimumAppVersion`: older apps show a notice that can't be dismissed.
 After publishing, `release.yml` posts the notes to Discord's #releases
 (`tools/discord_release.sh`, `DRY_RUN=1` to see the post); `discord-release.yml` posts one again.
 A development build (`cfg!(debug_assertions)`) is `X.Y.Z-dev` and signs in as "<device> (dev)":

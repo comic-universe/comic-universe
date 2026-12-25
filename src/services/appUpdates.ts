@@ -48,6 +48,24 @@ export function useReleaseQuery() {
   })
 }
 
+/**
+ * Whether `version` comes before `minimum`: by number, then a beta before its release and before
+ * later betas. A development build counts as the newest of its number.
+ */
+export const isOlderVersion = (version: string, minimum: string): boolean => {
+  const rank = (value: string): number[] | null => {
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+)|-dev)?$/.exec(value)
+    if (!match) return null
+    const [, major, minor, patch, beta] = match
+    return [Number(major), Number(minor), Number(patch), beta ? Number(beta) : Infinity]
+  }
+  const own = rank(version)
+  const needed = rank(minimum)
+  if (!own || !needed) return false
+  const different = own.findIndex((part, index) => part !== needed[index])
+  return different >= 0 && own[different] < needed[different]
+}
+
 export function useAppVersionQuery() {
   return useQuery({ queryKey: ['app', 'version'], queryFn: getAppVersion, staleTime: Infinity })
 }

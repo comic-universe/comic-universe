@@ -15,9 +15,12 @@ import {
 import { buildPluginRecord } from 'services/deepLink'
 import { usePluginSyncStore } from 'stores'
 import { currentAccount } from './currentAccount'
+import { movePluginHere } from './movePlugin'
+import { withPluginLock } from './pluginLock'
 import { removeFromDevice } from './removeFromDevice'
 import {
   BUILT_IN_PLUGIN_IDS,
+  accountPluginId,
   endpointOf,
   isSyncable,
   nameOf,
@@ -44,6 +47,19 @@ export interface PluginSyncResult {
   changed: number
 }
 
+/**
+ * Finds the plugin on this device that an account plugin is: by its permanent id or, for one the
+ * account doesn't know by that id yet, by its address.
+ */
+function localFinder(local: Array<DbRecord<LocalPluginData>>) {
+  const byAccountId = new Map(
+    local.map((record) => [accountPluginId(record.id, record.data) ?? record.id, record])
+  )
+  const byEndpoint = new Map(local.map((record) => [endpointOf(record.data), record]))
+  return (plugin: AccountPlugin) =>
+    byAccountId.get(plugin.id) ?? byEndpoint.get(normalizeAddress(plugin.address))
+}
+
 const hostOf = (address: string) => {
   try {
     return new URL(address).host
@@ -67,9 +83,10 @@ async function uploadDevicePluginsOnce(
   if (state?.data.websiteUserId === websiteUserId) return account
 
   if (!state) {
-    const onAccount = new Set(account.map((plugin) => normalizeAddress(plugin.address)))
+    const find = localFinder(local)
+    const onAccount = new Set(account.map((plugin) => find(plugin)?.id))
     for (const record of local) {
-      if (!isSyncable(record.id, record.data) || onAccount.has(endpointOf(record.data))) continue
+      if (!isSyncable(record.id, record.data) || onAccount.has(record.id)) continue
       try {
         account.push(
           await saveAccountPlugin(
@@ -102,7 +119,9 @@ async function installFromAccount(
   try {
     const preview = await inspectPlugin(plugin.address)
     if (preview.builtIn) return null
-    const record = buildPluginRecord(preview, plugin.enabled)
+    // Under the account's id, not the address's: the plugin may have moved since it was added.
+    const built = buildPluginRecord(preview, plugin.enabled)
+    const record = { ...built, id: plugin.id, data: { ...built.data, accountId: plugin.id } }
     const tag = record.description.tag
     if (tag && takenTags.has(tag) && takenTags.get(tag) !== record.id) return null
     await dbUpsert('plugins', record.data, record.id)
@@ -121,6 +140,7 @@ async function installFromAccount(
         capabilities: [],
         contentTypes: ['comic'],
         metadataPending: true,
+        accountId: plugin.id,
         installedAt: new Date().toISOString()
       },
       plugin.id
@@ -139,10 +159,10 @@ const namesSent = new Set<string>()
 async function sendMissingNames(
   token: string,
   account: AccountPlugin[],
-  localByEndpoint: Map<string, DbRecord<LocalPluginData>>
+  find: (plugin: AccountPlugin) => DbRecord<LocalPluginData> | undefined
 ): Promise<void> {
   for (const plugin of account) {
-    const record = localByEndpoint.get(normalizeAddress(plugin.address))
+    const record = find(plugin)
     const name = record && isSyncable(record.id, record.data) ? nameOf(record.data) : undefined
     if (plugin.name !== null || !name || namesSent.has(plugin.id)) continue
     try {
@@ -167,9 +187,9 @@ async function upToDate(websiteUserId: string, status: AccountStatus | null): Pr
   ) {
     return false
   }
-  // A plugin whose site didn't answer is looked up again at every sync.
+  // A plugin whose site (or new address) didn't answer is looked up again at every sync.
   const local = await dbList<LocalPluginData>('plugins', 1000)
-  return !local.some((record) => record.data.metadataPending)
+  return !local.some((record) => record.data.metadataPending || record.data.movePending)
 }
 
 async function runSync(
@@ -190,23 +210,22 @@ async function runSync(
   account = await uploadDevicePluginsOnce(token, websiteUserId, local, account)
 
   const result: PluginSyncResult = { added: [], removed: [], comicsRemoved: [], changed: 0 }
-  const localByEndpoint = new Map(local.map((record) => [endpointOf(record.data), record]))
+  const find = localFinder(local)
   const takenTags = new Map(
     local
       .filter((record) => record.data.tag)
       .map((record) => [String(record.data.tag), record.id])
   )
-  const accountEndpoints = new Set<string>()
+  const onAccount = new Set<string>()
 
   for (const plugin of account) {
-    const endpoint = normalizeAddress(plugin.address)
-    accountEndpoints.add(endpoint)
-    const existing = localByEndpoint.get(endpoint)
+    const existing = find(plugin)
     if (!existing) {
       const name = await installFromAccount(plugin, takenTags)
       if (name) result.added.push(name)
       continue
     }
+    onAccount.add(existing.id)
     if (BUILT_IN_PLUGIN_IDS.has(existing.id)) continue
     if (existing.data.metadataPending) {
       await dbDelete('plugins', existing.id)
@@ -214,21 +233,35 @@ async function runSync(
       result.changed += 1
       continue
     }
-    if ((existing.data.enabled !== false) !== plugin.enabled) {
-      await dbUpsert('plugins', { ...existing.data, enabled: plugin.enabled }, existing.id)
+    let data = existing.data
+    if ((data.enabled !== false) !== plugin.enabled) {
+      data = { ...data, enabled: plugin.enabled }
+      await dbUpsert('plugins', data, existing.id)
       result.changed += 1
+    }
+    if (endpointOf(data) !== normalizeAddress(plugin.address)) {
+      // Moved on the account, by another device that checked it.
+      try {
+        await movePluginHere(existing.id, plugin.address)
+        result.changed += 1
+      } catch (error) {
+        console.warn('[plugin-sync] not moved yet:', existing.id, error)
+        if (!data.movePending) await dbUpsert('plugins', { ...data, movePending: true }, existing.id)
+      }
+    } else if (data.movePending) {
+      await dbUpsert('plugins', { ...data, movePending: undefined }, existing.id)
     }
   }
 
   for (const record of local) {
-    if (isSyncable(record.id, record.data) && !accountEndpoints.has(endpointOf(record.data))) {
+    if (isSyncable(record.id, record.data) && !onAccount.has(record.id)) {
       // Removed on the account (on another device, where the user was warned): its comics go too.
       result.comicsRemoved.push(...(await removeFromDevice(record)))
       result.removed.push(record.data.name || record.id)
     }
   }
 
-  await sendMissingNames(token, account, localByEndpoint)
+  await sendMissingNames(token, account, find)
   if (status?.changed) {
     const state = await dbGet<SyncState>(STATE_TABLE, SYNC_STATE_ID)
     if (state?.data.websiteUserId === websiteUserId) {
@@ -258,7 +291,7 @@ export async function syncPlugins({
   if (running) return running
   const { setStatus, markSynced } = usePluginSyncStore.getState()
   setStatus('syncing')
-  running = runSync(force, status)
+  running = withPluginLock(() => runSync(force, status))
     .then((result) => {
       if (result) markSynced()
       else setStatus('idle')

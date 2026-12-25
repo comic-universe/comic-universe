@@ -1,7 +1,20 @@
 use std::process::Command;
 
-/// The name this device shows in the account's device list.
+/// The name this device shows in the account's device list. The website keeps one session per
+/// name, so a development build has its own: signing in there leaves the installed app signed in.
 pub fn resolve_machine_hostname() -> String {
+    device_label(machine_name(), cfg!(debug_assertions))
+}
+
+fn device_label(name: String, development: bool) -> String {
+    if development {
+        format!("{name} (dev)")
+    } else {
+        name
+    }
+}
+
+fn machine_name() -> String {
     #[cfg(target_os = "android")]
     if let Some(name) = android::device_name() {
         return name;
@@ -107,6 +120,12 @@ mod tests {
         assert_eq!(usable_name("  "), None);
         assert_eq!(usable_name("Pablos-MacBook.local\n").as_deref(), Some("Pablos-MacBook"));
         assert_eq!(usable_name("DESKTOP-1234").as_deref(), Some("DESKTOP-1234"));
+    }
+
+    #[test]
+    fn a_development_build_is_another_device() {
+        assert_eq!(device_label("MacBook".into(), true), "MacBook (dev)");
+        assert_eq!(device_label("MacBook".into(), false), "MacBook");
     }
 
     #[test]

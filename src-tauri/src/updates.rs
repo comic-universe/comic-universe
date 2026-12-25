@@ -84,8 +84,11 @@ pub struct ReleaseInfo {
 
 /// The installed app's version: the tag a release build was made from (`CU_RELEASE_TAG`, set by
 /// release.yml), which names a prerelease (`v3.1.0-beta.1`) where the version files carry only
-/// the number; otherwise the crate's.
+/// the number; otherwise the crate's. A development build says so: `3.1.0-dev`.
 pub fn installed_version() -> &'static str {
+    if cfg!(debug_assertions) {
+        return concat!(env!("CARGO_PKG_VERSION"), "-dev");
+    }
     option_env!("CU_RELEASE_TAG")
         .map(|tag| tag.strip_prefix('v').unwrap_or(tag))
         .filter(|v| Version::parse(v).is_ok())
@@ -249,6 +252,12 @@ mod tests {
 
     fn release(tag: &str) -> Vec<u8> {
         serde_json::to_vec(&serde_json::json!({"tag_name": tag, "draft": false, "prerelease": false})).unwrap()
+    }
+
+    #[test]
+    fn a_development_build_says_so_in_its_version() {
+        let version = Version::parse(installed_version()).unwrap();
+        assert_eq!(version.pre.as_str() == "dev", cfg!(debug_assertions));
     }
 
     #[test]

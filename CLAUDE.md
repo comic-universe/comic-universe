@@ -181,6 +181,10 @@ checks the files agree). User-visible changes get a line in `CHANGELOG.md`; its
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
 channel chosen in Settings → About (`betaUpdates`; until chosen, the one it came from). The maintainer chooses versions and publishes releases.
+After publishing, `release.yml` posts the notes to Discord's #releases
+(`tools/discord_release.sh`, `DRY_RUN=1` to see the post); `discord-release.yml` posts one again.
+A development build (`cfg!(debug_assertions)`) is `X.Y.Z-dev` and signs in as "<device> (dev)":
+the website keeps one session per device name, so sharing it would sign the installed app out.
 The app's Download button finds its system's installer by the file name
 release.yml gives it (`installer_name` in `updates.rs`): change both together.
 macOS and Windows builds aren't signed yet.

@@ -13,26 +13,57 @@ import {
   SheetHeader,
   SheetTitle
 } from 'components/ui/sheet'
-import { dbList, inspectPlugin, restQueryKeys, savePluginConfig, type PluginPreview } from 'services'
+import {
+  dbList,
+  inspectPlugin,
+  restQueryKeys,
+  savePluginConfig,
+  type DbRecord,
+  type PluginPreview
+} from 'services'
 import { describePlugin, isValidPluginConfig, notifyPluginInstalled, savePlugin } from 'services/deepLink'
-import { addPluginToAccount } from 'services/pluginSync'
+import {
+  addPluginToAccount,
+  BUILT_IN_PLUGIN_IDS,
+  endpointOf,
+  movePlugin,
+  normalizeAddress,
+  type LocalPluginData
+} from 'services/pluginSync'
 import { useAppStore } from 'stores'
 
-/** Another installed plugin already uses this tag (tags tell a comic's sources apart). */
-const findTagOwner = async (preview: PluginPreview, tag: string | null): Promise<string | null> => {
+const hostOf = (address: string): string => {
+  try {
+    return new URL(address).host
+  } catch {
+    return address
+  }
+}
+
+/**
+ * The installed plugin this one says it is: a plugin's tag tells what it is, its address only
+ * where. Anyone can write any tag, so taking its place at another address is the user's call.
+ */
+const findSamePlugin = async (
+  preview: PluginPreview,
+  tag: string | null
+): Promise<DbRecord<LocalPluginData> | null> => {
   if (!tag) return null
-  const records = await dbList<{ tag?: string; name?: string }>('plugins', 1000)
-  const owner = records.find(
-    (record) => record.data.tag === tag && record.id !== (preview.installedId ?? preview.id)
+  const records = await dbList<LocalPluginData>('plugins', 1000)
+  return (
+    records.find(
+      (record) =>
+        record.data.tag === tag && endpointOf(record.data) !== normalizeAddress(preview.endpoint)
+    ) ?? null
   )
-  return owner ? owner.data.name || owner.id : null
 }
 
 /**
  * Every plugin install ends here, from a link on the plugin's page: the app looks the
  * address up (through Rust), shows what it found, and saves nothing until the user confirms.
  * Settings from the plugin's setup page, if the link has them, are saved with it: on this
- * device only, through Rust, which sends them only to this plugin.
+ * device only, through Rust, which sends them only to this plugin. A plugin that is already
+ * installed at another address moves here instead, if the user says so, and keeps everything.
  */
 export const PluginInstallSheet: FC = () => {
   const { t } = useTranslation()
@@ -50,38 +81,47 @@ export const PluginInstallSheet: FC = () => {
     queryFn: async () => {
       const preview = await inspectPlugin(address ?? '')
       const description = describePlugin(preview)
-      return { preview, description, tagOwner: await findTagOwner(preview, description.tag) }
+      return { preview, description, same: await findSamePlugin(preview, description.tag) }
     }
   })
 
   const found = lookup.data
   const badConfig = Boolean(config && !isValidPluginConfig(config))
-  const blocked = Boolean(found?.preview.builtIn || found?.tagOwner || badConfig)
+  const sameName = found?.same ? found.same.data.name || found.same.id : ''
+  const sameBuiltIn = Boolean(found?.same && BUILT_IN_PLUGIN_IDS.has(found.same.id))
+  /** The installed plugin that would move to this address. */
+  const moving = found?.same && !sameBuiltIn ? found.same : null
+  const blocked = Boolean(found?.preview.builtIn || sameBuiltIn || badConfig)
+  const titleKey = moving ? 'moveTitle' : found?.preview.installedId ? 'updateTitle' : 'title'
+  const actionKey = moving ? 'move' : found?.preview.installedId ? 'update' : 'add'
 
   const confirm = async () => {
     if (!found || blocked) return
     setSaving(true)
     try {
       // The account first: it's the source of truth, and other devices follow it.
+      let name = found.description.name
       try {
-        await addPluginToAccount(
-          found.preview.installedId ?? found.preview.id,
-          found.preview.endpoint,
-          describePlugin(found.preview).name
-        )
+        if (moving) name = await movePlugin(moving, found.preview.endpoint)
+        else
+          await addPluginToAccount(
+            found.preview.installedId ?? found.preview.id,
+            found.preview.endpoint,
+            name
+          )
       } catch (error) {
-        toast.error(t('plugins.sync.accountSaveFailed'), {
+        toast.error(t(moving ? 'plugins.install.moveFailed' : 'plugins.sync.accountSaveFailed'), {
           description: error instanceof Error ? error.message : undefined
         })
         return
       }
-      const saved = await savePlugin(found.preview)
+      if (!moving) name = (await savePlugin(found.preview)).name
       await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
       if (config) {
         try {
           queryClient.setQueryData(
             restQueryKeys.pluginConfig,
-            await savePluginConfig(found.preview.installedId ?? found.preview.id, config)
+            await savePluginConfig(moving?.id ?? found.preview.installedId ?? found.preview.id, config)
           )
         } catch (error) {
           toast.error(t('plugins.install.configSaveFailed'), {
@@ -89,7 +129,7 @@ export const PluginInstallSheet: FC = () => {
           })
         }
       }
-      toast.success(t('plugins.add.success', { name: saved.name }))
+      toast.success(t(moving ? 'plugins.install.moved' : 'plugins.add.success', { name }))
       notifyPluginInstalled(found.preview.endpoint)
       close()
     } catch (error) {
@@ -110,7 +150,7 @@ export const PluginInstallSheet: FC = () => {
       <SheetContent side="bottom" showCloseButton={false} className="gap-0">
         <SheetHeader>
           <SheetTitle>
-            {found?.preview.installedId ? t('plugins.install.updateTitle') : t('plugins.install.title')}
+            {t(`plugins.install.${titleKey}`, { name: sameName })}
           </SheetTitle>
           <SheetDescription>{t('plugins.install.trust')}</SheetDescription>
         </SheetHeader>
@@ -168,12 +208,25 @@ export const PluginInstallSheet: FC = () => {
           {found?.preview.builtIn && (
             <p className="text-sm text-muted-foreground">{t('plugins.install.builtIn')}</p>
           )}
-          {found?.tagOwner && (
-            <p className="text-sm text-destructive">
-              {t('plugins.install.tagTaken', { name: found.tagOwner })}
-            </p>
+          {found && sameBuiltIn && !found.preview.builtIn && (
+            <p className="text-sm text-destructive">{t('plugins.install.tagTaken', { name: sameName })}</p>
           )}
-          {found?.preview.installedId && !blocked && (
+          {found && moving && !blocked && (
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p className="flex items-start gap-2 text-foreground">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-yellow-400" />
+                <span className="[overflow-wrap:anywhere]">
+                  {t('plugins.install.moveWarning', {
+                    name: sameName,
+                    from: hostOf(endpointOf(moving.data)),
+                    to: hostOf(found.preview.endpoint)
+                  })}
+                </span>
+              </p>
+              <p>{t('plugins.install.moveKeeps')}</p>
+            </div>
+          )}
+          {found?.preview.installedId && !moving && !blocked && (
             <p className="text-sm text-muted-foreground">{t('plugins.install.alreadyInstalled')}</p>
           )}
           {found && config && !badConfig && (
@@ -186,7 +239,7 @@ export const PluginInstallSheet: FC = () => {
             </p>
           )}
           {found && badConfig && <p className="text-sm text-destructive">{t('plugins.install.badConfig')}</p>}
-          {found && !config && found.description.setup?.required && !found.preview.installedId && (
+          {found && !config && found.description.setup?.required && !found.preview.installedId && !moving && (
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
               <KeyRound className="mt-0.5 size-4 shrink-0" />
               <span>{t('plugins.install.needsSetup')}</span>
@@ -200,7 +253,7 @@ export const PluginInstallSheet: FC = () => {
           </Button>
           <Button type="button" onClick={() => void confirm()} disabled={!found || blocked || saving}>
             {saving && <Loader2 className="size-4 animate-spin" />}
-            {found?.preview.installedId ? t('plugins.install.update') : t('plugins.install.add')}
+            {t(`plugins.install.${actionKey}`)}
           </Button>
         </SheetFooter>
       </SheetContent>

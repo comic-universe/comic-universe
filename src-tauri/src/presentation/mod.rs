@@ -78,6 +78,8 @@ struct CbzPageEntry {
         image_proxy::proxy_image,
         plugin_routes::inspect_plugin,
         plugin_routes::call_installed_plugin,
+        plugin_routes::check_plugin_move,
+        plugin_routes::move_plugin,
         plugin_routes::save_plugin_config,
         plugin_routes::forget_plugin_config,
         plugin_routes::plugin_config_status,
@@ -130,6 +132,9 @@ struct CbzPageEntry {
             AppliedPreferencesResponse,
             plugin_routes::InspectPluginBody,
             plugin_routes::PluginPreview,
+            plugin_routes::PluginMoveCheckBody,
+            plugin_routes::PluginMoveCheck,
+            plugin_routes::MovePluginBody,
             plugin_routes::CallPluginBody,
             plugin_routes::SavePluginConfigBody,
             plugin_routes::PluginConfigStatus,
@@ -319,6 +324,8 @@ fn build_router(state: RestState) -> Router {
         .route("/api/proxy/image", get(image_proxy::proxy_image))
         .route("/api/plugins/inspect", post(plugin_routes::inspect_plugin))
         .route("/api/plugins/call", post(plugin_routes::call_installed_plugin))
+        .route("/api/plugins/moved", post(plugin_routes::check_plugin_move))
+        .route("/api/plugins/move", post(plugin_routes::move_plugin))
         .route(
             "/api/plugins/config",
             get(plugin_routes::plugin_config_status).post(plugin_routes::save_plugin_config),

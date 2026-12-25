@@ -194,9 +194,9 @@ export async function websiteGenerateAppToken(
   })
 }
 
-/** A plugin on the signed-in account: only its address, the account being the source of truth. */
+/** A plugin on the signed-in account: only where it is, the account being the source of truth. */
 export interface AccountPlugin {
-  /** `plugin:host[:port]/path`, derived from the address by the website as the app does. */
+  /** Permanent: `plugin:host[:port]/path` of the address it was first added by. */
   id: string
   address: string
   /** For the website's account page; null until a device sends it, missing on older websites. */
@@ -212,9 +212,12 @@ const accountRequest = (token: string, method: string, body?: unknown): RequestI
   body: body === undefined ? undefined : JSON.stringify(body)
 })
 
+/** Tells the website this app follows plugins to a new address; older apps get the first one. */
+const FOLLOWS_MOVES = '?moves=1'
+
 export async function listAccountPlugins(token: string): Promise<AccountPlugin[]> {
   const { plugins } = await requestJson<{ plugins: AccountPlugin[] }>(
-    `${websiteApiBaseUrl}/api/account/plugins`,
+    `${websiteApiBaseUrl}/api/account/plugins${FOLLOWS_MOVES}`,
     accountRequest(token, 'GET')
   )
   return Array.isArray(plugins) ? plugins : []
@@ -227,10 +230,18 @@ export async function saveAccountPlugin(
   name?: string
 ): Promise<AccountPlugin> {
   const { plugin } = await requestJson<{ plugin: AccountPlugin }>(
-    `${websiteApiBaseUrl}/api/account/plugins`,
+    `${websiteApiBaseUrl}/api/account/plugins${FOLLOWS_MOVES}`,
     accountRequest(token, 'POST', { address, enabled, ...(name ? { name } : {}) })
   )
   return plugin
+}
+
+/** The plugin answers at `address` from now on; its id, and what points at it, stays. */
+export async function moveAccountPlugin(token: string, id: string, address: string): Promise<void> {
+  await requestJson(
+    `${websiteApiBaseUrl}/api/account/plugins`,
+    accountRequest(token, 'PATCH', { id, address })
+  )
 }
 
 /** Names a plugin already on the account, if it has no name; never adds one. */
@@ -264,14 +275,16 @@ export interface AccountStatus {
   revision: number
   /** When each part last changed (null: never), to download only the parts that moved. */
   changed: Record<AccountPart, string | null> | null
+  /** The oldest app version the website still works with; null while every one does. */
+  minimumAppVersion: string | null
 }
 
 export async function getAccountStatus(token: string): Promise<AccountStatus> {
-  const { revision, changed } = await requestJson<Partial<AccountStatus>>(
+  const { revision, changed, minimumAppVersion } = await requestJson<Partial<AccountStatus>>(
     `${websiteApiBaseUrl}/api/account/sync`,
     accountRequest(token, 'GET')
   )
-  return { revision: Number(revision) || 0, changed: changed ?? null }
+  return { revision: Number(revision) || 0, changed: changed ?? null, minimumAppVersion: minimumAppVersion ?? null }
 }
 
 /** Where a comic comes from, on the account (the website's `AccountComicSource`). */

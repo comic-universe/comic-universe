@@ -1,4 +1,4 @@
-import { dbUpsert, normalizePluginFeatures, type PluginPreview } from 'services'
+import { dbGet, dbUpsert, normalizePluginFeatures, type PluginPreview } from 'services'
 import type { PluginSourceMetadata } from './types'
 import { normalizePluginTag, SUPPORTED_DEEP_LINK_PROTOCOLS } from './utils'
 
@@ -130,6 +130,8 @@ export const buildPluginRecord = (preview: PluginPreview, enabled: boolean) => {
 export const savePlugin = async (preview: PluginPreview, enabled = true): Promise<PluginDescription> => {
   if (preview.builtIn) throw new Error('This plugin comes with the app')
   const record = buildPluginRecord(preview, enabled)
-  await dbUpsert('plugins', record.data, record.id)
+  // The account's id for it stays, whatever its address is now.
+  const accountId = (await dbGet<{ accountId?: string }>('plugins', record.id))?.data.accountId
+  await dbUpsert('plugins', accountId ? { ...record.data, accountId } : record.data, record.id)
   return record.description
 }

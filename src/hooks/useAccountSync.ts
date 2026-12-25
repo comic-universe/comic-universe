@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { getAccountStatus, restQueryKeys, type AccountStatus } from 'services'
 import { flushProgress, syncAccount } from 'services/librarySync'
-import { afterComicsRemoved, syncPlugins } from 'services/pluginSync'
+import { afterComicsRemoved, followMovedPlugins, syncPlugins } from 'services/pluginSync'
 import { useAccountSyncStore, useAppStore } from 'stores'
 
 /** Far more than a full library needs (a few comics a round); only stops a sync that never ends. */
@@ -16,7 +16,9 @@ async function readStatus(): Promise<AccountStatus | null> {
   if (!token) return null
   // Before asking, so this device's own readings don't look like news at the next sync.
   await flushProgress().catch(() => 0)
-  return getAccountStatus(token).catch(() => null)
+  const status = await getAccountStatus(token).catch(() => null)
+  if (status) useAccountSyncStore.getState().setMinimumAppVersion(status.minimumAppVersion)
+  return status
 }
 
 /**
@@ -106,6 +108,16 @@ export function useAccountSync() {
       } catch (error) {
         console.warn('[account-sync]', error)
         ok = false
+      }
+      // Not waited for: a plugin that doesn't answer would hold the sync.
+      if (ok) {
+        void followMovedPlugins()
+          .then(async (names) => {
+            if (names.length === 0) return
+            await queryClient.invalidateQueries({ queryKey: ['rest', 'db', 'list', 'plugins'] })
+            toast.success(t('plugins.sync.moved', { names: names.join(', ') }))
+          })
+          .catch(() => undefined)
       }
       if (ok) useAccountSyncStore.getState().setLastSyncedAt(new Date().toISOString())
       return ok

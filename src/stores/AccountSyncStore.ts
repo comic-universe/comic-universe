@@ -23,6 +23,9 @@ interface AccountSyncStore {
   comicsBrought: number
   setComicsBrought: (count: number) => void
   setLastSyncedAt: (at: string) => void
+  /** The oldest app version the website still works with, from the last sync check. */
+  minimumAppVersion: string | null
+  setMinimumAppVersion: (version: string | null) => void
 }
 
 export const useAccountSyncStore = create<AccountSyncStore>((set) => ({
@@ -37,5 +40,7 @@ export const useAccountSyncStore = create<AccountSyncStore>((set) => ({
   setSkippedFor: (skippedFor) => set({ skippedFor }),
   comicsBrought: 0,
   setComicsBrought: (comicsBrought) => set({ comicsBrought }),
-  setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt })
+  setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
+  minimumAppVersion: null,
+  setMinimumAppVersion: (minimumAppVersion) => set({ minimumAppVersion })
 }))

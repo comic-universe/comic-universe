@@ -2,6 +2,11 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
+## 3.0.2
+
+- Fixed search and settings opening behind the library view.
+- The app menu is easier to read.
+
 ## 3.0.1
 
 - A plugin that changes address keeps its comics, progress and downloads.

@@ -21,7 +21,7 @@ export const AppMenuRow: FC<AppMenuRowProps> = ({
       onClick={onClick}
       disabled={disabled}
       className={[
-        'flex h-12 w-full items-center gap-3 bg-background px-3.5 text-left text-foreground/80 hover:bg-muted/60 disabled:cursor-default disabled:hover:bg-background',
+        'flex h-12 w-full items-center gap-3 px-3.5 text-left text-popover-foreground hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent',
         withBorder ? 'border-b border-border/50' : ''
       ].join(' ')}
     >

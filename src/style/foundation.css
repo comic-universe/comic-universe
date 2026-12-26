@@ -2,6 +2,10 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* The window manager's layer. Tailwind doesn't read packages, and without this class the page's
+   own raised parts (the library view) cover the windows. */
+@source inline('z-[100]');
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

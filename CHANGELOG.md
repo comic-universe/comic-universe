@@ -11,6 +11,12 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Added plugin settings (API keys, logins), given on the plugin's page and kept on the device.
 - Removing a comic also removes its downloads.
 - Includes 3.0.1: a plugin that changes address keeps everything, settings too.
+- Includes 3.0.2: search opens in front of the library view, and the app menu is easier to read.
+
+## 3.0.2
+
+- Fixed search and settings opening behind the library view.
+- The app menu is easier to read.
 
 ## 3.0.1
 

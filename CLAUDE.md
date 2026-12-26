@@ -229,7 +229,7 @@ channel chosen in Settings → About (`betaUpdates`; until chosen, the one it ca
 The website's sync check can carry `minimumAppVersion`: older apps show a notice that can't be dismissed.
 After publishing, `release.yml` posts the notes to Discord's #releases
 (`tools/discord_release.sh`, `DRY_RUN=1` to see the post); `discord-release.yml` posts one again.
-A development build (`cfg!(debug_assertions)`) is `X.Y.Z-dev` and signs in as "<device> (dev)":
+A development build (`cfg!(debug_assertions)`) is `X.Y.Z-dev`, is never told to update, and signs in as "<device> (dev)":
 the website keeps one session per device name, so sharing it would sign the installed app out.
 The app's Download button finds its system's installer by the file name
 release.yml gives it (`installer_name` in `updates.rs`): change both together.

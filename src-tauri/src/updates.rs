@@ -99,6 +99,11 @@ fn is_prerelease(installed: &str) -> bool {
     Version::parse(installed).is_ok_and(|v| !v.pre.is_empty())
 }
 
+/// A development build is never out of date: its code is ahead of any release.
+fn is_update(version: &Version, installed: &Version) -> bool {
+    installed.pre.as_str() != "dev" && version.cmp_precedence(installed) == Ordering::Greater
+}
+
 fn parse_tag(tag: &str) -> Option<Version> {
     Version::parse(tag.strip_prefix('v')?).ok()
 }
@@ -126,7 +131,7 @@ fn decode_latest(status: u16, body: &[u8], current: &str) -> Result<Option<Relea
     let version = stable_version(&release.tag_name)?;
     let installed = Version::parse(current).map_err(|_| "The installed version is invalid.".to_string())?;
     Ok(Some(ReleaseInfo {
-        newer: version.cmp_precedence(&installed) == Ordering::Greater,
+        newer: is_update(&version, &installed),
         installer: release.has_installer(&version),
         version: version.to_string(),
         tag: release.tag_name,
@@ -148,7 +153,7 @@ fn decode_list(status: u16, body: &[u8], current: &str) -> Result<Option<Release
         .filter_map(|release| Some((parse_tag(&release.tag_name)?, release)))
         .max_by(|a, b| a.0.cmp_precedence(&b.0));
     Ok(newest.map(|(version, release)| ReleaseInfo {
-        newer: version.cmp_precedence(&installed) == Ordering::Greater,
+        newer: is_update(&version, &installed),
         installer: release.has_installer(&version),
         version: version.to_string(),
         tag: release.tag_name,
@@ -268,6 +273,8 @@ mod tests {
             ("v3.0.0", "3.0.1", false),
             ("v3.0.0", "3.0.0", false),
             ("v3.0.0", "3.0.0-beta.3", true),
+            ("v3.1.0", "3.1.0-dev", false),
+            ("v3.2.0", "3.1.0-dev", false),
         ] {
             let info = decode_latest(200, &release(tag), current).unwrap().unwrap();
             assert_eq!(info.newer, newer, "{tag} vs {current}");
@@ -383,6 +390,8 @@ mod tests {
         };
         assert_eq!(offered(&["v3.1.0-beta.1", "v3.0.0", "v3.0.0-beta.12"]), Some("v3.1.0-beta.1".into()));
         assert_eq!(offered(&["v3.0.0", "v3.0.0-beta.12"]), None);
+        // a development build is offered nothing
+        assert!(!decode_list(200, &list(&["v3.2.0-beta.1", "v3.1.0"]), "3.1.0-dev").unwrap().unwrap().newer);
         // a beta that no longer wants them waits for the stable that follows it
         assert!(!decode_latest(200, &release("v3.0.0"), "3.1.0-beta.1").unwrap().unwrap().newer);
         assert!(decode_latest(200, &release("v3.1.0"), "3.1.0-beta.1").unwrap().unwrap().newer);

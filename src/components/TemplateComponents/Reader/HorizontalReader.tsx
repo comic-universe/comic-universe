@@ -29,7 +29,7 @@ interface HorizontalReaderProps {
   setViewportRef: (node: HTMLDivElement | null) => void
   onPreviousPage: () => void
   onNextPage: () => void
-  /** Touch only: tap in the middle of the page. */
+  /** Tap in the middle of the page, or click on it. */
   onToggleControls?: () => void
   previousPageLabel: string
   nextPageLabel: string
@@ -142,6 +142,8 @@ export const HorizontalReader: FC<HorizontalReaderProps> = ({
         ref={trackRef}
         className="flex h-full transition-transform duration-300 ease-out will-change-transform"
         style={{ transform: `translate3d(${baseOffset}px,0,0)` }}
+        // Touch has its own tap zones (onPointerUp).
+        onClick={isCoarsePointer ? undefined : onToggleControls}
       >
         {renderedSlides.map((slide) => {
           const slideIsDouble = slide.pages.length === 2

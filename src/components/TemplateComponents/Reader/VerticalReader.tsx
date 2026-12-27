@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, ChevronsDown } from 'lucide-react'
 import { FC, MutableRefObject, TouchEvent, WheelEvent, useCallback, useRef, useState } from 'react'
-import { cn, isCoarsePointer } from 'utils'
+import { cn } from 'utils'
 import { LoadingImage } from 'components/Common/LoadingImage'
 
 interface VerticalReaderPage {
@@ -15,7 +15,7 @@ interface VerticalReaderProps {
   pageRefs: MutableRefObject<Array<HTMLDivElement | null>>
   onPreviousPage: () => void
   onNextPage: () => void
-  /** Touch only: tap on the page. */
+  /** Tap or click on the page. */
   onToggleControls?: () => void
   /** A page image finished loading (or failed), so the layout changed. */
   onPageLayout?: () => void
@@ -173,7 +173,7 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
       <div
         ref={setContainer}
         className="h-full overflow-y-auto"
-        onClick={isCoarsePointer ? onToggleControls : undefined}
+        onClick={onToggleControls}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -243,7 +243,7 @@ export const VerticalReader: FC<VerticalReaderProps> = ({
         </div>
       ) : null}
 
-      {/* Mouse only: on touch the page scrolls natively and a tap toggles the bars. */}
+      {/* Mouse only: on touch the page scrolls natively without these buttons. */}
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between pointer-coarse:hidden">
         <button
           type="button"

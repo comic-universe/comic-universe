@@ -31,8 +31,7 @@ export const Reader: FC = () => {
     setReadingDirectionAndPersist,
     setDoublePageSpreadAndPersist,
     onClose,
-    desktopControlsVisible,
-    showDesktopControls,
+    controlsVisible,
     toggleControls,
     isTouchReader,
     mainContainerRef,
@@ -64,15 +63,13 @@ export const Reader: FC = () => {
     hasNextChapter
   } = useReaderController()
 
-  // Narrow mouse windows keep the bars inline; touch overlays them and toggles with a tap.
+  // Narrow mouse windows keep the bars inline; elsewhere they overlay the page and a tap or click toggles them.
   const showInlineBars = isMobileViewport && !isTouchReader
+  // Without pages there is nothing to tap, so the bars (and the close button) stay.
+  const overlayBarsVisible = controlsVisible || !pages.length
 
   return (
-    <div
-      className="relative flex h-full w-full select-none flex-col bg-background"
-      onMouseMove={showDesktopControls}
-      onMouseDown={showDesktopControls}
-    >
+    <div className="relative flex h-full w-full select-none flex-col bg-background">
       {showInlineBars ? (
         <ReaderTopBar
           comicName={comicName}
@@ -91,7 +88,7 @@ export const Reader: FC = () => {
           onClose={onClose}
         />
       ) : (
-        <ReaderOverlayControls visible={desktopControlsVisible} position="top">
+        <ReaderOverlayControls visible={overlayBarsVisible} position="top">
           <ReaderTopBar
             comicName={comicName}
             chapterName={chapterName}
@@ -212,7 +209,7 @@ export const Reader: FC = () => {
           hasNextChapter={hasNextChapter}
         />
       ) : (
-        <ReaderOverlayControls visible={desktopControlsVisible} position="bottom">
+        <ReaderOverlayControls visible={overlayBarsVisible} position="bottom">
           <ReaderBottomBar
             chapterName={chapterName}
             currentPage={safePage}

@@ -120,7 +120,7 @@ export const useReaderController = () => {
   // A ref (not state + timeout) so effect re-runs can't cancel the reset and leave tracking off.
   const programmaticScrollUntilRef = useRef(0)
   const [isMobileViewport, setIsMobileViewport] = useState(false)
-  const [desktopControlsVisible, setDesktopControlsVisible] = useState(true)
+  const [controlsVisible, setControlsVisible] = useState(true)
   const [verticalDesktopPageHeight, setVerticalDesktopPageHeight] = useState(0)
   // Bumped whenever a vertical page image finishes loading (its height becomes known).
   const [verticalLayoutTick, setVerticalLayoutTick] = useState(0)
@@ -144,7 +144,7 @@ export const useReaderController = () => {
   /** The latest save of a reading, so sending them to the account can wait for it. */
   const lastSaveRef = useRef<Promise<unknown>>(Promise.resolve())
   const verticalScrollDebounceRef = useRef<number | null>(null)
-  const desktopControlsHideTimeoutRef = useRef<number | null>(null)
+  const controlsHideTimeoutRef = useRef<number | null>(null)
   const comicQuery = useLibraryComicQuery(comicId)
   const comicPreferencesQuery = useDbFindQuery<ComicPreferencesData>(
     'app_state',
@@ -192,55 +192,29 @@ export const useReaderController = () => {
     return () => media.removeEventListener('change', apply)
   }, [])
 
-  const showDesktopControls = useCallback(() => {
-    // Touch reveals controls with a tap (toggleControls), not with emulated mouse moves.
-    if (isMobileViewport || isCoarsePointer) return
-    setDesktopControlsVisible(true)
-    if (desktopControlsHideTimeoutRef.current !== null) {
-      window.clearTimeout(desktopControlsHideTimeoutRef.current)
-    }
-    desktopControlsHideTimeoutRef.current = window.setTimeout(() => {
-      setDesktopControlsVisible(false)
-    }, 1800)
-  }, [isMobileViewport])
-
   const toggleControls = useCallback(() => {
-    if (desktopControlsHideTimeoutRef.current !== null) {
-      window.clearTimeout(desktopControlsHideTimeoutRef.current)
-      desktopControlsHideTimeoutRef.current = null
+    if (controlsHideTimeoutRef.current !== null) {
+      window.clearTimeout(controlsHideTimeoutRef.current)
+      controlsHideTimeoutRef.current = null
     }
-    setDesktopControlsVisible((visible) => !visible)
+    setControlsVisible((visible) => !visible)
   }, [])
 
   useEffect(() => {
-    if (isCoarsePointer) {
-      // Immersive on touch: show the bars when a chapter opens, then get out of the way.
-      setDesktopControlsVisible(true)
-      if (desktopControlsHideTimeoutRef.current !== null) {
-        window.clearTimeout(desktopControlsHideTimeoutRef.current)
-      }
-      desktopControlsHideTimeoutRef.current = window.setTimeout(() => {
-        setDesktopControlsVisible(false)
-      }, 2500)
-      return
+    // Show the bars when a chapter opens, then get out of the way: a tap or click brings them back.
+    setControlsVisible(true)
+    if (controlsHideTimeoutRef.current !== null) {
+      window.clearTimeout(controlsHideTimeoutRef.current)
     }
-
-    if (isMobileViewport) {
-      setDesktopControlsVisible(true)
-      if (desktopControlsHideTimeoutRef.current !== null) {
-        window.clearTimeout(desktopControlsHideTimeoutRef.current)
-        desktopControlsHideTimeoutRef.current = null
-      }
-      return
-    }
-
-    showDesktopControls()
-  }, [isMobileViewport, showDesktopControls, chapterId, readingMode])
+    controlsHideTimeoutRef.current = window.setTimeout(() => {
+      setControlsVisible(false)
+    }, 2500)
+  }, [chapterId, readingMode])
 
   useEffect(() => {
     return () => {
-      if (desktopControlsHideTimeoutRef.current !== null) {
-        window.clearTimeout(desktopControlsHideTimeoutRef.current)
+      if (controlsHideTimeoutRef.current !== null) {
+        window.clearTimeout(controlsHideTimeoutRef.current)
       }
     }
   }, [])
@@ -1289,8 +1263,7 @@ export const useReaderController = () => {
     setDoublePageSpreadAndPersist,
     setChapterLanguageModeAndPersist,
     onClose: closeReader,
-    desktopControlsVisible,
-    showDesktopControls,
+    controlsVisible,
     toggleControls,
     isTouchReader: isCoarsePointer,
     mainContainerRef,

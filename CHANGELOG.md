@@ -10,6 +10,7 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Added a Wi-Fi only or any connection choice for torrents on Android.
 - Added plugin settings (API keys, logins), given on the plugin's page and kept on the device.
 - Removing a comic also removes its downloads.
+- On a computer, a click on the page shows or hides the reader's bars; moving the mouse no longer does.
 - Includes 3.0.1: a plugin that changes address keeps everything, settings too.
 - Includes 3.0.2: search opens in front of the library view, and the app menu is easier to read.
 - Includes 3.0.3: Android's bars no longer cover the app, and reading progress that couldn't be saved is saved later.

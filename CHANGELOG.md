@@ -14,6 +14,12 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Includes 3.0.2: search opens in front of the library view, and the app menu is easier to read.
 - Includes 3.0.3: Android's bars no longer cover the app, and reading progress that couldn't be saved is saved later.
 
+## 3.0.3
+
+- Fixed Android's status and navigation bars covering lists, menus and dialogs.
+- Fixed reading progress being lost when it couldn't be saved right away.
+- The app menu closes after **Sync now**, as after its other options.
+
 ## 3.0.2
 
 - Fixed search and settings opening behind the library view.

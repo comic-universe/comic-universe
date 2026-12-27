@@ -233,7 +233,7 @@ release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
 channel chosen in Settings → About (`betaUpdates`; until chosen, the one it came from). The maintainer chooses versions and publishes releases.
 The website's sync check can carry `minimumAppVersion`: older apps show a notice that can't be dismissed.
-After publishing, `release.yml` posts the notes to Discord's #releases
+After publishing, `release.yml` posts the notes to Discord: stable to #releases, betas to #beta-releases
 (`tools/discord_release.sh`, `DRY_RUN=1` to see the post); `discord-release.yml` posts one again.
 A development build (`cfg!(debug_assertions)`) is `X.Y.Z-dev`, is never told to update, and signs in as "<device> (dev)":
 the website keeps one session per device name, so sharing it would sign the installed app out.

@@ -21,5 +21,6 @@ jobs:
       - name: Discord
         env:
           DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          DISCORD_BETA_RELEASES_WEBHOOK: ${{ secrets.DISCORD_BETA_RELEASES_WEBHOOK }}
           TAG: ${{ inputs.tag }}
         run: tools/discord_release.sh "$TAG"

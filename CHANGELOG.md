@@ -2,6 +2,12 @@
 
 Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
 
+## 3.0.3
+
+- Fixed Android's status and navigation bars covering lists, menus and dialogs.
+- Fixed reading progress being lost when it couldn't be saved right away.
+- The app menu closes after **Sync now**, as after its other options.
+
 ## 3.0.2
 
 - Fixed search and settings opening behind the library view.

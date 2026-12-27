@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import i18n from 'i18n'
 import { useChapterPageFetchStore, useSettingsStore } from 'stores'
 import { flushProgress } from 'services/librarySync'
+import { saveProgress } from 'services/unsavedProgress'
 import {
   buildComicChapterGraph,
   type CanonicalChapterData,
@@ -604,7 +605,7 @@ export const useReaderController = () => {
 
   useEffect(() => {
     persistReadProgressRef.current = (next) => {
-      const saving = persistReadProgress(next)
+      const saving = saveProgress(next.chapterId, () => persistReadProgress(next))
       lastSaveRef.current = saving.catch(() => undefined)
       return saving
     }

@@ -53,7 +53,7 @@ export const WallpaperProvider: FC<WallpaperProviderProps> = ({ children }) => {
   }
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-[#090b14]">
+    <div className="relative h-dvh w-full overflow-hidden bg-[#090b14]">
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090b14]">
         <TransitionGroup component={null}>
           <CSSTransition

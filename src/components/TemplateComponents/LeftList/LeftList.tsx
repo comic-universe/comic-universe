@@ -30,7 +30,7 @@ export const LeftList: FC<LeftListProps> = ({
   })
 
   return (
-    <BgBox className={cn('min-h-0 overflow-auto', className)} {...props}>
+    <BgBox className={cn('min-h-0 overflow-auto pb-[var(--cu-safe-bottom,0px)]', className)} {...props}>
       <div className="divide-y divide-white/10">
         {visibleWorks.map((work) => {
           const workName = work.title || work.comicId

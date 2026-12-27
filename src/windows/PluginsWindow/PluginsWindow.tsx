@@ -137,7 +137,7 @@ export const PluginsWindow: FC<PluginsWindowProps> = ({
       className={
         embedded
           ? 'relative flex min-h-full flex-col'
-          : 'relative flex min-h-full flex-col bg-background pt-[var(--cu-safe-top,0px)]'
+          : 'relative flex min-h-full flex-col bg-background pb-[var(--cu-safe-bottom,0px)] pt-[var(--cu-safe-top,0px)]'
       }
     >
       <header className="flex items-center gap-3 border-b border-border/50 px-4 py-3 sm:px-6">

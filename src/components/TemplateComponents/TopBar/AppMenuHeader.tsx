@@ -13,7 +13,7 @@ export const AppMenuHeader: FC<AppMenuHeaderProps> = ({
   avatarFallback
 }) => {
   return (
-    <div className="relative h-[calc(4rem+var(--cu-safe-top,0px))] border-b border-border/50">
+    <div className="relative shrink-0 h-[calc(4rem+var(--cu-safe-top,0px))] border-b border-border/50">
       <div className="absolute inset-x-0 bottom-0 flex h-16 items-center gap-3 px-3.5">
         <Avatar className="size-9 border border-border/50 bg-accent">
           <AvatarImage src={undefined} alt={profileName} />

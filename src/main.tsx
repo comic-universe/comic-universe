@@ -13,7 +13,7 @@ import { windowRegistry } from 'windows'
 import { ApiEndpointBridge, NewChaptersBridge, PluginInstallSheet, PluginSyncBridge } from 'components'
 import { Toaster } from 'components/ui'
 import { useSettingsStore } from 'stores'
-import { startOnLibrary } from 'utils'
+import { startOnLibrary, watchSafeArea } from 'utils'
 
 const rootElement = document.getElementById('root') as HTMLElement | null
 
@@ -27,23 +27,17 @@ const applyRuntimeClasses = (platform?: string) => {
     return
   }
 
-  rootElement.style.removeProperty('--cu-safe-top')
-  rootElement.style.removeProperty('--cu-safe-bottom')
   rootElement.style.removeProperty('border-radius')
   rootElement.style.removeProperty('clip-path')
 
   if (platform === 'android') {
     rootElement.classList.add('android-runtime')
-    rootElement.style.setProperty('--cu-safe-top', 'max(env(safe-area-inset-top, 0px), 2.25rem)')
-    // Edge-to-edge: the gesture bar / nav buttons draw over the bottom of the page.
-    // env(safe-area-inset-*) is only reported with viewport-fit=cover (Android only: iOS
-    // doesn't set these variables, so it keeps the default fit).
+    // Edge-to-edge: the webview must not fit the page to the bars itself, `--cu-safe-*` does.
     const viewport = document.querySelector('meta[name="viewport"]')
     const viewportContent = viewport?.getAttribute('content') ?? ''
     if (viewport && !viewportContent.includes('viewport-fit')) {
       viewport.setAttribute('content', `${viewportContent}, viewport-fit=cover`)
     }
-    rootElement.style.setProperty('--cu-safe-bottom', 'max(env(safe-area-inset-bottom, 0px), 1.5rem)')
     rootElement.style.setProperty('border-radius', '0')
     rootElement.style.setProperty('clip-path', 'none')
   }
@@ -56,6 +50,8 @@ const detectFallbackPlatform = () => {
 
   return 'unknown'
 }
+
+watchSafeArea()
 
 if (isTauri()) {
   applyRuntimeClasses()
@@ -105,7 +101,11 @@ ReactDOM.createRoot(rootElement as HTMLElement).render(
             </WallpaperProvider>
           </HashRouter>
           <PluginInstallSheet />
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            offset={{ top: 'calc(24px + var(--cu-safe-top))', right: 'calc(24px + var(--cu-safe-right))' }}
+            mobileOffset={{ top: 'calc(16px + var(--cu-safe-top))' }}
+          />
         </ThemeProvider>
       </I18nextProvider>
     </QueryClientProvider>

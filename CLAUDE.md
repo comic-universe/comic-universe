@@ -91,6 +91,9 @@ npx tauri android build --apk --target aarch64
 * **Layouts work from phone width up,** with touch in mind (long press shows
   icon button names). Check a phone-sized window, a desktop window and, for
   touch, Android.
+  Android's bars cover the page's edges: `MainActivity` measures them and
+  `utils/safeArea.ts` puts them in `--cu-safe-*` on `<html>`. Whatever touches the top or
+  bottom edge, or scrolls to it, pads by them.
 * **Rust:** no `unwrap()` outside tests; new behaviour comes with a test.
 * **Accounts and sync.** Signing in with a website account is required. Online
   sync is being designed: the account holds the user's plugins (by address),

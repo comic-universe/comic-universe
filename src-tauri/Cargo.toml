@@ -57,6 +57,10 @@ sevenz-rust2 = { version = "0.30", default-features = false, features = ["compre
 jni = "0.21"
 ndk-context = "0.1"
 
+[target.'cfg(target_os = "ios")'.dependencies]
+# The device's model, for the account's device list.
+libc = "0.2"
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 
@@ -68,3 +72,8 @@ image-webp = { opt-level = 3 }
 miniz_oxide = { opt-level = 3 }
 png = { opt-level = 3 }
 zune-jpeg = { opt-level = 3 }
+
+# 0.7.0 doesn't compile for iOS: this copy lets iOS bind to a network interface as macOS does
+# (src/bind_device.rs, nothing else). Remove it once a release does.
+[patch.crates-io]
+librqbit-dualstack-sockets = { path = "vendor/librqbit-dualstack-sockets" }

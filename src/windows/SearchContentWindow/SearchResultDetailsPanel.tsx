@@ -115,7 +115,7 @@ export const SearchResultDetailsPanel: FC<SearchResultDetailsPanelProps> = ({
           </p>
         </div>
 
-        <div className="border-t bg-popover px-4 pb-[calc(1rem+var(--cu-safe-bottom,0px))] pt-3 sm:pb-4">
+        <div className="border-t bg-popover px-4 pb-[calc(1rem+var(--cu-safe-bottom,0px))] pt-3">
           <Button
             type="button"
             disabled={alreadyAdded || isAdding || isLoadingDetails}

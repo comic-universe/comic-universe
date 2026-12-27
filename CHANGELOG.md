@@ -12,6 +12,7 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Removing a comic also removes its downloads.
 - Includes 3.0.1: a plugin that changes address keeps everything, settings too.
 - Includes 3.0.2: search opens in front of the library view, and the app menu is easier to read.
+- Includes 3.0.3: Android's bars no longer cover the app, and reading progress that couldn't be saved is saved later.
 
 ## 3.0.2
 

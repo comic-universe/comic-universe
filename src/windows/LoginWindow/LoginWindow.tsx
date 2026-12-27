@@ -82,7 +82,7 @@ export const LoginWindow: FC<LoginWindowProps> = ({ closeSelf }) => {
 
   return (
     <form
-      className="flex h-full w-full flex-col items-center gap-3 bg-card/90 p-6"
+      className="flex h-full w-full flex-col items-center gap-3 bg-card/90 px-6 pt-[calc(1.5rem+var(--cu-safe-top,0px))] pb-[calc(1.5rem+var(--cu-safe-bottom,0px))]"
       onSubmit={handleSubmit}
     >
       <div className="flex flex-col items-center gap-1 text-center">

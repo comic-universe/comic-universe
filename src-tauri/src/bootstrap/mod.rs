@@ -416,6 +416,15 @@ fn handle_run_event(app_handle: &tauri::AppHandle, event: RunEvent) {
                 }
             }
         }
+        #[cfg(target_os = "ios")]
+        RunEvent::WindowEvent {
+            event: tauri::WindowEvent::Resumed,
+            ..
+        } => {
+            if let Some(api) = app_handle.try_state::<RestApiState>() {
+                api.reopen();
+            }
+        }
         RunEvent::Exit => {
             if let Some(api) = app_handle.try_state::<RestApiState>() {
                 api.stop();

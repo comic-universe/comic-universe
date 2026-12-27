@@ -2,6 +2,7 @@ mod access;
 mod dto;
 mod cover_thumbnail;
 mod image_proxy;
+mod local_listener;
 mod download_routes;
 mod offline_downloads;
 mod plugin_routes;
@@ -25,7 +26,7 @@ use axum::{
 };
 use mime_guess::from_path;
 use tauri::async_runtime;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -177,12 +178,19 @@ struct ApiDoc;
 
 pub struct RestApiState {
     shutdown: Mutex<Option<oneshot::Sender<()>>>,
+    reopen: std::sync::Arc<Notify>,
     endpoint: ApiEndpointPayload,
 }
 
 impl RestApiState {
     pub fn endpoint(&self) -> ApiEndpointPayload {
         self.endpoint.clone()
+    }
+
+    /// Opens the API's socket again, on the same port: iOS closes it while the app is suspended.
+    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    pub fn reopen(&self) {
+        self.reopen.notify_one();
     }
 
     pub fn stop(&self) {
@@ -238,8 +246,10 @@ pub fn start_rest_api(
     offline_downloads::connect(&state);
     let app = build_router(state);
 
+    let reopen = std::sync::Arc::new(Notify::new());
+    let reopened = reopen.clone();
     async_runtime::spawn(async move {
-        let listener = match tokio::net::TcpListener::from_std(listener) {
+        let listener = match local_listener::LocalListener::new(listener, reopened) {
             Ok(listener) => listener,
             Err(error) => {
                 eprintln!("REST API listener error: {error}");
@@ -258,6 +268,7 @@ pub fn start_rest_api(
 
     Ok(RestApiState {
         shutdown: Mutex::new(Some(shutdown_tx)),
+        reopen,
         endpoint,
     })
 }

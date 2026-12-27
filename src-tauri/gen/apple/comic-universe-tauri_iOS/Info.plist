@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>3.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>0.1.0</string>
+	<string>3.1.0</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Comic Universe uses the local network to communicate with its internal API service.</string>
 	<key>NSAppTransportSecurity</key>
@@ -64,6 +64,18 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>comic-universe</string>
+				<string>comic-universe-tauri</string>
+			</array>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).comic-universe</string>
+		</dict>
 	</array>
 </dict>
 </plist>

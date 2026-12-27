@@ -1,5 +1,3 @@
-use std::process::Command;
-
 /// The name this device shows in the account's device list. The website keeps one session per
 /// name, so a development build has its own: signing in there leaves the installed app signed in.
 pub fn resolve_machine_hostname() -> String {
@@ -19,14 +17,39 @@ fn machine_name() -> String {
     if let Some(name) = android::device_name() {
         return name;
     }
+    // iOS keeps the name its owner gave it from apps, and has no `hostname` to run.
+    #[cfg(target_os = "ios")]
+    return ios_model().unwrap_or_else(|| "iPhone or iPad".to_string());
 
+    #[cfg(not(target_os = "ios"))]
+    computer_name()
+}
+
+/// Apple's name for the model, e.g. "iPhone18,2".
+#[cfg(target_os = "ios")]
+fn ios_model() -> Option<String> {
+    let mut info = std::mem::MaybeUninit::<libc::utsname>::zeroed();
+    // SAFETY: uname fills the struct it is given; zeroed, its strings always end.
+    let info = unsafe {
+        if libc::uname(info.as_mut_ptr()) != 0 {
+            return None;
+        }
+        info.assume_init()
+    };
+    // SAFETY: `machine` is a C string inside `info`, which outlives this borrow.
+    let model = unsafe { std::ffi::CStr::from_ptr(info.machine.as_ptr()) };
+    usable_name(&model.to_string_lossy())
+}
+
+#[cfg(not(target_os = "ios"))]
+fn computer_name() -> String {
     for key in ["COMPUTERNAME", "HOSTNAME"] {
         if let Some(name) = std::env::var(key).ok().and_then(|value| usable_name(&value)) {
             return name;
         }
     }
 
-    if let Ok(output) = Command::new("hostname").output() {
+    if let Ok(output) = std::process::Command::new("hostname").output() {
         if output.status.success() {
             if let Some(name) = usable_name(&String::from_utf8_lossy(&output.stdout)) {
                 return name;

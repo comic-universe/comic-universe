@@ -46,7 +46,8 @@
     "active": true,
     "targets": "all",
     "iOS": {
-      "developmentTeam": "DXKRD9R234"
+      "developmentTeam": "DXKRD9R234",
+      "minimumSystemVersion": "16.4"
     },
     "icon": [
       "icons/32x32.png",

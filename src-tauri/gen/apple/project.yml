@@ -2,7 +2,7 @@ name: comic-universe-tauri
 options:
   bundleIdPrefix: com.comic-universe
   deploymentTarget:
-    iOS: 14.0
+    iOS: 16.4
 fileGroups: [../../src]
 configs:
   debug: debug

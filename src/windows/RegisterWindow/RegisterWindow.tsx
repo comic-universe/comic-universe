@@ -58,7 +58,7 @@ export const RegisterWindow: FC<RegisterWindowProps> = ({ closeSelf }) => {
   }
 
   return (
-    <form className="flex h-full flex-col gap-4 bg-card/90 p-6" onSubmit={handleSubmit}>
+    <form className="flex h-full flex-col gap-4 overflow-y-auto bg-card/90 px-6 pt-[calc(1.5rem+var(--cu-safe-top,0px))] pb-[calc(1.5rem+var(--cu-safe-bottom,0px))]" onSubmit={handleSubmit}>
       <div className="flex items-center gap-3">
         <img src={logoIcon} alt="Comic Universe" className="size-11 rounded-md object-contain" />
         <div className="space-y-1">

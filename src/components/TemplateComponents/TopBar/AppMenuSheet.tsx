@@ -85,7 +85,7 @@ export const AppMenuSheet: FC = () => {
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="w-[252px] gap-px border-l border-border/60 bg-popover p-0 text-popover-foreground shadow-2xl shadow-black/40"
+          className="w-[calc(252px+var(--cu-safe-right,0px))] gap-px overflow-y-auto border-l border-border/60 bg-popover text-popover-foreground shadow-2xl shadow-black/40"
         >
           <AppMenuHeader
             profileName={profileName}
@@ -106,7 +106,7 @@ export const AppMenuSheet: FC = () => {
                 onClick={
                   item.onClick &&
                   (() => {
-                    if (!item.keepOpen) setOpen(false)
+                    setOpen(false)
                     item.onClick?.()
                   })
                 }

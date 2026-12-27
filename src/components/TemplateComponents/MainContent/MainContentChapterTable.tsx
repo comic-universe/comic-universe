@@ -413,6 +413,8 @@ export const MainContentChapterTable = ({
           {renderedRows.length}/{sortedRows.length}
         </div>
       ) : null}
+      {/* The last chapters scroll clear of the system's navigation bar. */}
+      <div aria-hidden className="h-[var(--cu-safe-bottom,0px)]" />
     </ScrollArea>
   )
 }

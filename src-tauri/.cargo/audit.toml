@@ -4,4 +4,8 @@ ignore = [
     # librqbit-utp only buffers bytes (`SharedRb<Heap<u8>>`), which have no `Drop`, so it can't
     # happen here. Remove this once librqbit uses ringbuf 0.5.2 or later.
     "RUSTSEC-2026-0293",
+    # zbus 5, on Linux only, through tauri-plugin-opener and tauri-plugin-single-instance: another
+    # local program can cut the app off from D-Bus until it restarts (no data is exposed). Fixed in
+    # zbus 6.9.0, which no stable version of those plugins uses yet. Remove this once they do.
+    "RUSTSEC-2026-0724",
 ]

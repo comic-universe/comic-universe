@@ -228,7 +228,8 @@ maintainer merges into `main`, tags and pushes.
 One version everywhere: `tools/version.sh set X.Y.Z` (`tools/version.sh`
 checks the files agree). User-visible changes get a line in `CHANGELOG.md`: only what changed since the
 last stable version, one short line each, no explanations; its
-`## X.Y.Z` section becomes the release notes. A `vX.Y.Z` tag is a stable
+`## X.Y.Z` section becomes the release notes. A beta also needs its own `## X.Y.Z-beta.N` section,
+with only what changed since the beta before it: those are its notes (`tools/release_notes.sh`). A `vX.Y.Z` tag is a stable
 release, `vX.Y.Z-beta.N` a pre-release; `.github/workflows/release.yml` builds
 every platform into a draft release, and the app offers updates from the
 channel chosen in Settings → About (`betaUpdates`; until chosen, the one it came from). The maintainer chooses versions and publishes releases.

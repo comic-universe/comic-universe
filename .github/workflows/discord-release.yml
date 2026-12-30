@@ -1,4 +1,4 @@
-# Posts a release to the Discord server's #releases channel again, from the CHANGELOG.md of the
+# Posts a release to the Discord server's #releases or #beta-releases channel again, from the CHANGELOG.md of the
 # branch it runs on (gh workflow run discord-release.yml -f tag=v3.1.0). release.yml posts when a
 # tag is released.
 name: Discord release post

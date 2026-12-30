@@ -2,7 +2,8 @@
 # v3.1.0-beta.1) to build the app for Windows, macOS, Linux and Android into a draft GitHub
 # release, published once every platform is uploaded. The installed app's update check
 # (src-tauri/src/updates.rs) and the website's download page read these releases.
-# Steps to release: tools/version.sh set X.Y.Z, add the CHANGELOG.md section, commit, tag, push.
+# Steps to release: tools/version.sh set X.Y.Z, add the CHANGELOG.md section (a beta: its own,
+# ## X.Y.Z-beta.N), commit, tag, push.
 name: Release
 
 on:
@@ -28,9 +29,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
-          v="${tag#v}"; v="${v%%-*}" # v3.1.0-beta.1: the notes of 3.1.0
-          awk -v v="$v" '/^## / {on = index($0, "## " v " ") == 1 || $0 == "## " v} on' CHANGELOG.md | tail -n +2 > notes.md
-          test -s notes.md || { echo "CHANGELOG.md has no section for $v"; exit 1; }
+          tools/release_notes.sh "$tag" > notes.md # a beta has its own section
           pre=; case "$tag" in *-*) pre=--prerelease ;; esac
           gh release view "$tag" >/dev/null 2>&1 || \
             gh release create "$tag" --draft $pre --title "Comic Universe ${tag#v}" --notes-file notes.md

@@ -1,6 +1,6 @@
 #!/bin/sh
 # tools/discord_release.sh vX.Y.Z[-beta.N]: posts a release to the Discord server, from the
-# version's section of CHANGELOG.md (a beta uses its version's section): stable releases to
+# release's section of CHANGELOG.md (tools/release_notes.sh): stable releases to
 # #releases (DISCORD_RELEASES_WEBHOOK), betas to #beta-releases (DISCORD_BETA_RELEASES_WEBHOOK).
 # Both are webhook URLs, kept as repository secrets; release.yml calls this after publishing,
 # discord-release.yml posts one again. DRY_RUN=1 prints the channel and the post instead.
@@ -9,14 +9,11 @@
 set -eu
 tag=${1:?usage: discord_release.sh vX.Y.Z[-beta.N]}
 repo=comic-universe/comic-universe
-v=${tag#v}
-v=${v%%-*}
 cd "$(dirname "$0")/.."
 # pinned to a commit: Discord keeps an image by its URL
 icon="https://raw.githubusercontent.com/$repo/6fbaff8/src-tauri/icons/128x128%402x.png"
 
-notes=$(awk -v v="$v" '/^## / {on = $0 == "## " v || index($0, "## " v " ") == 1; next} on' CHANGELOG.md)
-[ -n "$(printf '%s' "$notes" | tr -d '[:space:]')" ] || { echo "CHANGELOG.md has no notes for $tag" >&2; exit 1; }
+notes=$(tools/release_notes.sh "$tag")
 
 version=$(printf '%s' "${tag#v}" | sed 's/-beta\./ Beta /')
 head=$(printf '%s\n' "$notes" | awk -v version="$version" '

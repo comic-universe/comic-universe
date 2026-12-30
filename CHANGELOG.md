@@ -1,6 +1,7 @@
 # Changelog
 
-Each `## X.Y.Z` section is the release notes of that version (`.github/workflows/release.yml`).
+Each section is the release notes of that version (`.github/workflows/release.yml`): a stable one
+lists what changed since the last stable version, a beta what changed since the beta before it.
 
 ## 3.1.0
 
@@ -14,6 +15,28 @@ Each `## X.Y.Z` section is the release notes of that version (`.github/workflows
 - Includes 3.0.1: a plugin that changes address keeps everything, settings too.
 - Includes 3.0.2: search opens in front of the library view, and the app menu is easier to read.
 - Includes 3.0.3: Android's bars no longer cover the app, and reading progress that couldn't be saved is saved later.
+
+## 3.1.0-beta.5
+
+- On a computer, a click on the page shows or hides the reader's bars; moving the mouse no longer does.
+- The reader's hidden bars no longer catch clicks.
+- The reader's bars stay while a chapter loads, and when it fails.
+
+## 3.1.0-beta.4
+
+- Fixed Android's status and navigation bars covering lists, menus and dialogs.
+- Fixed reading progress being lost when it couldn't be saved right away.
+- The app menu closes after **Sync now**, as after its other options.
+
+## 3.1.0-beta.3
+
+- Fixed search and settings opening behind the library view.
+- The app menu is easier to read.
+
+## 3.1.0-beta.2
+
+- A plugin that changes address keeps its comics, progress, downloads and settings.
+- Added a notice when a version is too old to keep working with your account.
 
 ## 3.0.3
 

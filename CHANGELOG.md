@@ -73,3 +73,72 @@ Comic Universe 3.0 is a new app, rebuilt from scratch: smaller, faster, and on A
 - **License:** Comic Universe is now GPL-3.0-or-later (2.x stays MIT). The name and logo are covered by the [content policy](docs/POLICY.md).
 
 Coming from Comic Universe 2? 3.0 is a separate app with its own library: your v2 data is left untouched, and v2 is no longer updated.
+
+## 3.0.0-beta.12
+
+- A sync now downloads only what changed in your account.
+- Syncing runs every 15 minutes while the app is in use, and when you come back to it.
+- A failed sync is tried again after two minutes.
+
+## 3.0.0-beta.11
+
+- Added the library as a catalog of covers, or as a list beside the comic.
+- Added a choice of what the app opens on: the catalog, the comic read last, or the first on the list.
+- The update button downloads the right file for your system.
+- Covers load faster and stay loaded.
+- The comic's page follows the cover's height, and the chapter list uses the whole width.
+- Fixed the progress bar overlapping the chapter list on touch screens.
+
+## 3.0.0-beta.10
+
+- Fixed placeholder names and values showing while the app and comics load.
+
+## 3.0.0-beta.9
+
+- Plugins show their names on the website's account page.
+
+## 3.0.0-beta.8
+
+- Added a Settings window: language, background, reading defaults, new chapters, sync, plugins and about.
+- Added automatic checks for new chapters, with a badge in the library.
+- Added your own images as backgrounds.
+- The app syncs when it opens, and as you change chapters or close the reader.
+- Plugins are added only through a link on their page.
+- Fixed plugins and comics removed on the website staying in the app.
+- Fixed the login window's size and background.
+
+## 3.0.0-beta.7
+
+- Added sync for how you read each comic and for search's plugin filter.
+- Added **Sync now** to the menu, and an icon while a sync runs.
+- Devices send their current name and app version to your account.
+- Fixed changing a comic's chapter language resetting its reading mode.
+
+## 3.0.0-beta.6
+
+- Added sync for your library and reading progress.
+- Fixed Android devices showing as "localhost" in the device list.
+- Fixed pages of chapters that come from a second plugin.
+
+## 3.0.0-beta.5
+
+- Added plugin sync between the devices signed in to your account.
+- Removing a plugin also removes its comics, after a warning that lists them.
+- The app shows what a plugin is and asks before adding it.
+- Added address and reply checks for plugins.
+- A long press shows the names of icon buttons on touch screens.
+- Fixed being signed out when the website can't be reached.
+
+## 3.0.0-beta.4
+
+- Fixed the app always starting in Portuguese: it uses the system's language.
+- The bar above the chapter list fills with your reading progress.
+
+## 3.0.0-beta.3
+
+- Safer renewal of the website sign-in.
+
+## 3.0.0-beta.2
+
+- Fixed Android opening an empty profile, signed out and without progress.
+- The app is now licensed under GPL-3.0-or-later.
